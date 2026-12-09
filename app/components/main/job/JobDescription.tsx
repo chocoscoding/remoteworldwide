@@ -8,7 +8,7 @@ import type { Job } from "@/types/main";
 import { toast } from "react-toastify";
 import { LinkIcon, type LinkIconHandle } from "@/components/ui/link-icon";
 import { isJobLive, canStillApply, expiredJobMessage } from "@/app/lib/jobs/jobLifetime";
-import { jobFactChips } from "@/app/lib/jobs/publicJobFacts";
+import { jobFactChips, jobLocations } from "@/app/lib/jobs/publicJobFacts";
 import "react-quill-new/dist/quill.bubble.css";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false, loading: () => <JobDescriptionSkeleton /> });
@@ -67,7 +67,7 @@ const JobDescription: FC<{ data: Job; hasUserBookmarked?: boolean; showBookmark?
   hasUserBookmarked,
   trackApply = true,
 }) => {
-  const { title, description, region, createdAt, seniority, applicationUrl } = data;
+  const { title, description, createdAt, seniority, applicationUrl } = data;
   const refEye = useRef<LinkIconHandle>(null);
 
   // A view of the listing's page, counted once it is in a browser (crawlers that only read the HTML
@@ -116,14 +116,7 @@ const JobDescription: FC<{ data: Job; hasUserBookmarked?: boolean; showBookmark?
               <h2 className="text-gray-500 text-sm md:text-lg flex flex-shrink-0 items-center gap-1 md:gap-1.5">
                 <MapPinned className="w-3 md:w-4 text-gray-400" />
                 <span>
-                  {region.length > 0
-                    ? region.map((loc, index) => (
-                        <React.Fragment key={index}>
-                          <span>{loc}</span>
-                          {index < region.length - 1 && <span className="mx-0.5 font-bold text-black">, </span>}
-                        </React.Fragment>
-                      ))
-                    : "Anywhere in the world"}
+                  {jobLocations(data.facts, data.region).join(", ")}
                 </span>
               </h2>
               <h2 className="text-gray-500 text-sm md:text-lg flex flex-shrink-0 items-center gap-1 md:gap-1.5">

@@ -21,7 +21,7 @@ export default function SiteJsonLd() {
         url: SITE_URL,
         email: "contact@remoteworldwide.net",
         logo: { "@type": "ImageObject", url: LOGO_URL, width: 512, height: 512 },
-        description: "Vetted worldwide remote jobs, and the tools to land them.",
+        description: "Remote job listings and tools to help you apply.",
         sameAs: SOCIAL_PROFILES,
       },
       {

@@ -88,9 +88,14 @@ export function jobReadCache(slug: string, revalidate = JOB_PAGE_REVALIDATE_S): 
  * `backend()` reads the incoming request's headers, which makes a page render per request; this
  * names no visitor and sends no cookie, so the backend counts it as this server speaking for itself.
  */
+const reviewedContentHeaders = (path: string): Record<string, string> =>
+  path.startsWith("/blog/") || path.startsWith("/jobs")
+    ? { "x-rww-content-revision": "2026-12-09" }
+    : {};
+
 export async function backendCached<T>(path: string, cache: { revalidate: number; tags: string[] }): Promise<T> {
   const res = await fetch(`${BACKEND_URL}/api${path}`, {
-    headers: { accept: "application/json", ...clientIpHeaders(new Headers()) },
+    headers: { accept: "application/json", ...clientIpHeaders(new Headers()), ...reviewedContentHeaders(path) },
     next: cache,
   });
   return unwrapResponse<T>(res);
@@ -99,7 +104,7 @@ export async function backendCached<T>(path: string, cache: { revalidate: number
 /** backendCached for a list that sends its total beside `data` (see backendWithCount). */
 export async function backendCachedWithCount<T>(path: string, cache: { revalidate: number; tags: string[] }): Promise<{ data: T; count: number }> {
   const res = await fetch(`${BACKEND_URL}/api${path}`, {
-    headers: { accept: "application/json", ...clientIpHeaders(new Headers()) },
+    headers: { accept: "application/json", ...clientIpHeaders(new Headers()), ...reviewedContentHeaders(path) },
     next: cache,
   });
   const count = res.ok ? Number((await res.clone().json().catch(() => null))?.count ?? 0) : 0;

@@ -1,10 +1,9 @@
 // Google's JobPosting markup for a job page: what makes a listing eligible for
 // Google's job search results. https://developers.google.com/search/docs/appearance/structured-data/job-posting
 //
-// Every job on the site is fully remote, so it is TELECOMMUTE with the countries
-// its regions cover (Google needs at least one). Only live jobs get markup (see
-// jobLifetime.ts): for an expired one Google asks for the markup to go, and the
-// page itself stays up, noindexed, saying the job has expired.
+// Remote listings can include location and office restrictions. Only live jobs get
+// markup; known hybrid/onsite roles must not claim TELECOMMUTE. Expired listings
+// lose JobPosting markup and follow the separate archive indexing rules.
 //
 // validThrough is the same date the page's "expired" banner uses. employmentType
 // and baseSalary come from jobFacts.ts (the posting's ATS, then its own words);
@@ -13,6 +12,7 @@
 import type { JobAndCompany } from "@/types/main";
 import { absoluteUrl, SITE_NAME } from "@/app/lib/seo";
 import { applicantCountries } from "./regionCountries";
+import { jobEligibilityRegions } from "./publicJobFacts";
 import { effectiveExpiry } from "./jobLifetime";
 import type { JobFacts } from "./jobFacts";
 
@@ -22,19 +22,11 @@ import type { JobFacts } from "./jobFacts";
  * listing an older lastmod, so Google re-crawls pages it last saw before the change. Move it forward
  * whenever the markup changes for every listing at once.
  */
-export const JOB_POSTING_MARKUP_REVISED_AT = "2026-11-18T00:00:00.000Z";
+export const JOB_POSTING_MARKUP_REVISED_AT = "2026-12-09T00:00:00.000Z";
 
-/**
- * The countries applicants may work from, in the order the page shows places (publicJobFacts.ts
- * jobLocations): worldwide, then the facts' regions and countries, then the admin's Region. Never
- * empty: Google drops a TELECOMMUTE posting without one (Search Console, 2026-11-17: 7 jobs whose
- * facts named no place and that had no Region), so a job nothing places is open worldwide, as its
- * page says.
- */
+/** Only stated geographic eligibility belongs in the structured data. */
 function jobCountries(job: JobAndCompany): string[] {
-  if (job.facts?.worldwideEligible === true) return applicantCountries([]);
-  const fromFacts = [...(job.facts?.regions ?? []), ...(job.facts?.countries ?? [])].filter((place) => place.trim());
-  return applicantCountries(fromFacts.length ? fromFacts : (job.region ?? []));
+  return applicantCountries(jobEligibilityRegions(job.facts, job.region ?? []));
 }
 
 export function jobPostingJsonLd(job: JobAndCompany, facts: JobFacts) {

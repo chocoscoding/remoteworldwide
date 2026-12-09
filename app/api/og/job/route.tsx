@@ -72,7 +72,7 @@ const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0
 /** Region pills: at most three, then "+N". */
 function regionPills(type: string | null): string[] {
   const regions = [...new Set((type ?? "").split(",").map((r) => r.trim()).filter(Boolean))];
-  if (regions.length === 0) return ["Anywhere in the world"];
+  if (regions.length === 0) return ["Location not specified"];
   if (regions.length <= 3) return regions;
   return [...regions.slice(0, 3), `+${regions.length - 3}`];
 }

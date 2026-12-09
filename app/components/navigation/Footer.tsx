@@ -19,6 +19,7 @@ type FooterSection = { heading: string; links: FooterLink[] };
 const FOOTER_ONLY: Record<string, FooterLink[]> = {
   Jobs: [{ title: "Daily jobs on Telegram", href: "https://t.me/worldwideremote", external: true }],
   Company: [
+    { title: "How we list jobs", href: "/how-we-list-jobs" },
     { title: "Contact", href: "mailto:contact@remoteworldwide.net" },
     { title: "Privacy Policy", href: "/privacy-policy" },
     { title: "Terms", href: "/terms" },
@@ -81,7 +82,7 @@ const Footer = () => {
               <span className="text-lg font-extrabold tracking-tight">Remote Worldwide</span>
             </Link>
             <p className="mt-3 text-sm leading-relaxed text-white/65">
-              Vetted remote jobs you can do from anywhere, plus the AI tools to land them.
+              Find remote roles, check where you can work, and prepare your applications.
             </p>
           </div>
           <Link

@@ -10,7 +10,7 @@ export const revalidate = 86400; // 3600 * 24
 
 const TITLE = "Remote Worldwide: Worldwide Remote Jobs and AI Job Tools";
 const DESCRIPTION =
-  "Vetted remote jobs you can do from anywhere, plus AI tools to land them: tailored resumes, ATS checks, cover letters and voice mock interviews. Start free.";
+  "Explore remote jobs and their location requirements, plus AI tools to help you apply: tailored resumes, ATS checks, cover letters and voice mock interviews. Start free.";
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,

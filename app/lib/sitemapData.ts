@@ -38,6 +38,7 @@ export async function sitemapSection(
       "/tools",
       "/terms",
       "/privacy-policy",
+      "/how-we-list-jobs",
       ...TOOLS.map(toolPath),
     ].map((path) => url(path));
   if (section === "jobs" || section === "archives") {

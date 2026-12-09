@@ -24,7 +24,7 @@ const Header = ({ count }: { count: number | null }) => {
         )}
         {/* Owner, 2026-11-14: one weight, 600, on two lines at every size. The cap is in em, so it follows
             the clamped font size: "Verified remote roles &" is 10.75em, adding "job" would make 12.45em. */}
-        <h1 className="font-semibold max-w-[11.5em] mt-4 mb-3 text-clamp1">Verified remote roles &amp; job application tools</h1>
+        <h1 className="font-semibold max-w-[11.5em] mt-4 mb-3 text-clamp1">Remote roles &amp; job application tools</h1>
         <h2 className="text-gray-700 max-w-[500px] mb-5 text-sm xs:text-base">
           Remote roles that fit your location and skills, plus the tools to apply with confidence.
         </h2>
@@ -34,7 +34,7 @@ const Header = ({ count }: { count: number | null }) => {
           </Suspense>
         </div>
         <section className="mt-6 md:mt-8 flex flex-col justify-start">
-          <p className="mb-2 text-gray-600 ">Vetted jobs from companies that hire remotely</p>
+          <p className="mb-2 text-gray-600 ">Explore listings from companies hiring remotely</p>
           <div className="flex flex-wrap gap-2 xxs:gap-4">
             {Companies.map((Company, index) => (
               <div className="w-[70px] xxs:w-[85px] sm:w-[90px] xl:w-[100px]" key={index}>

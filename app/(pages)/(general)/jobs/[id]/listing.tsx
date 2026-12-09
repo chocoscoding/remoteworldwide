@@ -7,7 +7,7 @@ import { absoluteUrl, breadcrumbJsonLd, jsonLd } from "@/app/lib/seo";
 import { jobPostingJsonLd } from "@/app/lib/jobs/jobPostingJsonLd";
 import { isJobLive, isJobIndexable, effectiveExpiry } from "@/app/lib/jobs/jobLifetime";
 import { jobFacts } from "@/app/lib/jobs/jobFacts";
-import { ANYWHERE, jobLocations } from "@/app/lib/jobs/publicJobFacts";
+import { ANYWHERE, UNKNOWN_LOCATION, jobLocations } from "@/app/lib/jobs/publicJobFacts";
 import { backendCachedOrNull, jobReadCache, JOB_PAGE_REVALIDATE_S } from "@/app/lib/backend";
 
 // One listing's page, shared by its two cached routes: ./page.tsx (every slug with a listing's
@@ -38,8 +38,8 @@ export async function listingMetadata(slug: string) {
   if (!job) return {title:"Job Not Found",robots:{index:false,follow:true}};
   const live = isJobLive(job);
   const region = jobLocations(job.facts,job.region).join(", ");
-  // The "Anywhere in the world" fallback stays out of the title, which already says Remote, to keep it short.
-  const title = `${job.title} at ${job.company.name} (Remote${region !== ANYWHERE ? `, ${region}` : ""})${live ? "" : " — Archived"} | Remote Worldwide`;
+  const arrangement = job.facts?.remotePolicy === "hybrid" ? "Hybrid" : job.facts?.remotePolicy === "onsite" ? "Onsite" : "Remote";
+  const title = `${job.title} at ${job.company.name} (${arrangement}${![ANYWHERE, UNKNOWN_LOCATION, "Location restrictions apply"].includes(region) ? `, ${region}` : ""})${live ? "" : " — Archived"} | Remote Worldwide`;
   const description = live
     ? `${job.company.name} is hiring a ${job.title}. Location: ${region}. Read the job details and apply.`
     : `Archived ${job.title} listing at ${job.company.name}. Read the original role details and explore current remote opportunities.`;

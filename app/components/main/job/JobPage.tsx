@@ -410,6 +410,14 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
               )}
             </dl>
           )}
+          <section className="my-6 rounded-xl border border-black/10 bg-gray-50 p-4 text-sm" aria-label="Listing source">
+            <h2 className="font-bold">About this listing</h2>
+            <p className="mt-2">The role description below includes material from {company.name}&apos;s posting. Check the source for current availability, eligible locations and application requirements.</p>
+            <p className="mt-2 flex flex-wrap gap-4">
+              <a href={job.applicationUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">View the source posting</a>
+              <Link href="/how-we-list-jobs" className="underline">How to evaluate a listing</Link>
+            </p>
+          </section>
           {/* The board API sanitizes description HTML before serializing it. */}
           <div
             className={`${styles.body} ql-editor`}

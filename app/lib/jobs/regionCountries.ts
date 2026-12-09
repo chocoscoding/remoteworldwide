@@ -87,19 +87,23 @@ const REGION_COUNTRIES: Record<string, readonly string[]> = {
   "united kingdom": ["United Kingdom"],
 };
 
-/**
- * The countries a job's applicants may work from. No regions (or only blank ones)
- * means the job is open anywhere, as the job tile says. A label this file doesn't know is passed
- * through as a country name, so a job tagged "Germany" still names Germany.
- */
+// Only country names/codes belong in Country nodes; time-zone and free-text labels do not.
+const COUNTRY_NAMES = new Set([...WORLD, "Cuba", "Iran", "North Korea", "Russia", "Belarus", "Syria"].map(name => name.toLowerCase()));
+const COUNTRY_DISPLAY = new Intl.DisplayNames(["en"], { type: "region" });
+
+/** Expand stated regions only. Missing eligibility never becomes a worldwide claim. */
 export function applicantCountries(regions: readonly string[]): string[] {
   const countries = new Set<string>();
-  for (const region of regions.length ? regions : ["Anywhere in the world"]) {
+  for (const region of regions) {
     const label = region.trim();
     if (!label) continue;
     const known = REGION_COUNTRIES[label.toLowerCase()];
     if (known) known.forEach((country) => countries.add(country));
-    else countries.add(label);
+    else if (COUNTRY_NAMES.has(label.toLowerCase())) countries.add(label);
+    else if (/^[A-Z]{2}$/.test(label)) {
+      const name = COUNTRY_DISPLAY.of(label);
+      if (name && name !== label && name !== "Unknown Region") countries.add(name);
+    }
   }
-  return countries.size ? [...countries] : [...WORLD];
+  return [...countries];
 }

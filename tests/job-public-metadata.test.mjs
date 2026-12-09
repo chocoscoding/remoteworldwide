@@ -68,18 +68,18 @@ it("keeps useful archives indexable without treating them as live",()=>{
 });
 it("does not invent chips, salary or worldwide eligibility, and shows an unknown employment type as full-time",async()=>{
   assert.deepEqual(jobFactChips(null),[{kind:"employment",label:"Full-time"}]);
-  assert.deepEqual(jobLocations(null,[]),["Anywhere in the world"]);
+  assert.deepEqual(jobLocations(null,[]),["Location not specified"]);
   // Facts with no places keep the Region the admin picked, then the stated location (2026-11-18).
   assert.deepEqual(jobLocations(facts,["Europe","LATAM"]),["Europe","LATAM"]);
   assert.deepEqual(jobLocations({...facts,regions:["EMEA"]},["Europe"]),["EMEA"]);
   assert.deepEqual(jobLocations({...facts,workLocation:"Berlin, Germany"},[]),["Berlin, Germany"]);
-  assert.deepEqual(jobLocations(facts,[]),["Anywhere in the world"]);
+  assert.deepEqual(jobLocations(facts,[]),["Location not specified"]);
   assert.deepEqual(jobLocations({...facts,worldwideEligible:true},["Europe"]),["Worldwide"]);
   // A stored "Location not specified" is never a pill: it counts as no place (2026-11-20).
   assert.deepEqual(jobLocations({...facts,regions:["Location not specified"]},["Europe"]),["Europe"]);
   assert.deepEqual(jobLocations({...facts,regions:["Not specified","EMEA"]},[]),["EMEA"]);
-  assert.deepEqual(jobLocations({...facts,workLocation:"Location not specified"},["location not specified"]),["Anywhere in the world"]);
-  assert.deepEqual(jobLocations({...facts,workLocation:"Unknown"},[]),["Anywhere in the world"]);
+  assert.deepEqual(jobLocations({...facts,workLocation:"Location not specified"},["location not specified"]),["Location not specified"]);
+  assert.deepEqual(jobLocations({...facts,workLocation:"Unknown"},[]),["Location not specified"]);
   assert.deepEqual(await jobFacts({}),{employmentType:"FULL_TIME",salary:null});
   assert.deepEqual(jobFactChips(facts),[{kind:"employment",label:"Full-time"}]);
   assert.equal(jobFactChips({...facts,employmentType:"contract"})[0].label,"Contract");
@@ -118,4 +118,23 @@ it("only emits supported base pay and employment in structured data",async()=>{
   const salary=await jobFacts({facts:{...facts,employmentType:"part-time",salaryBands:[{min:40,max:50,currency:"USD",period:"hour",kind:"base",conditions:null}]}});
   assert.equal(salary.employmentType,"PART_TIME");
   assert.equal(jobPostingJsonLd(job,salary).baseSalary.value.unitText,"HOUR");
+});
+
+it("keeps explicit eligibility restrictions above legacy worldwide labels", () => {
+  const restricted = {...facts, worldwideEligible:false, workLocation:"GMT+0 to GMT-8", remotePolicy:"hybrid"};
+  assert.deepEqual(jobLocations(restricted,["Anywhere in the world"]),["GMT+0 to GMT-8"]);
+  assert.deepEqual(jobLocations({...restricted,workLocation:null},["Worldwide"]),["Location restrictions apply"]);
+  assert.deepEqual(jobLocations({...facts,worldwideEligible:true,countries:["US"]}),["US"]);
+  const schema = jobPostingJsonLd({...job,region:["Anywhere in the world"],facts:restricted},{employmentType:null,salary:null});
+  assert.equal("applicantLocationRequirements" in schema,false);
+  assert.equal("jobLocationType" in schema,false);
+  const missing = jobPostingJsonLd({...job,region:[]},{employmentType:null,salary:null});
+  assert.equal("applicantLocationRequirements" in missing,false);
+});
+
+it("does not serialize a time-zone range as a country", () => {
+  const restricted = {...facts,worldwideEligible:false,workLocation:"GMT+0 to GMT-8",remotePolicy:"hybrid"};
+  const schema = jobPostingJsonLd({...job,region:["GMT+0 to GMT-8"],facts:restricted},{employmentType:null,salary:null});
+  assert.equal("applicantLocationRequirements" in schema,false);
+  assert.deepEqual(jobPostingJsonLd({...job,region:["DE"]},{employmentType:null,salary:null}).applicantLocationRequirements,[{"@type":"Country",name:"Germany"}]);
 });

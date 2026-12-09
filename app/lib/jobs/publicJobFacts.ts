@@ -41,28 +41,34 @@ export function jobFactChips(facts: PublicJobFacts | null | undefined): {label:s
   chips.push({kind:"employment",label:employment.charAt(0).toUpperCase()+employment.slice(1)});
   return chips;
 }
-/** A job with no location anywhere is shown as open worldwide (owner, 2026-11-18: never "Location not specified"). */
+/** Missing eligibility is not evidence that an employer hires worldwide. */
 export const ANYWHERE = "Anywhere in the world";
-/**
- * A stored place that only says no place was given ("Location not specified", "Unknown", "N/A"). It is never
- * a pill or a place (owner, 2026-11-20): it counts as missing, so the next source, or "Anywhere in the world", shows.
- */
+export const UNKNOWN_LOCATION = "Location not specified";
 const NO_PLACE = /^(?:(?:job\s+)?location\s*:?\s*)?(?:not\s+(?:specified|stated|provided|mentioned|listed|given|available)|unspecified|unknown|n\/?a|none|tbd|tba)\.?$/i;
+const WORLDWIDE = /^(?:worldwide|anywhere(?: in the world)?|global)$/i;
 const realPlace = (place: string | null | undefined): string => {
   const trimmed = place?.trim() ?? "";
   return NO_PLACE.test(trimmed) ? "" : trimmed;
 };
-/**
- * The places a listing is open to: the reviewed facts first, then the Region the admin picked (the admin
- * page shows that one, so a job with facts but no places in them must not lose it), then the stated work
- * location, and "Anywhere in the world" when none of them says.
- */
-export function jobLocations(facts: PublicJobFacts | null | undefined, adminRegions: string[] = []): string[] {
+
+/** Geographic eligibility shared by the visible labels and JobPosting metadata. */
+export function jobEligibilityRegions(facts: PublicJobFacts | null | undefined, adminRegions: string[] = []): string[] {
+  const clean = (list: string[]) => [...new Set(list.map(realPlace).filter(Boolean))];
+  const allowed = (list: string[]) => clean(list).filter(place => facts?.worldwideEligible !== false || !WORLDWIDE.test(place));
+  const fromFacts = allowed([...(facts?.regions ?? []), ...(facts?.countries ?? [])]);
+  // Specific reviewed places take priority over a contradictory worldwide flag.
+  const specific = fromFacts.filter(place => !WORLDWIDE.test(place));
+  if (specific.length) return specific;
   if (facts?.worldwideEligible === true) return ["Worldwide"];
-  const clean = (list: string[] | undefined) => [...new Set((list ?? []).map(realPlace).filter(Boolean))];
-  const fromFacts = clean([...(facts?.regions ?? []), ...(facts?.countries ?? [])]);
   if (fromFacts.length) return fromFacts;
-  const fromAdmin = clean(adminRegions);
-  if (fromAdmin.length) return fromAdmin;
-  return [realPlace(facts?.workLocation) || ANYWHERE];
+  const fromAdmin = allowed(adminRegions);
+  // A stated work location must not be hidden behind a broad legacy admin label.
+  if (realPlace(facts?.workLocation) && fromAdmin.every(place => WORLDWIDE.test(place))) return [];
+  return fromAdmin;
+}
+
+export function jobLocations(facts: PublicJobFacts | null | undefined, adminRegions: string[] = []): string[] {
+  const regions = jobEligibilityRegions(facts, adminRegions);
+  if (regions.length) return regions;
+  return [realPlace(facts?.workLocation) || (facts?.worldwideEligible === false ? "Location restrictions apply" : UNKNOWN_LOCATION)];
 }

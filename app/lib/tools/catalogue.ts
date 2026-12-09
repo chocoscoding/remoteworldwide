@@ -119,7 +119,7 @@ export const TOOLS: Tool[] = [
     slug: "ats-resume-checker",
     name: "ATS resume checker",
     step: "Score",
-    card: "Score your resume against any posting, keyword by keyword, and see exactly which requirements it misses before an applicant tracking system does.",
+    card: "Score your resume against any posting, keyword by keyword, and see exactly which requirements it misses before you apply.",
     planBadge: "On every plan",
     metaTitle: "ATS Resume Checker: Free Resume Score Against Any Job | Remote Worldwide",
     metaDescription:
@@ -134,11 +134,11 @@ export const TOOLS: Tool[] = [
     openLabel: "Open the ATS checker",
     problem: [
       { text: "You're qualified. You applied. *Silence*." },
-      { text: "Somewhere, a *filter* read your resume *before* a person did." },
-      { text: "It was looking for *words* you never knew to *use*." },
+      { text: "It can be hard to tell whether your resume makes the relevant *experience* clear." },
+      { text: "Compare the *requirements* with evidence you can actually *show*." },
       { text: "You can't fix what you can't see.", mark: true },
     ],
-    problemAfter: "So we show you what the filter sees.",
+    problemAfter: "See how your experience matches the posting. This is our assessment, not an employer’s ATS score or a prediction of an interview.",
     stepsHeading: "A score, the gaps and the fix.",
     steps: [
       { title: "Add your resume", body: "Pick one from My documents or upload a PDF, Word or text file." },
@@ -175,7 +175,7 @@ export const TOOLS: Tool[] = [
       { q: "Does ticking a gap change my score?", a: "It shows a projected lift, clearly labelled as a projection. To get a new score, update your resume and scan it again." },
     ],
     related: ["resume", "cover", "tracker"],
-    finalHeading: "See your score before theirs do.",
+    finalHeading: "Check your match before you apply.",
   },
   {
     key: "cover",
