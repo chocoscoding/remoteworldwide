@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "How we list jobs | Remote Worldwide",
+  title: "How we list jobs",
   description: "Where our job listings come from, how to interpret location and salary information, and how to report a correction.",
   alternates: { canonical: "/how-we-list-jobs" },
 };
