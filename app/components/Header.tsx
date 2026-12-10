@@ -24,7 +24,7 @@ const Header = ({ count }: { count: number | null }) => {
         )}
         {/* Sales plan, 2026-12-09: the promise leads; the h2 keeps "verified remote roles" for search.
             One weight, 600, as before (owner, 2026-11-14); the em cap follows the clamped font size. */}
-        <h1 className="font-semibold max-w-[11.5em] mt-4 mb-3 text-clamp1">Stop sending applications nobody reads.</h1>
+        <h1 className="font-bold max-w-[11.5em] mt-4 mb-3 text-clamp1">Stop sending applications nobody reads.</h1>
         <h2 className="text-gray-700 max-w-[500px] mb-5 text-sm xs:text-base">
           Verified remote roles open worldwide, and the tools to get replies.
         </h2>

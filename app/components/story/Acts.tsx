@@ -29,10 +29,14 @@ export function ProblemAct({ animated = false, cta, fontClassName }: { animated?
   return (
     <section className="mx-auto max-w-[1100px] px-4 pt-20 md:pt-28" aria-label="The problem">
       {animated ? (
-        <ProblemStory lines={PROBLEM_LINES} before={<Eyebrow>The problem</Eyebrow>} after={after} className={cn(fontClassName, PROBLEM_TEXT)} />
+        <ProblemStory
+          lines={PROBLEM_LINES}
+          before={<Eyebrow>The problem</Eyebrow>}
+          after={after}
+          className={cn(fontClassName, PROBLEM_TEXT)}
+        />
       ) : (
         <>
-          <Eyebrow>The problem</Eyebrow>
           <p className={cn("isolate text-balance font-medium", PROBLEM_TEXT)}>
             {PROBLEM_LINES.map((line, i) => {
               const words = line.text.split(" ").map((raw, j) => {
@@ -102,7 +106,9 @@ export function MethodAct({
       <ol className="grid gap-4 md:grid-cols-3 md:gap-6">
         {METHOD_STEPS.map((step, i) => (
           <li key={step.key} className="rounded-[22px] border border-primary/10 bg-white p-6 md:p-7">
-            <span className="grid h-11 w-11 place-content-center rounded-[12px] bg-secondary text-sm font-extrabold tabular-nums text-primary" aria-hidden>
+            <span
+              className="grid h-11 w-11 place-content-center rounded-[12px] bg-secondary text-sm font-extrabold tabular-nums text-primary"
+              aria-hidden>
               0{i + 1}
             </span>
             <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.14em] text-primary/45">{step.short}</p>
@@ -153,7 +159,9 @@ export function AskAct({ heading, sub, children }: { heading: ReactNode; sub?: R
 }
 
 /** The board as the story's rails want it, from fetchLatestJobs rows. */
-export function boardJobs(rows: { title: string; company?: { name?: string | null; logo?: string | null } | null; region: string[] }[]): BoardJob[] {
+export function boardJobs(
+  rows: { title: string; company?: { name?: string | null; logo?: string | null } | null; region: string[] }[],
+): BoardJob[] {
   return rows.map((job) => ({
     title: job.title,
     company: job.company?.name ?? "A remote team",

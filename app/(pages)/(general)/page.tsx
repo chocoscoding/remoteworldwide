@@ -5,10 +5,9 @@ import Link from "next/link";
 import { fetchLatestJobs, getAllActiveJobsCount } from "@/libs/query";
 import type { Metadata } from "next";
 import { absoluteUrl } from "@/app/lib/seo";
-import { AskAct, MethodAct, ProblemAct, ProofAct, boardJobs } from "@/app/components/story/Acts";
+import { boardJobs, ProblemAct } from "@/app/components/story/Acts";
 import { StoryCta } from "@/app/components/story/StoryCta";
 export const revalidate = 86400; // 3600 * 24
-
 
 const TITLE = "Remote Worldwide: Worldwide Remote Jobs and AI Job Tools";
 const DESCRIPTION =
@@ -53,28 +52,22 @@ export default async function Home() {
       {/* the header of the page */}
       <Header count={jobsCount} />
       <ToolsMarquee />
-      <div className="bg-[#f9f8f1] pb-20 text-primary md:pb-24">
-        <ProblemAct cta={<StoryCta look="lime" />} />
-        <MethodAct jobs={storyJobs} role={storyJobs[0]?.title ?? ""} cta={<StoryCta look="ink" />} />
-        <ProofAct count={jobsCount} jobs={storyJobs} cta={<StoryCta look="ink" />} />
-      </div>
+
       <br />
       <section className="w-full max-w-[1200px] m-auto px-3 xl:px-0">
-        <h3 className="text-xl md:text-2xl xl:text-3xl font-bold">Explore latest and exciting jobs now</h3>
+        <h3 className="text-xl md:text-2xl xl:text-3xl font-bold">Latest vetted jobs</h3>
         <br />
 
         {/* few jobs list */}
         <JobListSection latestJobs={latestJobs} />
         <div className="w-full flex-col flex items-center justify-center">
-          <Link
-            href={"/jobs"}
-            className="bg-secondary drop-shadow-secondary2 text-primary px-16 py-3 text-lg font-bold rounded-md my-1">
+          <Link href={"/jobs"} className="bg-secondary drop-shadow-secondary2 text-primary px-16 py-3 text-lg font-bold rounded-md my-1">
             View all jobs
           </Link>
         </div>
       </section>
-
-      <AskAct
+      <ProblemAct cta={<StoryCta look="lime" />} />
+      {/* <AskAct
         heading={
           <>
             Your next application can be your <span className="text-secondary">best one.</span>
@@ -82,12 +75,15 @@ export default async function Home() {
         }
         sub="Create a free account, score your resume against a job, and see what's missing.">
         <StoryCta look="lime" />
-      </AskAct>
+      </AskAct> */}
 
       {/* <div className="w-full justify-center items-center p-2 my-10 mt-30">
         <h3 className="w-full text-xl font-bold text-neutral-600 relative top-10 left-5">Testimonials</h3>
         <StaggerTestimonials />
       </div> */}
+      <br />
+      <br />
+      <br />
       <br />
     </main>
   );
