@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { evaluatePassword, MIN_PASSWORD_LENGTH } from "@/app/lib/auth/password-strength";
 import { emailProblem } from "@/app/lib/auth/email-check";
+import { registerRefusal } from "@/app/lib/auth/signup-error";
 import { DEFAULT_NEXT, loginWithNext } from "@/app/lib/next-url";
 import { AuthLogo, GitHubIcon, GoogleIcon } from "./AuthIcons";
 import PasswordStrength from "./PasswordStrength";
@@ -50,6 +51,8 @@ interface SignupFormProps {
   idPrefix?: string;
   /** Inside the auth dialog: compose from Dialog primitives / plain divs instead of Card, and let the dialog draw the frame. */
   embedded?: boolean;
+  /** A refusal to show from the start: the signup page passes a refused Google or GitHub signup (?error=). */
+  initialError?: string | null;
 }
 
 export default function SignupForm({
@@ -60,6 +63,7 @@ export default function SignupForm({
   oauthCallbackUrl = DEFAULT_NEXT,
   idPrefix = "signup",
   embedded = false,
+  initialError = null,
 }: SignupFormProps) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
@@ -75,11 +79,14 @@ export default function SignupForm({
   const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   /** Why the last attempt was refused, shown above the button; cleared when a field changes. */
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   // The email's problem shows on submit and goes the moment they type in it again (owner, 2026-10-13):
   // they already know, so it waits for the next submit rather than staying stuck under the field.
   const [emailChecked, setEmailChecked] = useState(false);
-  const emailHint = emailChecked ? emailProblem(email) : null;
+  // The server's say on the address (disposable, no mail, malformed), under the field like the hint
+  // above and gone on the same terms. See app/lib/auth/signup-error.
+  const [emailRefused, setEmailRefused] = useState<string | null>(null);
+  const emailHint = (emailChecked ? emailProblem(email) : null) ?? emailRefused;
 
   const strength = evaluatePassword(password);
   const mismatch = confirmPassword.length > 0 && confirmPassword !== password;
@@ -143,9 +150,11 @@ export default function SignupForm({
         setError("Too many sign-ups from here just now. Try again in a few minutes.");
         return;
       }
-      const payload = (await response.json().catch(() => null)) as { message?: string } | null;
+      const payload = (await response.json().catch(() => null)) as { message?: string; code?: string } | null;
       if (!response.ok) {
-        setError(payload?.message ?? "Could not create your account");
+        const refusal = registerRefusal(payload);
+        setEmailRefused(refusal.emailMessage);
+        setError(refusal.formMessage);
         return;
       }
 
@@ -248,6 +257,7 @@ export default function SignupForm({
               onChange={(event) => {
                 setEmail(event.target.value);
                 setEmailChecked(false);
+                setEmailRefused(null);
               }}
               placeholder="you@example.com"
               required

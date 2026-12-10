@@ -2,11 +2,12 @@ import SignupForm from "@/app/components/auth/SignupForm";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { safeNext } from "@/app/lib/next-url";
+import { providerSignupError } from "@/app/lib/auth/signup-error";
 
 export const metadata = { title: "Sign up" };
 
-export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const asked = (await searchParams).next;
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string | string[] }> }) {
+  const { next: asked, error } = await searchParams;
   const authenticated = await auth();
   if (authenticated?.user) {
     // Already signed in: where they asked, else home, as before — setup is for new accounts.
@@ -19,7 +20,8 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   return (
     <div className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <SignupForm oauthCallbackUrl={next} />
+        {/* ?error= is where the backend sends a Google or GitHub signup it refused (a disposable address). */}
+        <SignupForm initialError={providerSignupError(error)} oauthCallbackUrl={next} />
       </div>
     </div>
   );
