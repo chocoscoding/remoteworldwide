@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useConsent } from "@/app/lib/consent/consent";
 import { flush, startVisit, onClick, onSubmit, setIdentity, track } from "@/app/lib/tracking/tracker";
+import { countPath } from "@/app/lib/tracking/count";
 
 /** The admin's own screens are not what this is for. */
 const UNTRACKED = /^\/(heroshima|print|probes)(\/|$)/;
@@ -13,6 +14,11 @@ const UNTRACKED = /^\/(heroshima|print|probes)(\/|$)/;
  * Starts the activity tracker (app/lib/tracking/tracker.ts) for every page of the site. Signed in,
  * everything the account does is recorded for the admin's users screen; signed out, only once the
  * visitor accepted analytics cookies, under a random id. Nothing renders.
+ *
+ * Every page view, by anyone, also adds one to a cookieless count (app/lib/tracking/count.ts):
+ * just the path, no cookie, no storage, no id. It is how the admin's activity screen counts the
+ * signed-out visitors the tracker above never sees (no consent banner is mounted, so they are
+ * always mode "none"), and it counts everyone the same way so its total is the site's.
  */
 export default function ActivityTracker() {
   const pathname = usePathname();
@@ -40,6 +46,11 @@ export default function ActivityTracker() {
       window.removeEventListener("pagehide", onLeave);
     };
   }, [on, mode]);
+
+  useEffect(() => {
+    if (!pathname || UNTRACKED.test(pathname)) return;
+    countPath(pathname);
+  }, [pathname]);
 
   useEffect(() => {
     if (!on || !pathname) return;

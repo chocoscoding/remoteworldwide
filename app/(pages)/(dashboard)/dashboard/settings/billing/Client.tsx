@@ -26,6 +26,7 @@ import { boostEndsAt, proUntilLabel } from "@/app/lib/settings/boost";
 import type { BillingInterval, Plan } from "@/app/lib/settings/types";
 import { useBilling } from "../BillingProvider";
 import { creditMeter } from "@/app/lib/settings/creditMeter";
+import GuaranteeCard from "@/app/components/dashboard/billing/GuaranteeCard";
 import { BUTTON_OUTLINE, BUTTON_SOLID, CARD, SettingsRow, SettingsSection } from "@/app/components/dashboard/settings/settings-ui";
 
 const money = (cents: number, currency: string) =>
@@ -280,6 +281,9 @@ const BillingClient: FC<{
           </div>
         ) : null}
       </SettingsSection>
+
+      {/* The Pro interview guarantee: Pro and Ultra only. The card asks the backend, which decides (legacy plan keys included), and shows nothing otherwise. */}
+      {!onFree && currentKey !== "basic" ? <GuaranteeCard /> : null}
 
       <SettingsSection
         id="plans"

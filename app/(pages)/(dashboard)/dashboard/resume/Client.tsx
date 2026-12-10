@@ -57,6 +57,7 @@
 // to stash first.
 import { Suspense, useCallback, useEffect, useRef, useState, type FC, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import CvReviewRequest from "@/app/components/dashboard/resume/CvReviewRequest";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import JobContextBanner from "@/app/components/dashboard/jobs/JobContextBanner";
@@ -275,6 +276,7 @@ const ResumeWorkspace: FC<ResumeWorkspaceProps> = ({ initialDocuments, initialOp
           buildLocked={buildLocked}
           banner={banner}
         />
+        <CvReviewRequest documents={documents} />
         <BuildResumeDialog open={buildOpen} onOpenChange={setBuildOpen} onBuilt={openBuilt} />
       </>
     );

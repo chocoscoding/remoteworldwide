@@ -17,6 +17,7 @@ import { streakStatus } from "@/app/lib/dashboard/streak-status";
 import NotificationBell from "@/app/components/dashboard/notifications/NotificationBell";
 import AtRiskBanner from "@/app/components/dashboard/streak/AtRiskBanner";
 import ProofOfProgress from "@/app/components/dashboard/ProofOfProgress";
+import { YourSearchNudge } from "@/app/components/onboarding/YourSearchCard";
 import StreakFlame from "@/app/components/dashboard/streak/StreakFlame";
 import { useActivity } from "@/app/components/dashboard/activity/ActivityProvider";
 import { PlanLockNote, usePlanLock } from "@/app/components/dashboard/billing/PlanLock";
@@ -239,6 +240,7 @@ const HomeClient: FC = () => {
 
       <main className="px-8 py-7 pb-14 max-w-[1320px] mx-auto">
         <AtRiskBanner />
+        <YourSearchNudge className="mb-6" />
         <div className="mb-6 flex items-end justify-between gap-4">
           <Link href="/dashboard/jobs" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
             Explore jobs <ArrowRight className="h-4 w-4" />

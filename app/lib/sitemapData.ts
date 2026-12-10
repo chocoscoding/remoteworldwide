@@ -7,6 +7,7 @@ import {
 import { LANDINGS, isLive, landingPath } from "@/app/lib/landing/catalogue";
 import { landingInventory } from "@/app/lib/landing/data";
 import { TOOLS, toolPath } from "@/app/lib/tools/catalogue";
+import { RIVALS, comparePath } from "@/app/lib/compare/rivals";
 import { JOB_POSTING_MARKUP_REVISED_AT } from "@/app/lib/jobs/jobPostingJsonLd";
 import type { SitemapUrl } from "./sitemapXml";
 export const SITEMAP_SECTIONS = [
@@ -40,6 +41,8 @@ export async function sitemapSection(
       "/privacy-policy",
       "/how-we-list-jobs",
       ...TOOLS.map(toolPath),
+      "/compare",
+      ...RIVALS.map(comparePath),
     ].map((path) => url(path));
   if (section === "jobs" || section === "archives") {
     const rows = await backend<Entry[]>(

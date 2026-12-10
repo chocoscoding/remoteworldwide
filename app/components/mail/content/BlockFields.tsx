@@ -2,7 +2,17 @@
 
 import type { FC, ReactNode } from "react";
 import Link from "next/link";
-import { OFFER_COPY_DEFAULTS, OFFER_COPY_MAX, OFFER_DETAIL_DEFAULT, OFFER_DETAIL_MAX, type Block, type OfferSampleAsk } from "@/app/lib/mail/types";
+import {
+  JOBS_BLOCK_DEFAULT,
+  JOBS_BLOCK_MAX,
+  JOBS_BLOCK_MIN,
+  OFFER_COPY_DEFAULTS,
+  OFFER_COPY_MAX,
+  OFFER_DETAIL_DEFAULT,
+  OFFER_DETAIL_MAX,
+  type Block,
+  type OfferSampleAsk,
+} from "@/app/lib/mail/types";
 import { Notice } from "../ui";
 import Fold from "./Fold";
 import TextField from "./TextField";
@@ -80,9 +90,40 @@ const BlockFields: FC<{ block: Block; onChange: (block: Block) => void; offer?: 
       );
     case "offer":
       return <OfferFields block={block} onChange={onChange} offer={offer} />;
+    case "jobs":
+      return <JobsFields block={block} onChange={onChange} />;
     default:
       return <p className="text-sm text-gray-600">{NOTES[block.type]}</p>;
   }
+};
+
+type JobsBlock = Extract<Block, { type: "jobs" }>;
+const JOB_COUNTS = Array.from({ length: JOBS_BLOCK_MAX - JOBS_BLOCK_MIN + 1 }, (_, i) => JOBS_BLOCK_MIN + i);
+
+/** The jobs block: how many cards. Which jobs is per reader (their target roles, else the latest worldwide). */
+const JobsFields: FC<{ block: JobsBlock; onChange: (block: Block) => void }> = ({ block, onChange }) => {
+  const count = block.count ?? JOBS_BLOCK_DEFAULT;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-xs font-semibold text-gray-700">Jobs to show</p>
+      <div className="flex gap-1" role="radiogroup" aria-label="Jobs to show">
+        {JOB_COUNTS.map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={count === n}
+            onClick={() => onChange({ ...block, count: n })}
+            className={`h-8 w-10 rounded-md border text-sm font-semibold ${count === n ? "border-black bg-black text-[#e1f073]" : "border-gray-300 text-gray-700 hover:border-black"}`}>
+            {n}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-gray-600">
+        Fresh remote jobs picked for each reader: their target roles when their profile is set up, else the latest roles open worldwide. Never one they applied to, saved or got before. Someone with none gets the mail without this block.
+      </p>
+    </div>
+  );
 };
 
 type OfferBlock = Extract<Block, { type: "offer" }>;

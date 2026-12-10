@@ -14,8 +14,11 @@ import {
   FACT_LABELS,
   OP_LABELS,
   PLAN_KEYS,
+  SITUATION_LABELS,
+  SITUATIONS,
   STEP_FACTS,
   STEP_LABELS,
+  TEXT_FACTS,
   type BuiltInEvent,
   type Condition,
   type ConditionFact,
@@ -70,12 +73,16 @@ export const stepsPointingAt = (id: string, steps: Step[]) =>
     .map(({ i }) => i + 1);
 
 const NUMERIC_OPS: ConditionOp[] = ["gte", "lte", "eq", "neq"];
-const opsFor = (fact: ConditionFact): ConditionOp[] => (BOOLEAN_FACTS.includes(fact) ? ["eq", "neq"] : fact === "plan" || fact === "feedback" ? ["eq", "neq", "in"] : NUMERIC_OPS);
+const opsFor = (fact: ConditionFact): ConditionOp[] =>
+  BOOLEAN_FACTS.includes(fact) || TEXT_FACTS.includes(fact) ? ["eq", "neq"] : fact === "plan" || fact === "feedback" ? ["eq", "neq", "in"] : NUMERIC_OPS;
 const defaultCondition = (fact: ConditionFact, prev: Condition): Condition => {
   const base: Condition = { fact, op: opsFor(fact)[0], value: null };
   if (BOOLEAN_FACTS.includes(fact)) base.value = true;
   else if (fact === "plan") base.value = "free";
   else if (fact === "feedback") base.value = "great";
+  else if (fact === "situation") base.value = "unemployed";
+  else if (fact === "targetCountry") base.value = "";
+  else if (fact === "lastScore") base.value = 70;
   else base.value = 1;
   if (STEP_FACTS.includes(fact)) base.stepId = prev.stepId ?? "";
   if (fact === "actionCount") {
@@ -236,6 +243,28 @@ export const StepFields: FC<{ step: Step; ctx: StepContext; onChange: (step: Ste
             <option value="yes">yes</option>
             <option value="no">no</option>
           </Sel>
+        );
+      } else if (c.fact === "situation") {
+        value = (
+          <Sel label="Value" value={typeof c.value === "string" ? c.value : ""} onChange={(v) => setC({ value: v })}>
+            {SITUATIONS.map((s) => (
+              <option key={s} value={s}>
+                {SITUATION_LABELS[s]}
+              </option>
+            ))}
+            <option value="">Not said</option>
+          </Sel>
+        );
+      } else if (c.fact === "targetCountry") {
+        value = (
+          <input
+            aria-label="Country"
+            className={`${INPUT_SM} w-48`}
+            value={typeof c.value === "string" ? c.value : ""}
+            maxLength={80}
+            onChange={(e) => setC({ value: e.target.value })}
+            placeholder="Canada"
+          />
         );
       } else if (c.fact === "plan" || c.fact === "feedback") {
         const opts = c.fact === "plan" ? PLAN_KEYS.map((p) => ({ value: p as string, label: p })) : FACES.map((f) => ({ value: f as string, label: FACE_LABELS[f] }));

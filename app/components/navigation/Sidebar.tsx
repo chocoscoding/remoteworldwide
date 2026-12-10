@@ -1,13 +1,13 @@
 "use client";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { Menu, Home, Briefcase, Building, List, User, LogOut, ChevronDown, Book, Globe, LoaderCircle, BotIcon, AudioLines, Sparkles, LifeBuoy, Hourglass, Users, Activity, Megaphone, Mail } from "lucide-react";
+import { Menu, Home, Briefcase, Building, List, User, LogOut, ChevronDown, Book, Globe, LoaderCircle, BotIcon, AudioLines, Sparkles, LifeBuoy, Hourglass, Users, Activity, Megaphone, Mail, Inbox } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { signOut } from "@/app/lib/authClient";
 
 type SubItem = { label: string; path: string; disabled?: boolean; hint?: string };
-type MenuItem = { name: string; icon: typeof Home; path: string; section: string; subItems?: SubItem[] };
+type MenuItem = { name: string; icon: typeof Home; path: string; section: string; subItems?: SubItem[]; badge?: number };
 
 const NO_PROFILE_HINT = "Create your author profile first";
 
@@ -78,6 +78,8 @@ const menuItemsForAdmin: MenuItem[] = [
       { label: "Recommendations", path: "/recommendations" },
     ],
   },
+  // Ultra CV reviews and Pro interview guarantee claims waiting on Theo (open count as a badge).
+  { name: "Requests", icon: Inbox, path: "/requests", section: "requests" },
   // Pages the extension couldn't read, sent in for review with "Request support".
   { name: "Coverage requests", icon: LifeBuoy, path: "/coverage", section: "coverage" },
   // Early access: who joined /waitlist, and giving them a Pro month with 100 credits.
@@ -94,8 +96,11 @@ const menuItemsForAuthor: MenuItem[] = [
 const withBlogSubItems = (items: MenuItem[], role: "ADMIN" | "AUTHOR", hasProfile: boolean): MenuItem[] =>
   items.map((item) => (item.section === "blog" ? { ...item, subItems: blogSubItems(role, hasProfile) } : item));
 
-/** `sttLab`: the STT lab exists here (development or localhost only, see app/lib/stt-lab). */
-const Sidebar = ({ hasAuthorProfile, sttLab }: { hasAuthorProfile: boolean; sttLab: boolean }) => {
+/**
+ * `sttLab`: the STT lab exists here (development or localhost only, see app/lib/stt-lab).
+ * `openRequests`: service requests waiting (/heroshima/requests), shown as a badge; 0 shows none.
+ */
+const Sidebar = ({ hasAuthorProfile, sttLab, openRequests = 0 }: { hasAuthorProfile: boolean; sttLab: boolean; openRequests?: number }) => {
   const { data: userData, status } = useSession();
   const [isOpen, setIsOpen] = useState(false);
   const [openAccordion, setOpenAccordion] = useState<string>("home");
@@ -120,6 +125,8 @@ const Sidebar = ({ hasAuthorProfile, sttLab }: { hasAuthorProfile: boolean; sttL
       setOpenAccordion("companies");
     } else if (pathname.includes("/recommendations")) {
       setOpenAccordion("recommendations");
+    } else if (pathname.includes("/heroshima/requests")) {
+      setOpenAccordion("requests");
     } else if (pathname.includes("/coverage")) {
       setOpenAccordion("coverage");
     } else if (pathname.includes("/waitlist")) {
@@ -142,12 +149,14 @@ const Sidebar = ({ hasAuthorProfile, sttLab }: { hasAuthorProfile: boolean; sttL
   const menuItems = useMemo(() => {
     const role = userData?.user?.role;
     if (role === "ADMIN") {
-      const items = sttLab ? menuItemsForAdmin : menuItemsForAdmin.filter((item) => item.section !== "stt-lab");
+      const items = (sttLab ? menuItemsForAdmin : menuItemsForAdmin.filter((item) => item.section !== "stt-lab")).map((item) =>
+        item.section === "requests" ? { ...item, badge: openRequests } : item,
+      );
       return withBlogSubItems(items, role, hasAuthorProfile);
     }
     if (role === "AUTHOR") return withBlogSubItems(menuItemsForAuthor, role, hasAuthorProfile);
     return [];
-  }, [userData, hasAuthorProfile, sttLab]);
+  }, [userData, hasAuthorProfile, sttLab, openRequests]);
 
   // The links scroll with no scrollbar, so a fade at the top or bottom says there are more that way.
   const scroller = useRef<HTMLDivElement>(null);
@@ -198,9 +207,16 @@ const Sidebar = ({ hasAuthorProfile, sttLab }: { hasAuthorProfile: boolean; sttL
                       openAccordion === item.section ? "text-secondary" : "text-gray-300"
                     }`}
                     onClick={() => toggleAccordion(item.section)}>
-                    <div className="flex items-center space-x-4">
+                    <div className="relative flex items-center space-x-4">
                       <item.icon className="w-5 h-5" />
                       {isOpen && <span>{item.name}</span>}
+                      {item.badge ? (
+                        <span
+                          aria-label={`${item.badge} open`}
+                          className={`${isOpen ? "" : "absolute -right-2 -top-2"} rounded-full bg-[#e1f073] px-1.5 text-[10px] font-extrabold leading-4 text-[#222325] tabular-nums`}>
+                          {item.badge > 99 ? "99+" : item.badge}
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 </Link>

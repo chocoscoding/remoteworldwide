@@ -41,6 +41,7 @@ import { isJobLive, canStillApply, expiredJobMessage } from "@/app/lib/jobs/jobL
 import { jobFactChips, jobLocations } from "@/app/lib/jobs/publicJobFacts";
 import { qk } from "@/app/lib/query/keys";
 import { useApplyWithExtension } from "./ApplyWithExtension";
+import { useApplyNudge } from "./ApplyNudge";
 import styles from "./JobPage.module.css";
 // The description is Quill HTML drawn with Quill's own classes (ql-editor, data-list bullets).
 import "react-quill-new/dist/quill.core.css";
@@ -85,12 +86,15 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
   const applyOpen = canStillApply(job);
   const company = job.company;
   const chips = jobFactChips(job.facts);
+  const account = status === "loading" ? "loading" : status === "authenticated" ? "signed-in" : "signed-out";
   const { onApplyClick, dialog: applyDialog } = useApplyWithExtension(
     { id: job.id, applicationUrl: job.applicationUrl },
-    {
-      account: status === "loading" ? "loading" : status === "authenticated" ? "signed-in" : "signed-out",
-      onSignIn: () => openAuthModal("login"),
-    },
+    { account, onSignIn: () => openAuthModal("login") },
+  );
+  // A signed-out visitor's second job in this tab: asked once about better odds (ApplyNudge.tsx).
+  const { onApplyClick: onApplyNudge, dialog: nudgeDialog } = useApplyNudge(
+    { id: job.id, slug: job.slug, applicationUrl: job.applicationUrl, title: job.title, companyName: company.name },
+    account,
   );
 
   useEffect(() => {
@@ -228,6 +232,8 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
           className={styles.apply}
           onClick={(event) => {
             countEvent(job.id, "apply-click");
+            // The nudge first; when it shows, the extension prompt waits for another press.
+            if (onApplyNudge(event)) return;
             onApplyClick(event);
           }}>
           Apply now
@@ -449,6 +455,7 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
       {apply(true)}
       <AdSlot slot="job-bottom" shape="banner" only="mobile" className="px-4 pb-5" />
       {applyDialog}
+      {nudgeDialog}
     </main>
   );
 }

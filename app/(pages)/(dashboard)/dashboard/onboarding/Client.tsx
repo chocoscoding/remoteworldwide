@@ -61,6 +61,7 @@ import { useSidebarCollapse } from "@/app/components/dashboard/SidebarCollapseCo
 import OnboardingChecklist from "@/app/components/onboarding/OnboardingChecklist";
 import ResumeStep from "@/app/components/onboarding/ResumeStep";
 import ProfileStep from "@/app/components/onboarding/ProfileStep";
+import YourSearchCard from "@/app/components/onboarding/YourSearchCard";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, EYEBROW, STEP_CARD } from "@/app/components/onboarding/ui";
 
 /**
@@ -220,6 +221,7 @@ const OnboardingClient: FC<{ next: string | null }> = ({ next }) => {
         ) : (
           <div className="mt-8 grid grid-cols-1 gap-6 [@container(min-width:960px)]:grid-cols-[minmax(0,1fr)_300px] [@container(min-width:960px)]:items-start">
             <div className="flex min-w-0 flex-col gap-6">
+              <YourSearchCard />
               <ResumeStep used={prefilledFrom !== null} skipped={skippedResume} onSkip={skipResume} onUnskip={() => setSkippedResume(false)} onContent={onContent} />
               <ProfileStep
                 form={form}

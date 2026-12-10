@@ -13,6 +13,7 @@ import FaqList from "@/app/components/pricing/FaqList";
 import CheckChip from "@/app/components/marketing/CheckChip";
 import Eyebrow from "@/app/components/marketing/Eyebrow";
 import ToolVisual from "@/app/components/tools/ToolVisual";
+import PreviewScoreForm from "@/app/components/tools/PreviewScoreForm";
 import { ToolCta, ToolHeroAction } from "@/app/components/tools/ToolCta";
 
 // One page per AI tool, each told as the site's landing story (promise, problem, how it works, what
@@ -124,7 +125,8 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
               ))}
             </ul>
           </div>
-          <ToolVisual tool={tool.key} />
+          {/* The ATS checker lets a signed-out visitor try it right here; every other tool shows its picture. */}
+          {tool.key === "ats" ? <PreviewScoreForm fixHref="/dashboard/ats" /> : <ToolVisual tool={tool.key} />}
         </section>
 
         {/* Act one: the problem */}

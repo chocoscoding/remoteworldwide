@@ -59,6 +59,7 @@ const Page = async () => {
                         {c.name || "Untitled"}
                       </Link>
                       {c.abTest ? <span className="ml-1.5 text-xs text-gray-500">A/B</span> : null}
+                      {c.repeatWeekly ? <span className="ml-1.5 text-xs text-gray-500">Repeats weekly</span> : null}
                     </td>
                     <td className={TD}>
                       <StatusChip status={c.status} label={CAMPAIGN_STATUS_LABELS[c.status] ?? c.status} />

@@ -8,6 +8,7 @@ import {
   Infinity as InfinityIcon,
   Plus,
   RefreshCcw,
+  ShieldCheck,
   Rocket,
   Sparkle,
   Sprout,
@@ -26,6 +27,7 @@ import Eyebrow from "@/app/components/marketing/Eyebrow";
 import { BillingIntervalProvider, BillingToggle, PlanCardPrice } from "@/app/components/pricing/BillingInterval";
 import {
   CREDITS_PER_INVITE,
+  INTERVIEW_GUARANTEE,
   RECOMMENDED_PLAN,
   fetchCatalogue,
   money,
@@ -65,6 +67,13 @@ const PLAN_GRID: Record<number, string> = {
   2: "md:grid-cols-2",
   3: "md:grid-cols-3",
   4: "sm:grid-cols-2 lg:grid-cols-4",
+};
+
+/** Largest first, Pro second (Ultra, Pro, Basic, Free); a plan the page doesn't know goes after them. */
+const CARD_ORDER = ["ultra", "pro", "basic", "free"];
+const cardRank = (key: string) => {
+  const index = CARD_ORDER.indexOf(key);
+  return index === -1 ? CARD_ORDER.length : index;
 };
 
 const FAQ: { q: string; a: React.ReactNode }[] = [
@@ -107,6 +116,10 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   {
     q: "What does Ultra add?",
     a: "Everything in Pro, plus: we recommend you directly to partner companies hiring on Remote Worldwide, a person reviews your CV once a month and sends it back within 48 hours, and your support requests go first. It also has the most credits, 400 a month. A recommendation puts you in front of a hiring team; it isn't a promise of an interview.",
+  },
+  {
+    q: "What is the interview guarantee?",
+    a: `${INTERVIEW_GUARANTEE} Claim it from your billing page.`,
   },
   {
     q: "Can I earn credits instead of buying them?",
@@ -163,7 +176,12 @@ function PlanCard({ plan }: { plan: PricingPlan }) {
   const features = cardFeatures(plan);
   const Icon = PLAN_ICONS[plan.key] ?? Sparkle;
   return (
-    <div className={cn("flex flex-col rounded-[20px] p-6 text-primary", featured ? "bg-secondary" : "border border-primary/10 bg-white")}>
+    // On a phone the cards stack, and the recommended one goes first there.
+    <div
+      className={cn(
+        "flex flex-col rounded-[20px] p-6 text-primary",
+        featured ? "max-sm:order-first bg-secondary" : "border border-primary/10 bg-white",
+      )}>
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2.5 text-lg font-bold">
           <span
@@ -195,6 +213,13 @@ function PlanCard({ plan }: { plan: PricingPlan }) {
           </li>
         ))}
       </ul>
+
+      {featured ? (
+        <p className="-mt-3 mb-6 flex items-start gap-2 text-xs font-semibold leading-snug text-primary">
+          <ShieldCheck className="mt-px h-4 w-4 flex-none" aria-hidden />
+          Interview guarantee: 60 days, 50 applications, or Pro stays free
+        </p>
+      ) : null}
 
       <PlanCta planKey={plan.key} planName={plan.name} featured={featured} />
     </div>
@@ -245,9 +270,11 @@ export default async function PricingPage() {
             </ul>
           </div>
           <div className={cn("grid gap-5", PLAN_GRID[plans.length] ?? "md:grid-cols-3")}>
-            {plans.map((plan) => (
-              <PlanCard key={plan.key} plan={plan} />
-            ))}
+            {[...plans]
+              .sort((a, b) => cardRank(a.key) - cardRank(b.key))
+              .map((plan) => (
+                <PlanCard key={plan.key} plan={plan} />
+              ))}
           </div>
 
           <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-[20px] border border-primary/10 bg-white px-6 py-4 sm:flex-row sm:items-center">

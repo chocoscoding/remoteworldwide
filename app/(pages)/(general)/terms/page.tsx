@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { absoluteUrl, SITE_NAME, SITE_URL } from "@/app/lib/seo";
+import { GUARANTEE_PROMISE } from "@/app/lib/sales/types";
 import "@/app/components/blog/post.css";
 
 const COMPANY = "Remote Worldwide";
 const CONTACT_EMAIL = "contact@remoteworldwide.net";
 const JURISDICTION = "the Federal Republic of Nigeria";
 const COURTS = "the courts of Lagos State, Nigeria";
-const LAST_UPDATED = "9 October 2026";
+const LAST_UPDATED = "10 December 2026";
 
 // The page title takes the root template ("%s | Remote Worldwide"); social cards don't, so they get the full name.
 const TITLE = "Terms and Conditions";
@@ -92,7 +93,11 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
         </p>
         <p>
           We do not guarantee that you will find work, get an interview, or receive an offer. Nothing here is a promise of employment or of
-          any particular outcome.
+          any particular outcome. The one exception is the{" "}
+          <a href="#pro-interview-guarantee" className="font-semibold">
+            Pro interview guarantee
+          </a>
+          , which promises only what that section says.
         </p>
       </>
     ),
@@ -114,6 +119,44 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
         <p>
           You are responsible for what you submit to an employer, including anything a tool here helped you write. Usage limits, quotas and
           the mix of available tools may change as the product develops.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "pro-interview-guarantee",
+    title: "Pro interview guarantee",
+    body: (
+      <>
+        <p>
+          <strong>{GUARANTEE_PROMISE}</strong>
+        </p>
+        <p>To claim it, all of these must be true:</p>
+        <ul>
+          <li>
+            You have been on Pro (or Ultra) for at least 60 days in a row, counted from the day your current paid Pro or Ultra plan started.
+            A break in your plan starts the count again.
+          </li>
+          <li>
+            Since that day you have sent at least 50 applications, each logged in your {SITE_NAME} application tracker with a resume tailored
+            to that job attached. Applications you withdrew, or that were never sent, do not count.
+          </li>
+          <li>
+            None of the applications sent since that day has reached a conversation, an interview or an offer in your tracker, including one
+            that later ended in a rejection.
+          </li>
+          <li>You have not already claimed the guarantee during this plan.</li>
+        </ul>
+        <p>
+          How to claim: open Billing in your dashboard settings. When every condition is met, a &ldquo;Claim my free Pro&rdquo; button appears
+          there. We check the claim, and may ask to see the applications. Once it is accepted we extend your Pro one month at a time, at no
+          charge, until one of your applications reaches an interview. Tell us when it does, and log it in your tracker; the free months stop
+          from then. Your applications and tracker entries must be genuine: we may refuse or end the guarantee for anyone who logs applications
+          that were not really sent.
+        </p>
+        <p>
+          The guarantee gives you Pro, nothing else: no cash refund, and it does not promise you a job or an offer. It does not change your
+          other rights under these terms or the law.
         </p>
       </>
     ),

@@ -6,6 +6,7 @@ import {
   FACE_LABELS,
   FACT_LABELS,
   OP_LABELS,
+  SITUATION_LABELS,
   STEP_FACTS,
   type BuiltInEvent,
   type FaceAnswer,
@@ -31,6 +32,8 @@ export const TRIGGER_VERBS: Record<BuiltInEvent, string> = {
   credits_out: "Runs out of credits",
   resume_added: "Adds a resume",
   application_tracked: "Tracks an application",
+  scan_low: "Scores under 70 on a job",
+  interview_reached: "Moves an application to interview",
 };
 
 export const plural = (count: number, one: string, many = `${one}s`) => `${n(count)} ${count === 1 ? one : many}`;
@@ -120,6 +123,7 @@ const valueText = (fact: string, value: unknown): string => {
   if (Array.isArray(value)) return value.length ? value.map((v) => valueText(fact, v)).join(" or ") : "(pick values)";
   if (fact === "feedback" && typeof value === "string") return FACE_LABELS[value as FaceAnswer] ?? value;
   if (fact === "plan" && typeof value === "string") return planName(value);
+  if (fact === "situation" && typeof value === "string") return value ? (SITUATION_LABELS[value as keyof typeof SITUATION_LABELS] ?? value) : "not said";
   if (typeof value === "number") return n(value);
   return value === null || value === undefined || value === "" ? "(pick a value)" : String(value);
 };

@@ -78,6 +78,18 @@ const ThumbBlock: FC<{ block: Block; design: MailDesign }> = ({ block, design })
           <p className="truncate text-[10px] font-extrabold">{sampleText(block.headline?.trim() || OFFER_COPY_DEFAULTS.headline)}</p>
         </div>
       );
+    case "jobs":
+      return (
+        <div className="flex flex-col gap-0.5">
+          {[0, 1].map((i) => (
+            <div key={i} className="flex items-center gap-1 rounded border border-gray-200 px-1 py-0.5">
+              <span className="h-2 w-2 shrink-0 rounded-sm bg-gray-200" />
+              <span className="h-1 flex-1 rounded bg-gray-300" />
+              <span className="h-1.5 w-3 shrink-0 rounded-full bg-[#e1f073]" />
+            </div>
+          ))}
+        </div>
+      );
     default:
       return null;
   }

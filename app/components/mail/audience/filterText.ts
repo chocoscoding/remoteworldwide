@@ -1,7 +1,7 @@
 // The audience filters as short phrases: the chips in the editor, the add-filter menu, and the
 // one-line summaries in lists. Pure, so the server list page and the client editor share it.
 
-import { ENGAGEMENT_LABELS, type AudienceBuiltIn, type AudienceFilter, type AudiencePeopleCounts } from "@/app/lib/mail/types";
+import { ENGAGEMENT_LABELS, SITUATION_LABELS, type AudienceBuiltIn, type AudienceFilter, type AudiencePeopleCounts } from "@/app/lib/mail/types";
 import { n } from "../format";
 
 export const AUDIENCE_HREF = "/heroshima/outreach/audience";
@@ -10,7 +10,7 @@ export const UNTITLED_AUDIENCE = "Untitled audience";
 export const BUILT_IN_NAMES: Record<AudienceBuiltIn, string> = { all_users: "All users", all_outreachable: "All outreachable users" };
 
 export type FilterKind = AudienceFilter["kind"];
-export type FilterId = "plan" | "signedUp" | "active" | "away" | "resume" | "applications" | "credits" | "engagement" | "clicked" | "neverOpened" | "tag" | "source";
+export type FilterId = "plan" | "signedUp" | "active" | "away" | "resume" | "applications" | "credits" | "engagement" | "clicked" | "neverOpened" | "tag" | "source" | "situation" | "country" | "scoredBelow" | "extension";
 export type FilterContext = { campaigns: ReadonlyArray<{ id: string; name: string }> };
 
 /** The filter keys a chip owns. includeIds, excludeIds and pickOnly are the hand picks, not filters. */
@@ -37,6 +37,7 @@ const SUBSCRIBERS: readonly FilterKind[] = ["subscribers"];
 export const days = (value: number) => `${n(value)} day${value === 1 ? "" : "s"}`;
 const cap = (word: string) => (word ? word[0].toUpperCase() + word.slice(1) : word);
 const list = (values: readonly string[]) => values.join(", ");
+const situationName = (s: string) => SITUATION_LABELS[s as keyof typeof SITUATION_LABELS] ?? s;
 
 /** "last 30 days", "over 90 days ago", "30 to 90 days ago". */
 const sinceText = (within: number | undefined, before: number | undefined) => {
@@ -131,6 +132,35 @@ export const FILTER_DEFS: readonly FilterDef[] = [
     kinds: USERS,
     keys: ["mailTags"],
     text: (f) => `${(f.mailTags ?? []).length > 1 ? "Tags" : "Tag"}: ${list(f.mailTags ?? [])}`,
+  },
+  {
+    id: "situation",
+    label: () => "Situation",
+    kinds: USERS,
+    keys: ["situation"],
+    text: (f) => `Situation: ${list((f.situation ?? []).map(situationName))}`,
+  },
+  {
+    id: "country",
+    label: () => "Target country",
+    kinds: USERS,
+    keys: ["targetCountry"],
+    text: (f) => `${(f.targetCountry ?? []).length > 1 ? "Countries" : "Country"}: ${list((f.targetCountry ?? []).map(cap))}`,
+  },
+  {
+    id: "scoredBelow",
+    label: () => "Latest match score",
+    kinds: USERS,
+    keys: ["scoredBelow"],
+    text: (f) => `Latest score under ${n(f.scoredBelow ?? 0)}`,
+  },
+  {
+    id: "extension",
+    label: () => "Uses the extension",
+    kinds: USERS,
+    keys: ["hasExtension"],
+    start: { hasExtension: true },
+    text: (f) => (f.hasExtension ? "Uses the extension" : "No extension"),
   },
   {
     id: "source",

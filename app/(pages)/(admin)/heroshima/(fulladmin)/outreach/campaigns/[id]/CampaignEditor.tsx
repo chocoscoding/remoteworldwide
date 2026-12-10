@@ -71,6 +71,7 @@ const CampaignEditor: FC<Props> = ({ campaign, templates, audiences, offers, max
   const [ab, setAb] = useState<AbTestInput | null>(
     campaign?.abTest ? { subjectB: campaign.abTest.subjectB, testPercent: campaign.abTest.testPercent, decideAfterHours: campaign.abTest.decideAfterHours, mode: campaign.abTest.mode } : null,
   );
+  const [repeatWeekly, setRepeatWeekly] = useState(Boolean(campaign?.repeatWeekly));
   const [when, setWhen] = useState<"now" | "later">(campaign?.sendAt ? "later" : "now");
   const [sendAt, setSendAt] = useState(toLocalInput(campaign?.sendAt ?? null));
   const [typed, setTyped] = useState("");
@@ -133,6 +134,7 @@ const CampaignEditor: FC<Props> = ({ campaign, templates, audiences, offers, max
     audienceId: audienceId || null,
     offer,
     abTest: ab,
+    repeatWeekly,
   });
 
   const draftProblem = (): string | null => {
@@ -406,6 +408,13 @@ const CampaignEditor: FC<Props> = ({ campaign, templates, audiences, offers, max
                 Later
               </Choice>
               {when === "later" ? <input type="datetime-local" aria-label="Send at" className={INPUT_SM} value={sendAt} onChange={(e) => setSendAt(e.target.value)} /> : null}
+            </div>
+          </Row>
+
+          <Row label="Repeat">
+            <div className="flex flex-col gap-1">
+              <Switch checked={repeatWeekly} onChange={setRepeatWeekly} label="Repeat every week" />
+              {repeatWeekly ? <p className="text-xs text-gray-500">Once it sends, the same mail is scheduled for the same time next week, to the same audience.</p> : null}
             </div>
           </Row>
         </div>

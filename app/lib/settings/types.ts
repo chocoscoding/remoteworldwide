@@ -114,7 +114,22 @@ export interface JobPreferences {
   availability: Availability;
   openToContract: boolean;
   openToRelocation: boolean;
+  // "Your search" (2026-12-09). Optional because an older backend or a persisted cache won't carry
+  // them; absent, "" and null all mean not answered.
+  situation?: SearchSituation | "";
+  /** 0-60. */
+  monthsSearching?: number | null;
+  /** 0-1000. */
+  applicationsLastMonth?: number | null;
+  /** 0-1000. */
+  repliesLastMonth?: number | null;
+  /** Free text, at most 80 characters; "" means anywhere. */
+  targetCountry?: string;
 }
+
+/** Where someone is in their search, from the "Your search" questions. */
+export const SEARCH_SITUATIONS = ["employed", "unemployed", "student"] as const;
+export type SearchSituation = (typeof SEARCH_SITUATIONS)[number];
 
 export interface NotificationSettings {
   emailWeeklyDigest: boolean;

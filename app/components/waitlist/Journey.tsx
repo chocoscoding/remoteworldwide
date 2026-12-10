@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FC, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type FC, type ReactNode } from "react";
 import { motion, useScroll, useSpring } from "motion/react";
 import { useLenis } from "lenis/react";
 import { cn } from "@/lib/utils";
@@ -10,14 +10,43 @@ import { ApplyVisual, FindVisual, RehearseVisual, ScoreVisual, TailorVisual, Tra
 
 type Chapter = { key: string; short: string; title: string; body: string; canvas: string; picture: (on: boolean) => ReactNode };
 
+/** Which picture a chapter plays. */
+export type JourneyVisual = "find" | "score" | "tailor" | "apply" | "rehearse" | "track";
+
+/** A chapter as a page writes it: its words, and the picture it plays. */
+export type JourneyStep = { key: string; visual: JourneyVisual; short: string; title: string; body: string };
+
+/** How a page draws its calls to action here: the waitlist's Join links by default. */
+export type JourneyCta = (look: "ink" | "lime" | "text", label?: ReactNode, className?: string) => ReactNode;
+
+const joinCta: JourneyCta = (look, label, className) => (
+  <JoinLink look={look} className={className}>
+    {label}
+  </JoinLink>
+);
+
 /**
  * "Follow one application": the page's scrollytelling. On a desktop the heading, the chapter list
  * and a Join button stay pinned on the left while the six chapters scroll past on the right; the
  * chapter crossing the middle of the screen lights up in the list and plays its picture. On a
  * phone the chapters stack, with a slim pinned bar under the navbar saying which one you're on.
  */
-const Journey: FC<{ jobs: BoardJob[]; role: string }> = ({ jobs, role }) => {
-  const chapters: Chapter[] = [
+const Journey: FC<{
+  jobs: BoardJob[];
+  role: string;
+  /** The chapters, in order; the six of the waitlist story when absent. */
+  steps?: JourneyStep[];
+  eyebrow?: string;
+  heading?: ReactNode;
+  sub?: ReactNode;
+  /** The calls to action (the pinned column's, the phone bar's); the waitlist's Join links when absent. */
+  cta?: JourneyCta;
+  /** Beside the pinned column's button. */
+  ctaNote?: string;
+  /** The story's last beat, in place of the waitlist's ask. */
+  closing?: ReactNode;
+}> = ({ jobs, role, steps, eyebrow = "How it works", heading, sub, cta = joinCta, ctaNote = "Free · No card needed", closing }) => {
+  const sixChapters: Chapter[] = [
     {
       key: "find",
       short: "Find",
@@ -67,6 +96,11 @@ const Journey: FC<{ jobs: BoardJob[]; role: string }> = ({ jobs, role }) => {
       picture: (on) => <TrackVisual role={role} on={on} />,
     },
   ];
+  const canvas = (i: number) => (i % 2 === 0 ? "bg-secondary/40" : "border border-primary/10 bg-white");
+  const pictureOf = (visual: JourneyVisual) => sixChapters.find((chapter) => chapter.key === visual)?.picture ?? sixChapters[0].picture;
+  const chapters: Chapter[] = steps
+    ? steps.map((step, i) => ({ key: step.key, short: step.short, title: step.title, body: step.body, canvas: canvas(i), picture: pictureOf(step.visual) }))
+    : sixChapters;
 
   const [active, setActive] = useState(0);
   const [seen, setSeen] = useState<Set<number>>(() => new Set());
@@ -112,14 +146,14 @@ const Journey: FC<{ jobs: BoardJob[]; role: string }> = ({ jobs, role }) => {
         {/* Pinned on desktop */}
         {/* 65px navbar + 32px; the whole column (about 630px) still fits a 768px-tall laptop. */}
         <div className="lg:sticky lg:top-[97px] lg:self-start">
-          <Eyebrow>How it works</Eyebrow>
+          <Eyebrow>{eyebrow}</Eyebrow>
           <h2
             id="journey-heading"
             className="mt-4 text-balance text-[2rem] font-extrabold leading-[1.06] tracking-tight sm:text-4xl md:text-5xl">
-            Follow one application from first click to offer.
+            {heading ?? "Follow one application from first click to offer."}
           </h2>
           <p className="mt-4 max-w-[440px] text-base leading-relaxed text-primary/70">
-            Six steps every job seeker knows. This time, with backup at each one.
+            {sub ?? "Six steps every job seeker knows. This time, with backup at each one."}
           </p>
 
           <ol className="relative mt-8 hidden flex-col lg:flex" aria-label="Chapters">
@@ -153,8 +187,8 @@ const Journey: FC<{ jobs: BoardJob[]; role: string }> = ({ jobs, role }) => {
           </ol>
 
           <div className="mt-8 hidden items-center gap-4 lg:flex">
-            <JoinLink look="ink" />
-            <span className="text-sm text-primary/60">Free · No card needed</span>
+            {cta("ink")}
+            <span className="text-sm text-primary/60">{ctaNote}</span>
           </div>
         </div>
 
@@ -166,13 +200,13 @@ const Journey: FC<{ jobs: BoardJob[]; role: string }> = ({ jobs, role }) => {
             aria-hidden>
             <div className="flex items-center justify-between text-xs font-bold text-primary">
               <span>
-                <span className="tabular-nums text-primary/50">0{active + 1}/06</span> · {chapters[active].short}
+                <span className="tabular-nums text-primary/50">
+                  0{active + 1}/0{chapters.length}
+                </span> · {chapters[active].short}
               </span>
-              <JoinLink look="text" className="min-h-0 text-xs">
-                Join
-              </JoinLink>
+              {cta("text", steps ? undefined : "Join", "min-h-0 text-xs")}
             </div>
-            <div className="mt-2 grid grid-cols-6 gap-1">
+            <div className="mt-2 grid gap-1" style={{ gridTemplateColumns: `repeat(${chapters.length}, minmax(0, 1fr))` }}>
               {chapters.map((chapter, i) => (
                 <span
                   key={chapter.key}
@@ -213,7 +247,8 @@ const Journey: FC<{ jobs: BoardJob[]; role: string }> = ({ jobs, role }) => {
             ))}
 
             {/* The story's last beat, and the ask. */}
-            <div className="rounded-[28px] border border-primary/10 bg-white p-8 sm:p-10">
+            {/* Keyed: a closing made on the server sits beside the mapped chapters. */}
+            {closing ? <Fragment key="closing">{closing}</Fragment> : <div className="rounded-[28px] border border-primary/10 bg-white p-8 sm:p-10">
               <p className="text-balance text-2xl font-extrabold tracking-tight md:text-3xl">
                 That&apos;s the whole search. One place, one login.
               </p>
@@ -224,7 +259,7 @@ const Journey: FC<{ jobs: BoardJob[]; role: string }> = ({ jobs, role }) => {
                 <JoinLink look="lime">Get early access</JoinLink>
                 <span className="text-sm text-primary/60">Free · no card</span>
               </div>
-            </div>
+            </div>}
           </div>
         </div>
       </div>

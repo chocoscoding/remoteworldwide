@@ -1,5 +1,5 @@
-import { CornerDownLeft, Heading, Image as ImageIcon, Minus, MousePointerClick, PenLine, Pilcrow, Smile, TicketPercent, type LucideIcon } from "lucide-react";
-import { DEFAULT_DESIGN, type Block, type BlockType, type MailDesign, type TemplateContent } from "@/app/lib/mail/types";
+import { Briefcase, CornerDownLeft, Heading, Image as ImageIcon, Minus, MousePointerClick, PenLine, Pilcrow, Smile, TicketPercent, type LucideIcon } from "lucide-react";
+import { DEFAULT_DESIGN, JOBS_BLOCK_DEFAULT, type Block, type BlockType, type MailDesign, type TemplateContent } from "@/app/lib/mail/types";
 
 // Small pure helpers the content editor, the block outline and the library cards share. No
 // "use client": server pages import from here too.
@@ -17,6 +17,7 @@ export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   signature: PenLine,
   feedback: Smile,
   offer: TicketPercent,
+  jobs: Briefcase,
 };
 
 /** A new block of a type, with a sensible start. */
@@ -32,6 +33,8 @@ export const freshBlock = (type: BlockType): Block => {
       return { type, src: "", alt: "" };
     case "offer":
       return { type };
+    case "jobs":
+      return { type, count: JOBS_BLOCK_DEFAULT };
     default:
       return { type } as Block;
   }
@@ -43,6 +46,10 @@ const SAMPLE_VALUES: Record<string, string> = {
   plan: "Pro",
   creditsLeft: "12",
   targetRole: "Product designer",
+  lastScore: "64",
+  lastScoreJob: "Senior Product Designer",
+  applicationsCount: "12",
+  targetCountry: "Canada",
   appUrl: "remoteworldwide.com",
   offerDiscount: "20%",
   offerExpiresAt: "Friday",
@@ -79,6 +86,8 @@ export const blockSummary = (block: Block): string => {
       return "How is it going?";
     case "offer":
       return sampleText(block.headline?.trim() || "{{offerDiscount}} off");
+    case "jobs":
+      return `${block.count ?? JOBS_BLOCK_DEFAULT} jobs for this person`;
     default:
       return "";
   }

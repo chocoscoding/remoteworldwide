@@ -3,12 +3,14 @@ import React, { FC, Suspense, useEffect, useRef } from "react";
 import { Calendar, ChartNoAxesColumnIncreasing, MapPinned, Zap } from "lucide-react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { useSession } from "next-auth/react";
 import BookmarkStatus from "../BookmarkStatus";
 import type { Job } from "@/types/main";
 import { toast } from "react-toastify";
 import { LinkIcon, type LinkIconHandle } from "@/components/ui/link-icon";
 import { isJobLive, canStillApply, expiredJobMessage } from "@/app/lib/jobs/jobLifetime";
 import { jobFactChips, jobLocations } from "@/app/lib/jobs/publicJobFacts";
+import { useApplyNudge } from "./ApplyNudge";
 import "react-quill-new/dist/quill.bubble.css";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false, loading: () => <JobDescriptionSkeleton /> });
@@ -69,6 +71,12 @@ const JobDescription: FC<{ data: Job; hasUserBookmarked?: boolean; showBookmark?
 }) => {
   const { title, description, createdAt, seniority, applicationUrl } = data;
   const refEye = useRef<LinkIconHandle>(null);
+  const { status } = useSession();
+  // Only where apply clicks count (not the admin's own page): a signed-out visitor's second job asks once (ApplyNudge.tsx).
+  const { onApplyClick: onApplyNudge, dialog: nudgeDialog } = useApplyNudge(
+    { id: data.id, slug: data.slug, applicationUrl, title, companyName: (data as { company?: { name?: string } }).company?.name ?? "" },
+    !trackApply ? "signed-in" : status === "loading" ? "loading" : status === "authenticated" ? "signed-in" : "signed-out",
+  );
 
   // A view of the listing's page, counted once it is in a browser (crawlers that only read the HTML
   // never run this). `trackApply` is false on the admin's own page, which counts neither.
@@ -149,12 +157,20 @@ const JobDescription: FC<{ data: Job; hasUserBookmarked?: boolean; showBookmark?
         {canStillApply(data) ? <Link
           href={applicationUrl}
           target="_blank"
-          onClick={trackApply ? () => countJobEvent(data.id, "apply-click") : undefined}
+          onClick={
+            trackApply
+              ? (event) => {
+                  countJobEvent(data.id, "apply-click");
+                  onApplyNudge(event);
+                }
+              : undefined
+          }
           className="bg-primary text-white w-full h-12 text-lg flex justify-center gap-3 items-center hover:rounded-lg transition-all mt-5 rounded-md">
           <Zap />
           <span className="font-bold">Apply Now</span>
         </Link> : <Link href="/jobs" className="mt-5 block font-semibold underline">Browse current openings</Link>}
       </div>
+      {nudgeDialog}
     </div>
   );
 };

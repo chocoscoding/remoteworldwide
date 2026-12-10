@@ -10,6 +10,7 @@ import { BarList, DayColumns, Panel, StatTile, TierBadge } from "@/app/component
 import { CheckoutBadge, checkoutWhat } from "@/app/components/ADMIN/analytics/Checkout";
 import MailPanel from "./MailPanel";
 import Timeline from "./Timeline";
+import GrantPlan from "./GrantPlan";
 
 // One person: their plan and credits, what they use and how much, where and on what, what they
 // spent credits on, the payments they started and how each ended, their mail (MailPanel.tsx), their
@@ -130,6 +131,10 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
         <StatTile label="Documents" value={counts.documents} />
         <StatTile label="Sign-ins" value={counts.signIns} />
       </div>
+
+      <Panel title="Grant plan" className="mb-4" aside={<span className="text-xs text-gray-500">runs from now, ends on its own</span>}>
+        <GrantPlan userId={user.id} tier={plan.tier} status={plan.status} periodEnd={plan.periodEnd} provider={plan.provider} />
+      </Panel>
 
       <div className="mb-4 grid gap-4 lg:grid-cols-3">
         <Panel title="Activity, last 30 days" className="lg:col-span-2">

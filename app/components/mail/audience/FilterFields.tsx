@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FC, type ReactNode } from "react";
-import { ENGAGEMENT_LABELS, ENGAGEMENT_LEVELS, PLAN_KEYS, type AudienceFilter, type EngagementLevel } from "@/app/lib/mail/types";
+import { ENGAGEMENT_LABELS, ENGAGEMENT_LEVELS, PLAN_KEYS, SITUATION_LABELS, SITUATIONS, type AudienceFilter, type EngagementLevel } from "@/app/lib/mail/types";
 import { cn } from "@/lib/utils";
 import { ChipPicker, INPUT_SM, Segmented } from "../ui";
 import { numOrUndef } from "../format";
@@ -10,6 +10,7 @@ import type { FilterContext, FilterId } from "./filterText";
 
 const PLAN_OPTIONS = PLAN_KEYS.map((p) => ({ value: p as string, label: p[0].toUpperCase() + p.slice(1) }));
 const LEVEL_OPTIONS = ENGAGEMENT_LEVELS.map((l) => ({ value: l, label: ENGAGEMENT_LABELS[l] }));
+const SITUATION_OPTIONS = SITUATIONS.map((s) => ({ value: s as string, label: SITUATION_LABELS[s] }));
 
 type Props = { filter: AudienceFilter; set: (patch: Partial<AudienceFilter>) => void; ctx: FilterContext };
 
@@ -141,6 +142,37 @@ const FilterFields: FC<Props & { id: FilterId }> = ({ id, filter, set, ctx }) =>
       );
     case "tag":
       return <ListInput label="Mail tags, comma separated" className={cn(INPUT_SM, "w-60")} value={filter.mailTags} onChange={(v) => set({ mailTags: v })} placeholder="unhappy, vip" />;
+    case "situation":
+      return <ChipPicker label="Situation" values={filter.situation ?? []} options={SITUATION_OPTIONS} onChange={(v) => set({ situation: v })} />;
+    case "country":
+      return (
+        <ListInput
+          label="Target countries, comma separated"
+          className={cn(INPUT_SM, "w-60")}
+          value={filter.targetCountry}
+          onChange={(v) => set({ targetCountry: v })}
+          placeholder="Canada, Germany"
+        />
+      );
+    case "scoredBelow":
+      return (
+        <Line>
+          Latest job match score under{" "}
+          <Num label="Score" value={filter.scoredBelow} onChange={(v) => set({ scoredBelow: v === undefined ? undefined : Math.min(100, Math.max(1, v)) })} />
+        </Line>
+      );
+    case "extension":
+      return (
+        <Segmented
+          label="Extension"
+          value={filter.hasExtension === false ? "no" : "yes"}
+          options={[
+            { value: "yes", label: "Uses the extension" },
+            { value: "no", label: "No extension" },
+          ]}
+          onChange={(v) => set({ hasExtension: v === "yes" })}
+        />
+      );
     case "source":
       return (
         <ListInput

@@ -30,8 +30,15 @@ export type Block =
    * line under the figure: empty draws "Code X, valid until Y", or nothing while the offer's countdown shows.
    * The kicker, headline and detail may hold line breaks.
    */
-  | { type: "offer"; kicker?: string; headline?: string; button?: string; detail?: string };
+  | { type: "offer"; kicker?: string; headline?: string; button?: string; detail?: string }
+  /** Job cards picked for each reader (target-role picks, or the latest worldwide roles), JOBS_BLOCK_MIN to JOBS_BLOCK_MAX of them. None for a reader: nothing drawn. */
+  | { type: "jobs"; count: number };
 export type BlockType = Block["type"];
+
+/** How many job cards a jobs block may show, and the default. The backend refuses others. */
+export const JOBS_BLOCK_MIN = 3;
+export const JOBS_BLOCK_MAX = 6;
+export const JOBS_BLOCK_DEFAULT = 4;
 
 /** What an offer box says when its block leaves a line empty (OUTREACH-REDESIGN-SPEC.md section 1). */
 export const OFFER_COPY_DEFAULTS = { kicker: "Your personal offer", headline: "{{offerDiscount}} off", button: "Use my discount" } as const;
@@ -63,7 +70,7 @@ export const ACCENT_COLORS: Record<MailAccent, { fill: string; text: string; edg
   orange: { fill: "#c2511f", text: "#ffffff", edge: "#8f3a15" },
 };
 export const DEFAULT_DESIGN: MailDesign = { look: "brand", accent: "lime", button: "square" };
-export const BLOCK_TYPES: readonly BlockType[] = ["heading", "paragraph", "button", "image", "divider", "spacer", "signature", "feedback", "offer"];
+export const BLOCK_TYPES: readonly BlockType[] = ["heading", "paragraph", "button", "image", "divider", "spacer", "signature", "feedback", "offer", "jobs"];
 export const BLOCK_LABELS: Record<BlockType, string> = {
   heading: "Heading",
   paragraph: "Paragraph",
@@ -74,6 +81,7 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   signature: "Signature",
   feedback: "How is it going?",
   offer: "Offer box",
+  jobs: "Jobs",
 };
 
 /** The template variables, with what each becomes. `{{name|fallback}}` works for all of them. */
@@ -82,6 +90,10 @@ export const TEMPLATE_VARS: ReadonlyArray<{ name: string; hint: string }> = [
   { name: "plan", hint: "Plan name" },
   { name: "creditsLeft", hint: "Credits left" },
   { name: "targetRole", hint: "Role they want" },
+  { name: "lastScore", hint: "Their latest job match score" },
+  { name: "lastScoreJob", hint: "The job that score was for" },
+  { name: "applicationsCount", hint: "Applications they track" },
+  { name: "targetCountry", hint: "Country they want" },
   { name: "appUrl", hint: "Site address" },
   { name: "offerDiscount", hint: "20% or $5" },
   { name: "offerExpiresAt", hint: "When the code ends" },
@@ -186,6 +198,14 @@ export type AudienceFilter = {
   neverOpened?: boolean;
   mailTags?: string[];
   subscriberSources?: string[];
+  /** Their situation is any of these ("employed", "unemployed", "student"). */
+  situation?: string[];
+  /** Their target country is any of these, any case. */
+  targetCountry?: string[];
+  /** Their latest job match score is below this. */
+  scoredBelow?: number;
+  /** The browser extension has (true) or has not (false) been seen for them. */
+  hasExtension?: boolean;
   /** People ticked by hand who don't match the filters (account ids for "users", subscriber ids for "subscribers"). */
   includeIds?: string[];
   /** People the filters match but were unticked. */
@@ -295,6 +315,10 @@ export type CampaignCounts = {
   failed: number;
 };
 
+/** The situations a person can name in "Your search", for filters and conditions. */
+export const SITUATIONS = ["employed", "unemployed", "student"] as const;
+export const SITUATION_LABELS: Record<(typeof SITUATIONS)[number], string> = { employed: "Employed", unemployed: "Not working", student: "Student" };
+
 export type MailCampaign = {
   id: string;
   name: string;
@@ -304,6 +328,10 @@ export type MailCampaign = {
   audienceId: string | null;
   offer: OfferChoice | null;
   abTest: AbTest | null;
+  /** Sends again every week: once sent, next week's copy is scheduled. An older backend leaves it out. */
+  repeatWeekly?: boolean;
+  /** The copy made for next week, once it is. */
+  nextCampaignId?: string | null;
   status: CampaignStatus;
   sendAt: When | null;
   startedAt: When | null;
@@ -321,6 +349,7 @@ export type CampaignInput = {
   audienceId: string | null;
   offer: OfferChoice | null;
   abTest: AbTestInput | null;
+  repeatWeekly?: boolean;
 };
 
 /* ----------------------------------------------------------------------------- playbooks */
@@ -333,7 +362,9 @@ export type BuiltInEvent =
   | "subscription_ended"
   | "credits_out"
   | "resume_added"
-  | "application_tracked";
+  | "application_tracked"
+  | "scan_low"
+  | "interview_reached";
 export const BUILT_IN_EVENTS: readonly BuiltInEvent[] = [
   "signup",
   "subscriber_added",
@@ -343,6 +374,8 @@ export const BUILT_IN_EVENTS: readonly BuiltInEvent[] = [
   "credits_out",
   "resume_added",
   "application_tracked",
+  "scan_low",
+  "interview_reached",
 ];
 export const EVENT_LABELS: Record<BuiltInEvent, string> = {
   signup: "Signed up",
@@ -353,6 +386,8 @@ export const EVENT_LABELS: Record<BuiltInEvent, string> = {
   credits_out: "Ran out of credits",
   resume_added: "Added a resume",
   application_tracked: "Tracked an application",
+  scan_low: "Scored under 70 on a job",
+  interview_reached: "Moved an application to interview",
 };
 
 export type Trigger =
@@ -398,7 +433,12 @@ export type ConditionFact =
   | "feedback"
   | "redeemed"
   | "actionCount"
-  | "startedCheckout";
+  | "startedCheckout"
+  | "lastScore"
+  | "situation"
+  | "monthsSearching"
+  | "targetCountry"
+  | "hasExtension";
 export const CONDITION_FACTS: readonly ConditionFact[] = [
   "plan",
   "subscribed",
@@ -413,6 +453,11 @@ export const CONDITION_FACTS: readonly ConditionFact[] = [
   "redeemed",
   "actionCount",
   "startedCheckout",
+  "lastScore",
+  "situation",
+  "monthsSearching",
+  "targetCountry",
+  "hasExtension",
 ];
 export const FACT_LABELS: Record<ConditionFact, string> = {
   plan: "Plan",
@@ -428,9 +473,16 @@ export const FACT_LABELS: Record<ConditionFact, string> = {
   redeemed: "Redeemed a step's offer",
   actionCount: "Action count",
   startedCheckout: "Started checkout",
+  lastScore: "Latest job match score",
+  situation: "Situation",
+  monthsSearching: "Months searching",
+  targetCountry: "Target country",
+  hasExtension: "Uses the extension",
 };
 /** Facts whose value is yes or no. */
-export const BOOLEAN_FACTS: readonly ConditionFact[] = ["subscribed", "hasResume", "opened", "clicked", "redeemed", "startedCheckout"];
+export const BOOLEAN_FACTS: readonly ConditionFact[] = ["subscribed", "hasResume", "opened", "clicked", "redeemed", "startedCheckout", "hasExtension"];
+/** Facts whose value is a text, compared with is / is not (any case). */
+export const TEXT_FACTS: readonly ConditionFact[] = ["situation", "targetCountry"];
 /** Facts about one earlier send step. */
 export const STEP_FACTS: readonly ConditionFact[] = ["opened", "clicked", "feedback", "redeemed"];
 export type ConditionOp = "eq" | "neq" | "gte" | "lte" | "in";

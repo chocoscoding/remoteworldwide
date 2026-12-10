@@ -7,8 +7,19 @@ import { Check, Coins, Lock, Plus, X } from "lucide-react";
 import StickerButton from "@/app/components/dashboard/ui/StickerButton";
 import { useBilling } from "@/app/(pages)/(dashboard)/dashboard/settings/BillingProvider";
 import { PLAN_LIMIT_EVENT, type PlanLimitDetail } from "@/app/lib/api/core";
-import { money, perCredit } from "@/app/lib/pricing/catalogue";
-import { PLAN_TIER_NAMES, isPlanTier, leadTierFor, tierAllows, upgradeTierFor, type Plan, type PlanTier } from "@/app/lib/settings/types";
+import { BILLING_ORDER, aboutMoney, money, perCredit, perMonthCents, periodCents } from "@/app/lib/pricing/catalogue";
+import { apiGet } from "@/app/lib/api/client";
+import { forgetOfferToken, offerCovers, storedOfferToken, usableGrant, type CurrentOffer, type OfferGrantView } from "@/app/lib/mail/userMail";
+import {
+  PLAN_TIER_NAMES,
+  isPlanTier,
+  leadTierFor,
+  tierAllows,
+  upgradeTierFor,
+  type BillingInterval,
+  type Plan,
+  type PlanTier,
+} from "@/app/lib/settings/types";
 
 /**
  * The one upgrade popup. It opens two ways:
@@ -38,7 +49,17 @@ export function usePlanGate(): PlanGate {
   return ctx;
 }
 
-const PlanOffer: FC<{ plan: Plan; reserved: boolean; busy: boolean; onChoose: () => void; why?: string | null }> = ({ plan, reserved, busy, onChoose, why }) => (
+/** "/3 months" after a period price. */
+const SUFFIX: Record<BillingInterval, string> = { month: "/month", quarter: "/3 months", year: "/year" };
+
+const PlanOffer: FC<{ plan: Plan; interval: BillingInterval; reserved: boolean; busy: boolean; onChoose: () => void; why?: string | null }> = ({
+  plan,
+  interval,
+  reserved,
+  busy,
+  onChoose,
+  why,
+}) => (
   <div className={why ? "rounded-xl bg-[#e1f073] p-4 br-shadow" : "rounded-xl border-[1.5px] border-[#222325] bg-[#fbfbf7] p-4"}>
     {why ? (
       <span className="mb-2 inline-flex rounded-full bg-[#222325] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#e1f073]">Recommended</span>
@@ -46,12 +67,13 @@ const PlanOffer: FC<{ plan: Plan; reserved: boolean; busy: boolean; onChoose: ()
     <div className="flex items-baseline justify-between gap-3">
       <p className="text-base font-bold text-primary">{plan.name}</p>
       <p className="text-sm font-semibold text-primary tabular-nums">
-        {money(plan.priceCents, plan.currency)}
-        <span className="text-xs font-medium text-black/45">/{plan.interval}</span>
+        {money(periodCents(plan, interval), plan.currency)}
+        <span className="text-xs font-medium text-black/45">{SUFFIX[interval]}</span>
       </p>
     </div>
     <p className="mt-0.5 text-xs text-black/50 tabular-nums">
-      {plan.monthlyCredits} credits a month · {perCredit(plan.priceCents, plan.monthlyCredits, plan.currency)} per credit
+      {interval === "month" ? null : `About ${aboutMoney(perMonthCents(plan, interval), plan.currency)} a month · `}
+      {plan.monthlyCredits} credits a month · {perCredit(perMonthCents(plan, interval), plan.monthlyCredits, plan.currency)} per credit
     </p>
     {why ? <p className="mt-2 text-xs font-semibold leading-relaxed text-[#222325]">{why}</p> : null}
     <ul className="mt-3 flex flex-col gap-1.5">
@@ -71,15 +93,45 @@ const PlanOffer: FC<{ plan: Plan; reserved: boolean; busy: boolean; onChoose: ()
 );
 
 /** Why the lead plan over the smaller one, in facts from the catalogue: credits and the price gap. */
-const leadReason = (lead: Plan, smaller: Plan): string => {
-  const gap = lead.priceCents - smaller.priceCents;
+const leadReason = (lead: Plan, smaller: Plan, interval: BillingInterval): string => {
+  const gap = periodCents(lead, interval) - periodCents(smaller, interval);
   const extra = lead.key === "pro" ? ", plus interview prep and voice mock interviews" : "";
   return `${lead.monthlyCredits} credits a month instead of ${smaller.monthlyCredits}${extra}${gap > 0 ? `, for ${money(gap, lead.currency)} more` : ""}.`;
 };
 
 export const PlanGateProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const { subscription, plans, creditPacks, busy, buyPlan, buyCredits, planGates, payments } = useBilling();
+  const { subscription, plans, creditPacks, busy, buyPlan, buyCredits, planGates, payments, manageBilling } = useBilling();
   const [detail, setDetail] = useState<PlanLimitDetail | null>(null);
+
+  // Quarterly (sales plan, 2026-12-09), or the account's own billing when that is longer: a plan may
+  // only move to the same billing or a longer one.
+  const interval: BillingInterval =
+    BILLING_ORDER.indexOf(subscription.interval) > BILLING_ORDER.indexOf("quarter") ? subscription.interval : "quarter";
+
+  // A personal offer kept from a mail link (app/lib/mail/userMail.ts), checked with the backend when
+  // the popup opens, the way the billing screen does. A card subscriber's plan changes are charged in
+  // place, never on Stripe's checkout page, so an offer never rides on them.
+  const [mailOffer, setMailOffer] = useState<{ token: string; grant: OfferGrantView } | null>(null);
+  const open = detail !== null;
+  useEffect(() => {
+    if (!open || manageBilling) return;
+    const token = storedOfferToken();
+    if (!token) return;
+    let live = true;
+    apiGet<CurrentOffer>(`/api/mail/offers/current?token=${encodeURIComponent(token)}`).then(
+      (answer) => {
+        const grant = usableGrant(answer?.grant);
+        if (!grant) forgetOfferToken(token);
+        if (live) setMailOffer(grant ? { token, grant } : null);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [open, manageBilling]);
+  /** The token, for a checkout the offer covers; nothing otherwise, so the checkout goes at the plain price. */
+  const offerFor = (planKey: string) => (mailOffer && !manageBilling && offerCovers(mailOffer.grant, planKey, interval) ? mailOffer.token : undefined);
 
   const tier: PlanTier = isPlanTier(subscription.tier) ? subscription.tier : "free";
   // PLAN_GATES_ENABLED=false on the backend unlocks every locked control too, not just the routes.
@@ -147,11 +199,12 @@ export const PlanGateProvider: FC<{ children: ReactNode }> = ({ children }) => {
               <div className="mt-5">
                 <PlanOffer
                   plan={lead}
+                  interval={interval}
                   reserved={isReserved(lead)}
                   busy={busy}
-                  why={alternative ? leadReason(lead, alternative) : null}
+                  why={alternative ? leadReason(lead, alternative, interval) : null}
                   onChoose={() => {
-                    buyPlan(lead.key);
+                    buyPlan(lead.key, interval, offerFor(lead.key));
                     close();
                   }}
                 />
@@ -160,7 +213,7 @@ export const PlanGateProvider: FC<{ children: ReactNode }> = ({ children }) => {
                     type="button"
                     disabled={busy || isReserved(alternative)}
                     onClick={() => {
-                      buyPlan(alternative.key);
+                      buyPlan(alternative.key, interval, offerFor(alternative.key));
                       close();
                     }}
                     className="mt-2 flex w-full cursor-pointer items-baseline justify-between gap-3 rounded-xl border border-black/12 bg-white px-4 py-2.5 text-left transition-colors hover:border-[#222325] disabled:opacity-50">
@@ -168,7 +221,8 @@ export const PlanGateProvider: FC<{ children: ReactNode }> = ({ children }) => {
                       {isReserved(alternative) ? `${alternative.name} reserved` : `Or just ${alternative.name}`}
                     </span>
                     <span className="text-xs text-black/50 tabular-nums">
-                      {money(alternative.priceCents, alternative.currency)}/{alternative.interval} · {alternative.monthlyCredits} credits
+                      {money(periodCents(alternative, interval), alternative.currency)}
+                      {SUFFIX[interval]} · {alternative.monthlyCredits} credits
                     </span>
                   </button>
                 ) : null}

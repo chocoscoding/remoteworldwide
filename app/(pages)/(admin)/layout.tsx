@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { myAuthor } from "@/libs/blog-admin";
+import { openServiceRequestCount } from "@/libs/sales-admin";
 import Sidebar from "@/app/components/navigation/Sidebar";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -19,14 +20,18 @@ export default async function RootLayout({
   // so the only useful screen is the one that says when the account goes.
   if (session.user?.deletionDueAt) redirect("/account-deletion");
 
-  const me = await myAuthor().catch(() => null);
+  const [me, openRequests] = await Promise.all([
+    myAuthor().catch(() => null),
+    // Admins only: the requests queue's badge. Never fails the layout (0 shows no badge).
+    session.user?.role === "ADMIN" ? openServiceRequestCount() : Promise.resolve(0),
+  ]);
 
   return (
     // The window itself never scrolls: the sidebar is one screen tall and the page scrolls in its own
     // column, which takes what's left beside the sidebar (min-w-0, so wide content can't push it
     // past the screen's right edge).
     <div className="flex h-screen w-full overflow-hidden">
-      <Sidebar hasAuthorProfile={me !== null} sttLab={sttLabAvailable((await headers()).get("host"))} />
+      <Sidebar hasAuthorProfile={me !== null} sttLab={sttLabAvailable((await headers()).get("host"))} openRequests={openRequests} />
       <div className="h-screen min-w-0 flex-1 max-w-[1680px] overflow-x-clip overflow-y-auto m-auto">{children}</div>
     </div>
   );

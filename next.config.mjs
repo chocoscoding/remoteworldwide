@@ -319,6 +319,27 @@ const nextConfig = {
         source: "/api/track",
         destination: `${backend}/api/track`,
       },
+      // Cookieless page counts (ActivityTracker, mode "none"): { path } only, no cookie or id.
+      {
+        source: "/api/track/count",
+        destination: `${backend}/api/track/count`,
+      },
+      // Joining the Remote Job Sprint (/sprint) and a CV review or guarantee claim (billing and
+      // resume screens). Session cookie; the backend's isAuthenticated is the boundary.
+      {
+        source: "/api/mail/sprint/:path*",
+        destination: `${backend}/api/mail/sprint/:path*`,
+      },
+      {
+        source: "/api/service-requests",
+        destination: `${backend}/api/service-requests`,
+      },
+      // The free resume score for signed-out visitors on /tools/ats-resume-checker
+      // (app/components/tools/PreviewScoreForm.tsx). The backend keeps its own visitor budgets.
+      {
+        source: "/api/public/score",
+        destination: `${backend}/api/public/score`,
+      },
       // An ad slot asking for its ad (the backend decides from the viewer's plan whether to send
       // one) and counting a view or a press (app/components/main/AdSlot.tsx). /api/ads/admin under
       // it needs an ADMIN session there; the admin screen uses server actions (libs/ads-admin.ts).

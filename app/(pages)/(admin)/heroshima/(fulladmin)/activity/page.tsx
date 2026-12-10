@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BackendError } from "@/app/lib/backend";
 import { getActivityOverview } from "@/libs/analytics-admin";
+import { getPageCounts } from "@/libs/sales-admin";
 import { cardRowHref, type ActivityOverview } from "@/app/lib/tracking/types";
 import { BarList, DayColumns, Panel, StatTile } from "@/app/components/ADMIN/analytics/Charts";
 import EventRow from "@/app/components/ADMIN/analytics/EventRow";
@@ -21,12 +22,16 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ days?: string }>
 
   let data: ActivityOverview | null = null;
   let failure: string | null = null;
+  // Cookieless counts by everyone, always the last 30 days whatever the range above. Its own answer:
+  // a miss here leaves the rest of the screen standing.
+  const pageCountsPromise = getPageCounts(30);
   try {
     data = await getActivityOverview(days);
   } catch (error) {
     if (!(error instanceof BackendError)) throw error;
     failure = error.message || `The backend answered ${error.status}.`;
   }
+  const pageCounts = await pageCountsPromise;
 
   return (
     <div className="w-full min-h-screen p-4">
@@ -96,6 +101,22 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ days?: string }>
               />
             </Panel>
           </div>
+
+          <Panel
+            title="Page views (everyone, last 30 days)"
+            aside={pageCounts.data ? <span className="text-xs text-gray-500">cookieless, no ids · {pageCounts.data.total.toLocaleString("en-GB")} views</span> : null}>
+            {pageCounts.data ? (
+              <div className="grid gap-4 md:grid-cols-[180px_1fr]">
+                <div>
+                  <p className="text-3xl font-bold tabular-nums">{pageCounts.data.total.toLocaleString("en-GB")}</p>
+                  <p className="text-xs text-gray-500">views, signed in or not</p>
+                </div>
+                <BarList rows={pageCounts.data.top.map((p) => ({ label: p.path, value: p.count }))} />
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500">Page counts couldn&apos;t be loaded: {pageCounts.error}</p>
+            )}
+          </Panel>
 
           <Panel title="Latest, everyone" aside={<Link href="/heroshima/users" className="text-xs font-semibold hover:underline">All users →</Link>}>
             {data.recent.length ? (

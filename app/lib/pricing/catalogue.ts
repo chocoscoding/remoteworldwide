@@ -45,13 +45,23 @@ export interface PricingCatalogue {
 export const RECOMMENDED_PLAN = "pro";
 
 /**
+ * The interview guarantee on Pro (sales plan, 2026-12-09), word for word wherever it is promised:
+ * the /pricing FAQ and /land-this-role.
+ */
+export const INTERVIEW_GUARANTEE =
+  "Use Pro for 60 days and send 50 or more applications with a tailored resume, tracked in RemoteWorldwide. If none of them gets you an interview, Pro stays free until one does.";
+
+/**
  * How a paid plan is paid for (owner, 2026-10-26): monthly, every three months, or yearly. Credits
  * refill every month on all three; on quarterly, unused allowance rolls over until the quarter ends.
  */
 export type BillingInterval = "month" | "quarter" | "year";
 
-/** The billing /pricing opens on: Monthly (owner, 2026-11-14; it opened on Quarterly from 2026-10-26). */
-export const DEFAULT_BILLING: BillingInterval = "month";
+/**
+ * The billing /pricing opens on: Quarterly (sales plan, 2026-12-09: most searches take 2-3 months,
+ * so one quarter covers them). It opened on Monthly from 2026-11-14 and on Quarterly before that.
+ */
+export const DEFAULT_BILLING: BillingInterval = "quarter";
 
 /** Shortest first: a plan may only move to the same billing or a longer one. */
 export const BILLING_ORDER: BillingInterval[] = ["month", "quarter", "year"];

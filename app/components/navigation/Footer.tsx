@@ -19,6 +19,8 @@ type FooterSection = { heading: string; links: FooterLink[] };
 const FOOTER_ONLY: Record<string, FooterLink[]> = {
   Jobs: [{ title: "Daily jobs on Telegram", href: "https://t.me/worldwideremote", external: true }],
   Company: [
+    // The comparison pages (app/lib/compare/rivals.ts). Rival names stay on those pages: here it is just "Compare".
+    { title: "Compare", href: "/compare" },
     { title: "How we list jobs", href: "/how-we-list-jobs" },
     { title: "Contact", href: "mailto:contact@remoteworldwide.net" },
     { title: "Privacy Policy", href: "/privacy-policy" },

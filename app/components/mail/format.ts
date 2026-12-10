@@ -134,6 +134,10 @@ export const filterSummary = (filter: AudienceFilter | null | undefined): string
   if (filter.clickedCampaignId) parts.push("clicked a campaign");
   if (filter.neverOpened) parts.push("never opened");
   if (filter.mailTags?.length) parts.push(`tagged ${filter.mailTags.join(", ")}`);
+  if (filter.situation?.length) parts.push(filter.situation.join("/"));
+  if (filter.targetCountry?.length) parts.push(`wants ${filter.targetCountry.join("/")}`);
+  if (filter.scoredBelow !== undefined) parts.push(`latest score under ${filter.scoredBelow}`);
+  if (filter.hasExtension !== undefined) parts.push(filter.hasExtension ? "uses extension" : "no extension");
   if (filter.subscriberSources?.length) parts.push(`from ${filter.subscriberSources.join(", ")}`);
   return parts.join(" · ");
 };
