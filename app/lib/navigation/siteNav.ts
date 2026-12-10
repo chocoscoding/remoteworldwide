@@ -36,6 +36,7 @@ export const SITE_NAV: SiteNavGroup[] = [
     label: "Company",
     links: [
       { title: "Pricing", href: "/pricing", blurb: "Free to start, upgrade any time" },
+      { title: "Compare", href: "/compare", blurb: "How do we compare to others?" },
       { title: "Blog", href: "/blogs", blurb: "Guides for the remote job hunt" },
     ],
   },
