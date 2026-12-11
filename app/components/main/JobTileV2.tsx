@@ -6,7 +6,7 @@ import React, { FC, useId, useState } from "react";
 import TimeAgo from "timeago-react";
 import { cn } from "@/lib/utils";
 import { cloudinaryThumb } from "@/app/lib/cloudinary";
-import { jobFactChips, jobLocations } from "@/app/lib/jobs/publicJobFacts";
+import { jobFactChips, jobLocations, workArrangementLabel } from "@/app/lib/jobs/publicJobFacts";
 
 // The /jobs board's "sticker" job tile (owner's design, trialled at /jobs_v2 and adopted 2026-10-16).
 // The whole tile opens the job: the title link stretches over it, and the company link and the "+N"
@@ -115,6 +115,7 @@ const JobTileV2: FC<JobTileV2Props> = (props) => {
       </Link>
 
       <div className="col-span-2 mt-1 flex flex-wrap gap-1.5 text-[12.25px] leading-4 font-bold sm:col-span-1 sm:col-start-2">
+        <Pill className="outline outline-[1px] outline-[#8080805e]">{workArrangementLabel(props.facts)}</Pill>
         {shown.map((location) => (
           <Pill key={location} className="outline outline-[1px] outline-[#8080805e]">
             {location}

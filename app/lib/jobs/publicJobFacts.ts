@@ -42,6 +42,14 @@ export function jobFactChips(facts: PublicJobFacts | null | undefined): {label:s
   return chips;
 }
 /** Missing eligibility is not evidence that an employer hires worldwide. */
+/** How the job is worked, for the tile and the job page: "Hybrid", "On-site", else "Remote" (an unstated policy on a remote board is remote). */
+export function workArrangementLabel(facts: PublicJobFacts | null | undefined): string {
+  const policy = String(facts?.remotePolicy ?? "").toLowerCase();
+  if (policy.includes("hybrid")) return "Hybrid";
+  if (policy === "onsite" || policy === "on-site") return "On-site";
+  return "Remote";
+}
+
 export const ANYWHERE = "Anywhere in the world";
 export const UNKNOWN_LOCATION = "Location not specified";
 const NO_PLACE = /^(?:(?:job\s+)?location\s*:?\s*)?(?:not\s+(?:specified|stated|provided|mentioned|listed|given|available)|unspecified|unknown|n\/?a|none|tbd|tba)\.?$/i;

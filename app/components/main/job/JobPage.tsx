@@ -38,7 +38,7 @@ import { createApplication, findDuplicateApplication, newClientId } from "@/app/
 import { createApplySession, matchApplySession } from "@/app/lib/apply/sessions";
 import { fromSavedJob } from "@/app/(pages)/(dashboard)/dashboard/apply/job";
 import { isJobLive, canStillApply, expiredJobMessage } from "@/app/lib/jobs/jobLifetime";
-import { jobFactChips, jobLocations } from "@/app/lib/jobs/publicJobFacts";
+import { jobFactChips, jobLocations, workArrangementLabel } from "@/app/lib/jobs/publicJobFacts";
 import { qk } from "@/app/lib/query/keys";
 import { useApplyWithExtension } from "./ApplyWithExtension";
 import { useApplyNudge } from "./ApplyNudge";
@@ -248,9 +248,7 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
             onClick={() => void runAction("tracker")}>
             <Columns3 size={18} />
           </button>
-        ) : (
-          <span>Goes to {company.name}&apos;s application page</span>
-        )}
+        ) : null}
       </div>
     );
 
@@ -369,7 +367,7 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
             ))}
             <span>
               <House size={14} />
-              {job.facts?.remotePolicy?.replace(/-/g, " ") ?? "Remote"}
+              {workArrangementLabel(job.facts)}
             </span>
             {job.seniority && (
               <span>
@@ -416,14 +414,6 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
               )}
             </dl>
           )}
-          <section className="my-6 rounded-xl border border-black/10 bg-gray-50 p-4 text-sm" aria-label="Listing source">
-            <h2 className="font-bold">About this listing</h2>
-            <p className="mt-2">The role description below includes material from {company.name}&apos;s posting. Check the source for current availability, eligible locations and application requirements.</p>
-            <p className="mt-2 flex flex-wrap gap-4">
-              <a href={job.applicationUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">View the source posting</a>
-              <Link href="/how-we-list-jobs" className="underline">How to evaluate a listing</Link>
-            </p>
-          </section>
           {/* The board API sanitizes description HTML before serializing it. */}
           <div
             className={`${styles.body} ql-editor`}
