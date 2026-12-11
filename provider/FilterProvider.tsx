@@ -96,9 +96,13 @@ export function FilterProvider({
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    router.push(next.size ? `${pathname}?${next}` : pathname, {
-      scroll: false,
-    });
+    const url = next.size ? `${pathname}?${next}` : pathname;
+    // A filter change only swaps the list, which JobsContainerForSearch fetches itself. The native
+    // history API updates useSearchParams at once with no server render (Next docs: "Native History
+    // API"), so the ticked box and chip show on the click instead of after a round trip. From page 2+
+    // the server-rendered heading names the page, so that one case still goes through the router.
+    if (params.has("page")) router.push(url, { scroll: false });
+    else window.history.pushState(null, "", url);
   };
   const setter =
     (key: string, current: string[]): Dispatch<SetStateAction<string[]>> =>

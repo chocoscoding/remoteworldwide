@@ -6,6 +6,7 @@ import JobTileSkeleton from "./JobTileSkeleton";
 import { JobTileType } from "@/types/main";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import PaginationControlNew from "./PaginationControlNew";
+import { cn } from "@/lib/utils";
 // import PaginationControl from "./PaginationControl";
 
 /** The page the server already rendered: its query string and what GET /api/jobs would answer for it. */
@@ -25,6 +26,14 @@ const JobsContainerForSearch = ({
   const [jobs, setJobs] = useState<JobTileType[]>(initial?.data ?? []);
   // Set until the filters first change, so the list never refetches what the server just sent.
   const served = useRef(initial?.query);
+  /** Lists already fetched this visit, by query string. */
+  const answers = useRef(
+    new Map<string, { data: JobTileType[]; count: number }>(
+      initial ? [[initial.query, { data: initial.data, count: initial.count }]] : [],
+    ),
+  );
+  /** True once a list (even an empty one) has been shown, so later loads keep it instead of skeletons. */
+  const [hasShown, setHasShown] = useState(!!initial);
   const searchParams = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const router = useRouter();
@@ -74,18 +83,26 @@ const JobsContainerForSearch = ({
   };
 
   useEffect(() => {
-    if (
-      served.current !== undefined &&
-      served.current === searchParams.toString()
-    )
-      return;
+    const query = searchParams.toString();
+    if (served.current !== undefined && served.current === query) return;
     served.current = undefined;
-    const controller = new AbortController();
-    const timeout = setTimeout(async () => {
-      setLoading(true);
+    // A list seen before shows at once (ticking a box off again, back/forward).
+    const known = answers.current.get(query);
+    if (known) {
+      setTotalJobs(known.count);
+      setJobs(known.data);
       setError(null);
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    // Optimistic: the old list stays on screen (dimmed) while the new one loads, so a click never
+    // blanks the page. Skeletons only show when there is nothing yet to keep.
+    setLoading(true);
+    setError(null);
+    const timeout = setTimeout(async () => {
       try {
-        const response = await fetch(`/api/jobs?${searchParams.toString()}`, {
+        const response = await fetch(`/api/jobs?${query}`, {
           signal: controller.signal,
         });
         if (!response.ok)
@@ -94,6 +111,8 @@ const JobsContainerForSearch = ({
           );
         const result = await response.json();
         if (!controller.signal.aborted) {
+          answers.current.set(query, { data: result.data, count: result.count });
+          setHasShown(true);
           setTotalJobs(result.count);
           setJobs(result.data);
         }
@@ -107,7 +126,7 @@ const JobsContainerForSearch = ({
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
-    }, 250);
+    }, 150);
     return () => {
       clearTimeout(timeout);
       controller.abort();
@@ -117,7 +136,7 @@ const JobsContainerForSearch = ({
   const startJobIndex = (currentPage - 1) * jobsPerPage;
   const endJobIndex = startJobIndex + jobsPerPage;
 
-  if (loading) {
+  if (loading && !hasShown) {
     return (
       <>
         {Array(10)
@@ -140,7 +159,12 @@ const JobsContainerForSearch = ({
 
   if (totalJobs < 1) {
     return (
-      <div className="flex flex-col items-center justify-center h-[50vh] text-center md:h-[90%]">
+      <div
+        aria-busy={loading}
+        className={cn(
+          "flex flex-col items-center justify-center h-[50vh] text-center md:h-[90%] transition-opacity duration-150",
+          loading && "opacity-40",
+        )}>
         <p className="font-bold text-xl mb-2">No matching listings right now</p>
         <p className="">
           Clear a filter or try another search to see more opportunities.
@@ -150,7 +174,9 @@ const JobsContainerForSearch = ({
   }
 
   return (
-    <div>
+    <div
+      aria-busy={loading}
+      className={cn("relative transition-opacity duration-150", loading && "pointer-events-none opacity-50")}>
       {jobs.map((job) => (
         <JobTile {...job} jobBasePath={jobBasePath} key={job.id} />
       ))}
