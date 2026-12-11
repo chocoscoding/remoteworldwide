@@ -22,6 +22,10 @@
 // to say it is here; the session loads) waits for it, then asks or opens the
 // job, instead of slipping through as the plain link.
 //
+// Asked at most twice a visit (owner, 2026-12-11): after the second showing Apply now is the plain
+// link. The showings are counted in sessionStorage (this tab) and in localStorage (other tabs open
+// in the same visit); the localStorage count lapses after a day, so a later visit asks again.
+//
 // With the extension here and signed in, on a phone, or in a browser it cannot
 // go on, Apply now is the plain link it always was.
 
@@ -43,6 +47,40 @@ import {
 import motion from "./ApplyWithExtension.module.css";
 
 type Step = "choose" | "waiting" | "not-yet";
+
+const SHOWN_KEY = "rww:ext-prompt-shown";
+const MAX_SHOWINGS = 2;
+const VISIT_MS = 24 * 60 * 60 * 1000;
+
+/** How many times the "choose" popup has shown this visit: the higher of this tab's and the browser's count. */
+function promptShowings(): number {
+  try {
+    const tab = Number(sessionStorage.getItem(SHOWN_KEY)) || 0;
+    const saved = JSON.parse(localStorage.getItem(SHOWN_KEY) ?? "null") as { count?: number; at?: number } | null;
+    const browser = saved && typeof saved.at === "number" && Date.now() - saved.at < VISIT_MS ? Number(saved.count) || 0 : 0;
+    return Math.max(tab, browser);
+  } catch {
+    return 0; // Storage can be disabled: then it asks as before.
+  }
+}
+
+function countPromptShowing() {
+  try {
+    const count = promptShowings() + 1;
+    sessionStorage.setItem(SHOWN_KEY, String(count));
+    localStorage.setItem(SHOWN_KEY, JSON.stringify({ count, at: Date.now() }));
+  } catch {
+    /* Storage can be disabled. */
+  }
+}
+
+/** Opens the "choose" popup if it has not already shown twice this visit; false means let the link go. */
+function askChoose(open: () => void): boolean {
+  if (promptShowings() >= MAX_SHOWINGS) return false;
+  countPromptShowing();
+  open();
+  return true;
+}
 
 const primary =
   "inline-flex w-full cursor-pointer items-center justify-center rounded-xl bg-[#e1f073] px-4 py-3 text-sm font-extrabold text-[#222325] br-bold-press";
@@ -113,19 +151,19 @@ export function useApplyWithExtension(
     if (prompt === undefined || !clickWaiting.current) return;
     const frame = requestAnimationFrame(() => {
       clickWaiting.current = false;
-      if (prompt === null) window.open(job.applicationUrl, "_blank", "noopener,noreferrer");
-      else setStep("choose");
+      if (prompt === null || !askChoose(() => setStep("choose")))
+        window.open(job.applicationUrl, "_blank", "noopener,noreferrer");
     });
     return () => cancelAnimationFrame(frame);
   }, [prompt, job.applicationUrl]);
 
   const onApplyClick = useCallback(
     (event: MouseEvent<HTMLAnchorElement>) => {
-      // Asked on every press (owner, 2026-11-09): "Apply manually" is not remembered, on this job or the next.
-      if (prompt === null || !extensionBrowser()) return;
+      // Asked on every press (owner, 2026-11-09) up to twice a visit (2026-12-11); "Apply manually" itself is not remembered.
+      if (prompt === null || !extensionBrowser() || promptShowings() >= MAX_SHOWINGS) return;
       event.preventDefault();
       if (prompt === undefined) clickWaiting.current = true;
-      else setStep("choose");
+      else askChoose(() => setStep("choose"));
     },
     [prompt],
   );
