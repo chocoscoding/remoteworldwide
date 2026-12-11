@@ -52,8 +52,8 @@ const MoreLocations = ({ rest }: { rest: string[] }) => {
           open ? "flex" : "hidden group-hover/more:flex",
         )}>
         <span className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#5f6062]">Also open to</span>
-        {rest.map((location) => (
-          <span key={location}>{location}</span>
+        {rest.map((location, i) => (
+          <span key={`${i}-${location}`}>{location}</span>
         ))}
       </span>
     </span>
@@ -116,8 +116,8 @@ const JobTileV2: FC<JobTileV2Props> = (props) => {
 
       <div className="col-span-2 mt-1 flex flex-wrap gap-1.5 text-[12.25px] leading-4 font-bold sm:col-span-1 sm:col-start-2">
         <Pill className="outline outline-[1px] outline-[#8080805e]">{workArrangementLabel(props.facts)}</Pill>
-        {shown.map((location) => (
-          <Pill key={location} className="outline outline-[1px] outline-[#8080805e]">
+        {shown.map((location, i) => (
+          <Pill key={`${i}-${location}`} className="outline outline-[1px] outline-[#8080805e]">
             {location}
           </Pill>
         ))}
