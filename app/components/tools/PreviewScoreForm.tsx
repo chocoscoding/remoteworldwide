@@ -10,8 +10,8 @@ import { signupWithNext } from "@/app/lib/next-url";
 // The ATS resume checker's free try, for signed-out visitors (/tools/ats-resume-checker hero): paste
 // a resume, then a job posting or a Remote Worldwide job link, and see the score and the top three
 // gaps. POST /api/public/score (rewritten to the backend, which rate limits it and asks the AI
-// service's scorer). A pasted resume is not saved; an uploaded one adds the email printed on it to
-// the mail list (the note under the button says so). A client component so the page stays static.
+// service's scorer). Nothing is saved; an uploaded resume's email joins the mail list only when the
+// visitor ticks the opt-in box (unticked by default). A client component so the page stays static.
 
 const RESUME_MAX = 20_000;
 const POSTING_MAX = 15_000;
@@ -44,6 +44,8 @@ const LABEL = "text-xs font-extrabold uppercase tracking-[0.12em] text-primary/6
 export default function PreviewScoreForm({ fixHref }: { fixHref: string }) {
   const [resume, setResume] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  // Unticked by default: an uploaded resume's email joins the job tips list only if this is ticked.
+  const [mailOptIn, setMailOptIn] = useState(false);
   const [job, setJob] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export default function PreviewScoreForm({ fixHref }: { fixHref: string }) {
 
     setBusy(true);
     try {
-      const resumePart = file ? { resumeFile: await readFile(file) } : { resumeText };
+      const resumePart = file ? { resumeFile: await readFile(file), mailOptIn } : { resumeText };
       const res = await fetch("/api/public/score", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -191,6 +193,18 @@ export default function PreviewScoreForm({ fixHref }: { fixHref: string }) {
           className={FIELD}
         />
       </label>
+      {file ? (
+        <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-primary/75">
+          <input
+            type="checkbox"
+            name="mailOptIn"
+            checked={mailOptIn}
+            onChange={(e) => setMailOptIn(e.target.checked)}
+            className="mt-0.5 h-4 w-4 flex-none accent-primary"
+          />
+          <span>Send job tips to the email on my resume. Unsubscribe anytime.</span>
+        </label>
+      ) : null}
       {error ? (
         <p role="alert" className="mt-3 text-sm font-semibold text-[#b23c26]">
           {error}
@@ -201,9 +215,7 @@ export default function PreviewScoreForm({ fixHref }: { fixHref: string }) {
         {busy ? "Scoring" : "Score my resume"}
       </button>
       <p className="mt-3 text-center text-xs text-primary/55">
-        {file
-          ? "No account needed. We add the email on your resume to our job tips list. Unsubscribe anytime."
-          : "No account needed. Nothing is saved."}
+        No account needed. Your resume is never saved.
       </p>
     </form>
   );
