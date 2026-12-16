@@ -17,6 +17,21 @@ export function outlineLevel(levels: number[]) {
   return levels.includes(2) ? 2 : 3;
 }
 
+// Follow the reader from 40% to 70% of the unobscured area as they approach
+// the end. Short last sections may never reach that line, even at full scroll.
+export function activeSection(tops: number[], bodyBottom: number, height: number, inset = 0) {
+  if (tops.length < 2) return 0;
+  const available = Math.max(1, height - inset);
+  const remaining = Math.max(0, bodyBottom - height);
+  // Don't fast-forward a short post while its first heading is still in view.
+  const shift = Math.max(0, Math.min(inset - tops[0], available * 0.3 - remaining / 2));
+  const line = inset + available * 0.4 + shift;
+  if (tops[0] > line) return 0;
+  if (bodyBottom <= height + 1 && tops[0] < inset) return tops.length - 1;
+  const next = tops.findIndex(top => top > line);
+  return next === -1 ? tops.length - 1 : next - 1;
+}
+
 function comparable(text: string) {
   return text.replace(/&(?:amp|#38);/gi, "&").replace(/&(?:quot|#34);/gi, '"')
     .replace(/&(?:apos|#39|#x27);/gi, "'").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();

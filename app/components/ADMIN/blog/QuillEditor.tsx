@@ -2,8 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState, type ComponentProps, type RefObject } from "react";
-import { createPortal } from "react-dom";
-import BlockTools from "./BlockTools";
+import BlockTools, { type HistoryControls } from "./BlockTools";
 import { listSpacing } from "@/app/lib/blog/articleLayout";
 import type ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
@@ -11,7 +10,7 @@ import { registerTableStyle } from "./tableStyle";
 import { registerSoftBreak } from "./softBreak";
 import { registerLineHeight } from "./lineHeight";
 
-type QuillProps = ComponentProps<typeof ReactQuill>;
+type QuillProps = ComponentProps<typeof ReactQuill> & { historyControls: HistoryControls };
 
 const QuillWithRef = dynamic(
   async () => {
@@ -32,16 +31,15 @@ const QuillWithRef = dynamic(
         return editor;
       }
     }
-    function Wrapped({ forwardedRef, ...props }: QuillProps & { forwardedRef: RefObject<ReactQuill | null> }) {
+    function Wrapped({ forwardedRef, historyControls, ...props }: QuillProps & { forwardedRef: RefObject<ReactQuill | null> }) {
       const [instance, setInstance] = useState<InstanceType<typeof Quill> | null>(null);
       useEffect(() => {
         const editor = forwardedRef.current?.getEditor();
         if (editor) setInstance(editor);
       }, [forwardedRef]);
-      const toolbar = instance?.getModule("toolbar") as { container: HTMLElement } | undefined;
       return <>
+        {instance && <BlockTools editor={instance} {...historyControls} />}
         <BlogQuill ref={forwardedRef} {...props} />
-        {instance && toolbar && createPortal(<BlockTools editor={instance} />, toolbar.container)}
       </>;
     }
     return Wrapped;

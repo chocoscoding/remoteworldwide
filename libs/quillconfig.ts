@@ -1,10 +1,6 @@
+// Keep Snow's native link/keyboard, upload and formatting handlers available
+// to BlockTools. The visible controls are rendered by React.
 export const quillToolbarOptions = [
-  [{ header: [2, 3, 4, false] }], // H1 is the post title; the body starts at H2.
-  ["bold", "italic", "underline", "strike"],
-  ["blockquote", "code-block"],
-  [{ list: "ordered" }, { list: "bullet" }, { list: "check" }],
-  [{ indent: "-1" }, { indent: "+1" }],
-  ["link", "image", "video", "table"],
-  [{ align: [false, "center", "right"] }], // No justify: posts render left-aligned.
-  ["clean"],
+  ["link", "image", "video", "clean"],
+  [{ list: "check" }, { indent: "-1" }, { indent: "+1" }],
 ];

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
-import { LINE_SPACING, articleBlocks, articleSize, listSpacing, outlineLabel, outlineLevel, readingProgress } from "../app/lib/blog/articleLayout.ts";
+import { LINE_SPACING, activeSection, articleBlocks, articleSize, listSpacing, outlineLabel, outlineLevel, readingProgress } from "../app/lib/blog/articleLayout.ts";
 
 // Resolve the same local imports as Next while running the real renderer in Node.
 const hooks = registerHooks({
@@ -66,6 +66,22 @@ describe("blog article blocks", () => {
     assert.equal(outlineLabel("1. Heading"), "Heading");
     assert.equal(outlineLabel("2027 hiring"), "2027 hiring");
   });
+  it("advances in the reading area without selecting a heading as soon as it enters the viewport", () => {
+    assert.equal(activeSection([170, 520, 790], 1500, 800), 0);
+    assert.equal(activeSection([-100, 270, 700], 1320, 800), 1);
+    assert.equal(activeSection([-100, 330, 700], 1320, 800, 110), 1);
+    assert.equal(activeSection([-100, 330, 700], 1320, 800), 0);
+  });
+
+  it("reaches the last short section at the end and moves back when scrolling up", () => {
+    const tops = [-1600, -900, -300, 230, 537];
+    assert.equal(activeSection(tops, 770, 920, 105), 4);
+    assert.equal(activeSection(tops.map(top => top + 160), 930, 920, 105), 3);
+    assert.equal(activeSection([-344, -115, 181, 526, 800], 1085, 925), 3);
+    assert.equal(activeSection([220, 410, 610], 750, 920), 0);
+    assert.equal(activeSection([], 200, 920), 0);
+  });
+
   it("bounds reading controls and handles articles shorter than the screen", () => {
     assert.deepEqual([9, 15, 35].map(articleSize), [13, 15, 23]);
     assert.equal(readingProgress(200, 1500, 800), 0);

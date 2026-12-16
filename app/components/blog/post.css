@@ -327,34 +327,6 @@
   }
 }
 
-/* Pinned to the top of the admin scroll area while the editor is on screen, under the undo pill. */
-.post-editor .ql-toolbar.ql-snow {
-  position: sticky;
-  top: 3.5rem;
-  z-index: 20;
-  border: 1px solid #e5e5e5;
-  border-radius: 12px 12px 0 0;
-  background: #fff;
-}
-/* Once the toolbar is pinned, the strip above it (behind the undo pill) frosts over, so
-   the text scrolling past doesn't show through. BlogForm sets data-stuck. */
-.post-editor .ql-toolbar.ql-snow::before {
-  content: "";
-  position: absolute;
-  left: -1px;
-  right: -1px;
-  bottom: 100%;
-  height: 3.5rem;
-  background: rgb(255 255 255 / 0.72);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s ease;
-}
-[data-stuck] .post-editor .ql-toolbar.ql-snow::before {
-  opacity: 1;
-}
 .post-editor .ql-container.ql-snow {
   border: 1px solid #e5e5e5;
   border-radius: 0 0 12px 12px;
@@ -491,10 +463,10 @@
 }
 
 /* Shared article rhythm, scoped away from legal pages. */
-:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) { font-family:inherit; font-size:var(--article-size,15px); font-weight:400; line-height:1.62; color:#303632; letter-spacing:-.011em; overflow-wrap:anywhere; display:flow-root; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) { font-family:inherit; font-size:var(--article-size,15px); font-weight:450; line-height:1.62; color:#303632; letter-spacing:-.011em; overflow-wrap:anywhere; display:flow-root; }
 :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > :is(p,ol,ul,h2,h3,h4,h5,h6) { margin:0; }
 :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > * + p { margin-top:14px; }
-:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > :is(h2,h3,h4,h5,h6) { font-weight:700; line-height:1.24; color:#222325; letter-spacing:-.036em; scroll-margin-top:150px; margin-top:24px; font-size:1.08em; text-wrap:pretty; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > :is(h2,h3,h4,h5,h6) { font-weight:800; line-height:1.24; color:#222325; letter-spacing:-.036em; scroll-margin-top:150px; margin-top:24px; font-size:1.08em; text-wrap:pretty; }
 :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > h2 { margin-top:34px; font-size:1.6em; }
 :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > h3 { margin-top:28px; font-size:1.25em; }
 :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > :is(h2,h3,h4,h5,h6) + p, :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > :is(ol,ul) { margin-top:10px; }
@@ -502,7 +474,15 @@
 :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) li { margin-block:0; }
 :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) li + li { margin-top:7px; }
 :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) blockquote { font-size:1em; line-height:1.65; }
-.blog-article .post-prose--blog li::marker { color:#737e28; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) p { text-wrap:pretty; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) a { font-weight:600; text-decoration:underline 2px #b5cd38; text-underline-offset:.16em; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) strong { font-weight:750; }
+.post-editor .ql-container .ql-editor > ol { padding-left:0; }
+.blog-article .post-prose--blog > :is(ul,ol) { padding-left:1.25em; }
+.blog-article .post-prose--blog li:not([data-list],.list-wrap) { padding-left:4px; }
+.post-editor .ql-editor li[data-list="bullet"] > .ql-ui::before { text-align:center; }
+.blog-article .post-prose--blog li::marker,
+.post-editor .ql-editor li[data-list] > .ql-ui::before { color:#737e28; }
 .blog-article .post-prose--blog :is(li,td,th) > p:last-child { margin-bottom:0; }
 .blog-article .post-prose--blog blockquote p + p:not(.quote-source) { margin-top:1em; }
 .blog-article .post-prose--blog .post-table-wrap { border:1px solid #e1e3dd; border-radius:10px; margin:24px 0; }
