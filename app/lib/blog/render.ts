@@ -1,3 +1,4 @@
+import { articleBlocks } from "./articleLayout";
 import sanitizeHtml from "sanitize-html";
 import { normalizeEditorHtml } from "./editorHtml";
 import { PRODUCTION_ORIGIN, SITE_URL } from "@/app/lib/seo";
@@ -35,7 +36,7 @@ const BLANK_LINE = "<p><br /></p>";
 const EDGE_BLANKS_RE = /^(?:\s*<p><br \/><\/p>)+\s*|\s*(?:<p><br \/><\/p>\s*)+$/g;
 
 // Justify is left out on purpose: posts render left-aligned, like the editor now shows.
-const ALLOWED_QL_CLASS = /^ql-(align-(center|right)|indent-[1-8]|syntax|video|table-rows(-head)?|line-height-(1|1-5|2))$/;
+const ALLOWED_QL_CLASS = /^ql-(align-(center|right)|indent-[1-8]|syntax|video|table-rows(-head)?|note-tip|line-height-(1|1-15|1-5|2))$/;
 const VIDEO_HOSTS = /^https:\/\/(www\.)?(youtube\.com\/embed\/|youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)/;
 
 // The site's own host without "www.", so a link to either spelling of the domain counts as ours.
@@ -86,7 +87,7 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   exclusiveFilter: (frame) => (frame.tag === "iframe" || frame.tag === "img") && !frame.attribs.src,
 };
 
-const QUOTE_LINE_RE = /<blockquote(?:\s[^>]*)?>([\s\S]*?)<\/blockquote>/gi;
+const QUOTE_LINE_RE = /<blockquote(\s[^>]*)?>([\s\S]*?)<\/blockquote>/gi;
 const QUOTE_RUN_RE = /<blockquote(?:\s[^>]*)?>[\s\S]*?<\/blockquote>(?:\s*<blockquote(?:\s[^>]*)?>[\s\S]*?<\/blockquote>)*/gi;
 // The source marker: a last quote line starting with three hyphens ("--- Jane Doe").
 const SOURCE_DASH_RE = /^((?:<[^>]+>)*)\s*-{3,}\s*/;
@@ -107,12 +108,15 @@ function sourceHtml(line: string): string {
 // <p> per line; a last line starting with "---" ("--- Jane Doe") becomes its source line.
 function joinQuotes(html: string): string {
   return html.replace(QUOTE_RUN_RE, (run) => {
-    const lines = Array.from(run.matchAll(QUOTE_LINE_RE), (m) => m[1].trim()).filter((l) => stripTags(l) !== "" || /<img\s/i.test(l));
+    const lines = Array.from(run.matchAll(QUOTE_LINE_RE), (m) => ({
+      text: m[2].trim(),
+      spacing: m[1]?.match(/\bql-line-height-(?:1-15|1-5|1|2)\b/)?.[0],
+    })).filter((l) => stripTags(l.text) !== "" || /<img\s/i.test(l.text));
     if (lines.length === 0) return "";
     const last = lines[lines.length - 1];
-    const hasSource = lines.length > 1 && SOURCE_DASH_RE.test(last);
-    const body = (hasSource ? lines.slice(0, -1) : lines).map((l) => `<p>${l}</p>`).join("");
-    const source = hasSource ? `<p class="quote-source">${sourceHtml(last)}</p>` : "";
+    const hasSource = lines.length > 1 && SOURCE_DASH_RE.test(last.text);
+    const body = (hasSource ? lines.slice(0, -1) : lines).map(({ text, spacing }) => spacing ? `<p class="${spacing}">${text}</p>` : `<p>${text}</p>`).join("");
+    const source = hasSource ? `<p class="quote-source">${sourceHtml(last.text)}</p>` : "";
     return `<blockquote>${body}${source}</blockquote>`;
   });
 }
@@ -253,6 +257,7 @@ export interface RenderedPost {
 }
 
 export interface RenderOptions {
+  title?: string;
   offers?: string[];
 }
 
@@ -308,6 +313,7 @@ export function placeOffers(html: string, markers: string[]): string {
 
 export function renderPost(rawHtml: string, opts: RenderOptions = {}): RenderedPost {
   let html = sanitizePostHtml(rawHtml);
+  if (opts.title !== undefined) html = articleBlocks(html, opts.title);
   html = placeOffers(html, opts.offers ?? []);
   const withIds = addHeadingIds(html);
   const words = wordCount(withIds.html);

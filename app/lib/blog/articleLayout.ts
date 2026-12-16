@@ -1,0 +1,52 @@
+/** Shared by the writer, the preview and the public article. */
+export const LINE_SPACING = [
+  { value: "", label: "Default", ratio: 1.62 },
+  { value: "1", label: "Single", ratio: 1 },
+  { value: "1-15", label: "1.15", ratio: 1.15 },
+  { value: "1-5", label: "1.5", ratio: 1.5 },
+  { value: "2", label: "Double", ratio: 2 },
+] as const;
+
+export const articleSize = (size: number) => Math.max(13, Math.min(23, size));
+
+export function outlineLabel(text: string) {
+  return text.replace(/^\s*(?:\d+[.)]|step\s+\d+\s*[:.–—-])\s*/i, "") || text;
+}
+
+export function outlineLevel(levels: number[]) {
+  return levels.includes(2) ? 2 : 3;
+}
+
+function comparable(text: string) {
+  return text.replace(/&(?:amp|#38);/gi, "&").replace(/&(?:quot|#34);/gi, '"')
+    .replace(/&(?:apos|#39|#x27);/gi, "'").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+}
+
+// Imported articles sometimes contain their title twice, or put each bullet
+// in a separate list. Never remove a later heading or join ordered lists.
+export function articleBlocks(html: string, title: string) {
+  const body = html.replace(/<(p|h[1-6])(?:\s[^>]*)?>(?:\s|&nbsp;|<br\s*\/?>)*<\/\1>/gi, "");
+  return body.replace(/^\s*<h([12])(?:\s[^>]*)?>((?:(?!<\/?h[1-6]\b)[\s\S])*?)<\/h\1>/i, (heading, _level, inner: string) => {
+    if (/<(?:img|iframe|video)\b/i.test(inner)) return heading;
+    return title && comparable(inner.replace(/<[^>]+>/g, "")) === comparable(title) ? "" : heading;
+  }).replace(/<\/ul>\s*<ul>/gi, "");
+}
+
+export function readingProgress(top: number, bottom: number, height: number) {
+  if (bottom <= height) return 1;
+  if (top >= 0) return 0;
+  return -top / (bottom - top - height);
+}
+
+// Quill creates additional empty <li> wrappers to represent nested lists.
+// Only pair actual lines, and never interpolate arbitrary classes into markup.
+export function listSpacing(html: string, classes: string[]) {
+  const item = /<li( data-list="(?:checked|unchecked)")?>(?!<(?:ol|ul)>)/g;
+  if (!classes.some((c) => c.includes("ql-line-height-")) || html.match(item)?.length !== classes.length) return html;
+  let index = 0;
+  return html.replace(item, (tag, attr = "") => {
+    const spacing = classes[index++].split(/\s+/).find((name) =>
+      LINE_SPACING.some(({ value }) => value && name === "ql-line-height-" + value));
+    return spacing ? '<li' + attr + ' class="' + spacing + '">' : tag;
+  });
+}

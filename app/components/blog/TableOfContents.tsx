@@ -1,83 +1,71 @@
 "use client";
 
-import { useEffect, useRef, useState, type FC } from "react";
-import { cn } from "@/lib/utils";
+import { useEffect, useRef, useState } from "react";
+import { outlineLabel } from "@/app/lib/blog/articleLayout";
 import type { TocEntry } from "@/app/lib/blog/render";
 
-const TableOfContents: FC<{ entries: TocEntry[]; className?: string }> = ({ entries, className }) => {
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const visible = useRef<Set<string>>(new Set());
+export default function TableOfContents({ entries, editor = false }: { entries: TocEntry[]; editor?: boolean }) {
+  const nav = useRef<HTMLElement>(null);
+  const [current, setCurrent] = useState(0);
+
+  function headings() {
+    const root = nav.current?.closest(editor ? ".writing-grid" : ".reading-grid");
+    return root?.querySelectorAll<HTMLElement>((editor ? ".ql-editor " : "[data-reading-body] ") + "h" + entries[0]?.level);
+  }
 
   useEffect(() => {
-    if (entries.length < 2) return;
-    const headings = entries.map((e) => document.getElementById(e.id)).filter((el): el is HTMLElement => el !== null);
-    if (headings.length === 0) return;
+    if (!entries.length) return;
+    const root = nav.current?.closest(editor ? ".writing-grid" : ".reading-grid");
+    if (!root) return;
+    const nodes = root.querySelectorAll<HTMLElement>((editor ? ".ql-editor " : "[data-reading-body] ") + "h" + entries[0].level);
+    let frame = 0;
+    function update() {
+      frame = 0;
+      if (!nav.current?.offsetWidth) return;
+      let index = 0;
+      nodes.forEach((node, i) => { if (node.getBoundingClientRect().top <= 168) index = i; });
+      setCurrent(index);
+    }
+    function schedule() { if (!frame) frame = requestAnimationFrame(update); }
+    const observer = new ResizeObserver(schedule);
+    observer.observe(root);
+    observer.observe(nav.current!);
+    document.addEventListener("scroll", schedule, true);
+    schedule();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("scroll", schedule, true);
+      cancelAnimationFrame(frame);
+    };
+  }, [entries, editor]);
 
-    const order = new Map(entries.map((e, i) => [e.id, i]));
-    const observer = new IntersectionObserver(
-      (records) => {
-        for (const record of records) {
-          if (record.isIntersecting) visible.current.add(record.target.id);
-          else visible.current.delete(record.target.id);
-        }
-        let best: string | null = null;
-        for (const id of visible.current) {
-          if (best === null || (order.get(id) ?? 0) < (order.get(best) ?? 0)) best = id;
-        }
-        setActiveId((prev) => (best === null ? prev : best === prev ? prev : best));
-      },
-      { rootMargin: "-88px 0px -55% 0px", threshold: 0 },
-    );
-    for (const h of headings) observer.observe(h);
-    return () => observer.disconnect();
-  }, [entries]);
+  useEffect(() => {
+    const list = nav.current;
+    const row = list?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!list || !row || list.scrollHeight <= list.clientHeight) return;
+    if (row.offsetTop < list.scrollTop || row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = row.offsetTop - list.clientHeight / 3;
+    }
+  }, [current]);
 
-  if (entries.length < 2) return null;
+  function jump(entry: TocEntry, i: number) {
+    const node = editor ? headings()?.[i] : document.getElementById(entry.id);
+    if (!node) return;
+    const details = nav.current?.closest("details");
+    if (details) details.open = false;
+    node.scrollIntoView({ block: "start" });
+    setCurrent(i);
+    if (!editor && !nav.current?.closest("[data-preview]")) window.history.replaceState(window.history.state, "", "#" + entry.id);
+  }
 
-  const jumpTo = (id: string) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    setActiveId(id);
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-    window.history.replaceState(null, "", `#${id}`);
-  };
-
+  if (!entries.length) return null;
   return (
-    <nav aria-label="In this guide" className={cn("not-prose", className)}>
-      <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-primary/45">In this guide</p>
-      <ol className="relative mt-3">
-        <span aria-hidden className="absolute left-[5px] top-2 bottom-2 w-px bg-primary/15" />
-        {entries.map((e) => {
-          const active = activeId === e.id;
-          return (
-            <li key={e.id} className={cn("relative", e.level === 3 && "ml-4")}>
-              <button
-                type="button"
-                onClick={() => jumpTo(e.id)}
-                aria-current={active ? "true" : undefined}
-                className="group flex w-full items-start gap-3 rounded-sm py-1.5 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                <span aria-hidden className="relative mt-[6px] flex h-[11px] w-[11px] flex-none items-center justify-center">
-                  <span
-                    className={cn(
-                      "block rounded-full border transition-all duration-200",
-                      active ? "h-[9px] w-[9px] border-primary bg-secondary" : "h-[5px] w-[5px] border-primary/25 bg-white group-hover:bg-secondary2",
-                    )}
-                  />
-                </span>
-                <span
-                  className={cn(
-                    "text-sm leading-relaxed transition-colors",
-                    active ? "font-bold text-primary" : "font-medium text-primary/65 group-hover:text-primary",
-                  )}>
-                  {e.text}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+    <nav ref={nav} className="article-outline" aria-label="Outline" data-lenis-prevent>
+      {entries.map((entry, i) => (
+        <button type="button" key={entry.id} aria-current={current === i ? "location" : undefined} onClick={() => jump(entry, i)}>
+          <b>{i + 1}</b><span>{outlineLabel(entry.text)}</span>
+        </button>
+      ))}
     </nav>
   );
-};
-
-export default TableOfContents;
+}

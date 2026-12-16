@@ -204,6 +204,8 @@ export interface LinkableUser {
 }
 
 export interface PreviewInput {
+  title: string;
+  slug: string;
   content: string;
   category: string;
   tags: string[];
@@ -228,9 +230,15 @@ export const listLinkableUsers = async () => {
 
 export const previewBlog = async (input: PreviewInput) => {
   await writer();
-  const { content, inlineOffers, ...draft } = input;
+  const { title, slug, content, inlineOffers, ...draft } = input;
   const offers = await admin<ArticleOffers & { settings: BlogSettings }>("/posts/preview", { method: "POST", body: draft });
-  return { ...offers, rendered: renderArticle({ content, inlineOffers, autoCtas: false }, offers) };
+  const { getPublishedPosts, getPublishedPostPageData } = await import("@/app/lib/blog/data");
+  const current = slug ? await getPublishedPostPageData(slug).catch(() => null) : null;
+  const related = current?.post.category === draft.category
+    ? current.related
+    : (await getPublishedPosts({ category: draft.category, pageSize: 4 }).catch(() => null))?.posts
+        .filter((post) => post.slug !== slug).slice(0, 3) ?? [];
+  return { ...offers, related, rendered: renderArticle({ title, content, inlineOffers, autoCtas: false }, offers) };
 };
 
 export interface MyAuthorInput {

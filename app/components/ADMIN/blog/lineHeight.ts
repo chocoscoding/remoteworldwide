@@ -1,12 +1,7 @@
 import type { Quill } from "react-quill-new";
+import { LINE_SPACING } from "@/app/lib/blog/articleLayout";
 
-// Line spacing per paragraph, as in a word processor: the toolbar's spacing picker puts
-// ql-line-height-<value> on the line (none = 1.15, the default). The editor and the post
-// page size each one the same way in globals.css, and render.ts lets the class through.
-export const LINE_HEIGHTS = ["1", "1-5", "2"] as const;
-
-/** The toolbar group: Single, 1.15 (the default, so no class), 1.5, Double. */
-export const LINE_HEIGHT_TOOL = { lineheight: ["1", false, "1-5", "2"] };
+export const LINE_HEIGHTS = LINE_SPACING.map(({ value }) => value).filter(Boolean);
 
 let registered = false;
 
@@ -19,5 +14,6 @@ export function registerLineHeight(QuillClass: typeof Quill) {
     Scope: { BLOCK: number };
   };
   const register = QuillClass.register.bind(QuillClass) as (defs: Record<string, object>, overwrite: boolean) => void;
+  register({ "formats/note": new ClassAttributor("note", "ql-note", { scope: Scope.BLOCK, whitelist: ["tip"] }) }, true);
   register({ "formats/lineheight": new ClassAttributor("lineheight", "ql-line-height", { scope: Scope.BLOCK, whitelist: [...LINE_HEIGHTS] }) }, true);
 }

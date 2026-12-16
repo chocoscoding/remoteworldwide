@@ -327,125 +327,6 @@
   }
 }
 
-/* Reading rhythm shared by every blog. PostBody absorbs normalized blank editor
-   paragraphs, so these margins never stack with manually inserted empty lines.
-   Keep this scoped: legal pages and the writing surface have their own sizing. */
-.post-prose--blog {
-  font-size: 1.0625rem;
-  line-height: 1.75;
-}
-.post-prose--blog :is(p, ul, ol) {
-  margin-bottom: 1.25em;
-}
-.post-prose--blog h2 {
-  margin: 2.5rem 0 1rem;
-  font-size: 1.625rem;
-  line-height: 1.3;
-}
-.post-prose--blog h3 {
-  margin: 2rem 0 0.875rem;
-  font-size: 1.375rem;
-  line-height: 1.4;
-}
-.post-prose--blog :is(h4, h5, h6) {
-  margin: 1.75rem 0 0.75rem;
-  font-size: 1.125rem;
-}
-.post-prose--blog li {
-  margin-bottom: 0.65em;
-}
-.post-prose--blog li > :is(ul, ol) {
-  margin: 0.65em 0 0;
-}
-.post-prose--blog li > p:last-child {
-  margin-bottom: 0;
-}
-.post-prose--blog blockquote {
-  font-size: 1rem;
-  line-height: 1.75;
-}
-.post-prose--blog blockquote p {
-  margin-bottom: 0;
-}
-.post-prose--blog blockquote p + p:not(.quote-source) {
-  margin-top: 1em;
-}
-.post-prose--blog table {
-  font-size: 1rem;
-  line-height: 1.65;
-}
-.post-prose--blog :is(th, td) {
-  padding-top: 1em;
-  padding-bottom: 1em;
-}
-.post-prose--blog :is(th, td) > :last-child {
-  margin-bottom: 0;
-}
-.post-prose--blog > :first-child {
-  margin-top: 0;
-}
-.post-prose--blog > blockquote:first-child {
-  margin-top: 1.75rem;
-}
-.post-prose--blog > :last-child {
-  margin-bottom: 0;
-}
-@media (min-width: 768px) {
-  .post-prose--blog {
-    font-size: 1.125rem;
-  }
-  .post-prose--blog h2 {
-    margin-top: 3rem;
-    font-size: 1.875rem;
-  }
-  .post-prose--blog h3 {
-    margin-top: 2.5rem;
-    font-size: 1.5rem;
-  }
-  .post-prose--blog > :first-child {
-    margin-top: 0;
-  }
-  .post-prose--blog > blockquote:first-child {
-    margin-top: 1.75rem;
-  }
-}
-/* Author-selected line heights remain available in the editor. Published single
-   spacing gets a readable minimum; the more generous choices remain intact. */
-:is(.post-editor .ql-editor, .post-prose) .ql-line-height-1 {
-  line-height: 1.17;
-}
-:is(.post-editor .ql-editor, .post-prose) .ql-line-height-1-5 {
-  line-height: 1.75;
-}
-:is(.post-editor .ql-editor, .post-prose) .ql-line-height-2 {
-  line-height: 2.33;
-}
-.post-prose.post-prose--blog .ql-line-height-1 {
-  line-height: 1.65;
-}
-/* The toolbar's spacing picker, labelled like a word processor's. */
-.post-editor .ql-snow .ql-picker.ql-lineheight {
-  width: 78px;
-}
-.post-editor .ql-snow .ql-picker.ql-lineheight .ql-picker-label::before,
-.post-editor .ql-snow .ql-picker.ql-lineheight .ql-picker-item::before {
-  content: "1.15";
-}
-.post-editor .ql-snow .ql-picker.ql-lineheight [data-value="1"]::before {
-  content: "Single";
-}
-.post-editor .ql-snow .ql-picker.ql-lineheight [data-value="1-5"]::before {
-  content: "1.5";
-}
-.post-editor .ql-snow .ql-picker.ql-lineheight [data-value="2"]::before {
-  content: "Double";
-}
-
-/* The blog editor (BlogForm): the same type as .post-prose, so writers see
-   roughly what readers get. Block margins stay 0 because blank lines are the
-   spacing here, and one 28px blank line equals the 28px paragraph gap on the
-   page. Selectors carry an extra class to beat quill.snow.css, which loads
-   after this file. */
 /* Pinned to the top of the admin scroll area while the editor is on screen, under the undo pill. */
 .post-editor .ql-toolbar.ql-snow {
   position: sticky;
@@ -608,3 +489,40 @@
 .post-editor .ql-container .ql-editor .ql-align-justify {
   text-align: left;
 }
+
+/* Shared article rhythm, scoped away from legal pages. */
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) { font-family:inherit; font-size:var(--article-size,15px); font-weight:400; line-height:1.62; color:#303632; letter-spacing:-.011em; overflow-wrap:anywhere; display:flow-root; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > :is(p,ol,ul,h2,h3,h4,h5,h6) { margin:0; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > * + p { margin-top:14px; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > :is(h2,h3,h4,h5,h6) { font-weight:700; line-height:1.24; color:#222325; letter-spacing:-.036em; scroll-margin-top:150px; margin-top:24px; font-size:1.08em; text-wrap:pretty; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > h2 { margin-top:34px; font-size:1.6em; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > h3 { margin-top:28px; font-size:1.25em; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > :is(h2,h3,h4,h5,h6) + p, :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > :is(ol,ul) { margin-top:10px; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > :first-child:not(blockquote) { margin-top:0; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) li { margin-block:0; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) li + li { margin-top:7px; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) blockquote { font-size:1em; line-height:1.65; }
+.blog-article .post-prose--blog li::marker { color:#737e28; }
+.blog-article .post-prose--blog :is(li,td,th) > p:last-child { margin-bottom:0; }
+.blog-article .post-prose--blog blockquote p + p:not(.quote-source) { margin-top:1em; }
+.blog-article .post-prose--blog .post-table-wrap { border:1px solid #e1e3dd; border-radius:10px; margin:24px 0; }
+.blog-article .post-prose--blog table { font-size:.94em; line-height:1.45; }
+.blog-article .post-prose--blog :is(th,td) { padding:13px 16px; min-width:118px; }
+.blog-article .post-prose--blog thead th { background:#f3f5e9; color:#222325; white-space:normal; }
+.blog-article .post-prose--blog tbody tr:last-child td { border-bottom:0; }
+.blog-article .post-prose--blog tbody tr:nth-child(even) { background:#fafbf8; }
+.post-editor .ql-container.ql-snow { border:0; font-size:15px; }
+.post-editor .ql-container .ql-editor { padding:24px 0 48px; white-space:pre-wrap; }
+.post-editor .ql-container .ql-editor.ql-blank::before { left:0; right:0; }
+.post-editor .ql-container .ql-editor blockquote:not(:has(+ blockquote)) { margin-bottom:28px; }
+.post-editor .ql-container .ql-editor :not(blockquote) + blockquote { margin-top:36px; }
+.post-editor .ql-container .ql-editor img { max-width:100%; height:auto; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) .ql-note-tip { border-left:4px solid #c6db49; background:#f7f8ee; padding:18px 22px; border-radius:0 9px 9px 0; }
+@container blog (max-width:590px) {
+  :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) { line-height:1.58; }
+  :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > h2 { font-size:1.43em; }
+}
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) .ql-line-height-1 { line-height:1 !important; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) .ql-line-height-1-15 { line-height:1.15 !important; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) .ql-line-height-1-5 { line-height:1.5 !important; }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) .ql-line-height-2 { line-height:2 !important; }

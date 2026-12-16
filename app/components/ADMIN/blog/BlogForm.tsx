@@ -19,6 +19,8 @@ import { BLOG_CATEGORIES, categoryBySlug, inferCategory } from "@/app/lib/blog/c
 import { slugifyTitle } from "@/app/lib/blog/slug";
 import { normalizeEditorHtml } from "@/app/lib/blog/editorHtml";
 import { AUTO, DEFAULT_INLINE_OFFERS, effectiveInlineOffers, offerToken, parseOfferToken, type OfferRef } from "@/app/lib/blog/offers";
+import { articleBlocks, outlineLevel } from "@/app/lib/blog/articleLayout";
+import TableOfContents from "@/app/components/blog/TableOfContents";
 import Article from "@/app/components/blog/Article";
 import NoImage from "@/app/components/blog/NoImage";
 import { canRedo, canUndo, record, redo, settle, startHistory, undo, type History } from "@/app/lib/dashboard/resume/history";
@@ -59,7 +61,7 @@ function markerSummary(html: string): { cta: string[]; magnet: string[] } {
 type View = "editor" | "edited" | "live";
 
 const ViewToggle: FC<{ view: View; loading: View | null; hasLive: boolean; onChange: (v: View) => void }> = ({ view, loading, hasLive, onChange }) => (
-  <div role="tablist" aria-label="Mode" className="inline-flex rounded-md border-2 border-[#222325] bg-white p-0.5">
+  <div role="tablist" aria-label="Mode" className="inline-flex flex-wrap rounded-md border-2 border-[#222325] bg-white p-0.5">
     {(
       [
         { v: "editor", label: "Editor", Icon: PenLine },
@@ -89,8 +91,8 @@ const authorOption = (a: Author): Option => ({ value: a.id, label: a.name });
 
 // A quote, list or code block that starts or ends the post has no plain line beyond it, so
 // the cursor can't leave it. These add one: arrow Up/Down at its edge, or a click below it.
-const BLOCK_FORMATS = ["blockquote", "list", "code-block"];
-const PLAIN_LINE = { blockquote: false, list: false, "code-block": false };
+const BLOCK_FORMATS = ["blockquote", "list", "code-block", "note"];
+const PLAIN_LINE = { note: false, blockquote: false, list: false, "code-block": false };
 
 function addPlainLine(quill: Quill, at: "start" | "end") {
   const index = at === "start" ? 0 : quill.getLength() - 1;
@@ -246,7 +248,7 @@ function draftOf(blog: EditableBlog | undefined): Draft {
     slugTouched: blog.status === "PUBLISHED" ? slug !== blog.slug : !followsTitle(blog.slug, blog.title),
     description: v.description,
     tags: v.tags,
-    content: v.content,
+    content: articleBlocks(v.content, v.title),
     coauthorIds: v.authorIds.slice(1),
     coverImage: v.coverImage,
     category: v.category ?? "",
@@ -291,6 +293,10 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
           "leave block up": { key: "ArrowUp", collapsed: true, format: BLOCK_FORMATS, handler: leaveBlockUp },
           "leave block down": { key: "ArrowDown", collapsed: true, format: BLOCK_FORMATS, handler: leaveBlockDown },
           "table enter": tableEnterBinding,
+          "leave empty callout": {
+            key: "Enter", collapsed: true, empty: true, format: ["note"],
+            handler(this: { quill: Quill }) { this.quill.format("note", false, "user"); },
+          },
         },
       },
       clipboard: { matchers: [softBreakMatcher] },
@@ -323,6 +329,17 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<View>("editor");
   const [preview, setPreview] = useState<{ version: Version; offers: Preview } | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [phone, setPhone] = useState(false);
+  const outline = useMemo(() => {
+    const headings = Array.from(text.matchAll(/<h([23])(?:\s[^>]*)?>([\s\S]*?)<\/h\1>/gi), (match, i) => ({
+      id: "draft-" + i,
+      level: Number(match[1]) as 2 | 3,
+      text: normalizeEditorHtml(match[2].replace(/<[^>]+>/g, "")).replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim(),
+    }));
+    const level = outlineLevel(headings.map((heading) => heading.level));
+    return headings.filter((heading) => heading.level === level);
+  }, [text]);
   const [previewing, setPreviewing] = useState<View | null>(null);
 
   const status = post?.status ?? "DRAFT";
@@ -511,7 +528,7 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
     setPreviewing(next);
     try {
       const content = await hostInlineImages(version.content, hostedImages.current);
-      const offersFor = await previewBlog({ content, category: version.category, tags: version.tags, leadMagnetId: version.leadMagnetId, ctaKey: version.ctaKey, inlineOffers: version.inlineOffers });
+      const offersFor = await previewBlog({ title: version.title, slug: post?.slug ?? version.slug, content, category: version.category, tags: version.tags, leadMagnetId: version.leadMagnetId, ctaKey: version.ctaKey, inlineOffers: version.inlineOffers });
       setPreview({ version: { ...version, content }, offers: offersFor });
       setView(next);
     } catch (error) {
@@ -537,6 +554,7 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
   const publish = async () => {
     const missing = missingNow();
     if (missing.length) {
+      setSettingsOpen(["tags", "authors", "coverImage"].includes(missing[0]));
       setErrors(Object.fromEntries(missing.map((f) => [f, FIELD_ERRORS[f]])));
       if (view !== "editor") setView("editor");
       window.setTimeout(() => document.querySelector(`[data-field="${missing[0]}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
@@ -610,7 +628,6 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
       {invalid(field) && <span className="ml-2 text-xs font-semibold">{errors[field]}</span>}
     </label>
   );
-  const inputClass = (field: PublishField) => cn(ADMIN_INPUT, invalid(field) && "border-[#b23c26]");
 
   const previewVersion = preview?.version;
   const previewPost = previewVersion && {
@@ -642,7 +659,7 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
   );
 
   return (
-    <div className="w-full p-4 pt-16" onFocusCapture={clearErrors} onInputCapture={clearErrors}>
+    <div className="blog-writer w-full p-4 pt-16" onFocusCapture={clearErrors} onInputCapture={clearErrors}>
       <BlogEditPill
         canUndo={canUndo(history)}
         canRedo={canRedo(history)}
@@ -664,11 +681,16 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
             </button>
           )}
         </div>
+        {view !== "editor" && (
+          <button type="button" className="br-plain-press rounded-md px-3 py-2 text-xs font-bold" aria-pressed={phone} onClick={() => setPhone(!phone)}>
+            {phone ? "Desktop preview" : "Phone preview"}
+          </button>
+        )}
         <ViewToggle view={view} loading={previewing} hasLive={published} onChange={switchView} />
       </div>
 
       {view !== "editor" && preview && previewPost && (
-        <div className="mb-6 overflow-clip rounded-[20px] border-2 br-shadow br-lime" data-preview={view}>
+        <div className={cn("mx-auto mb-6 overflow-clip rounded-xl border border-primary/15", phone && "max-w-[390px]")} data-preview={view}>
           <div className="flex items-center gap-3 border-b-2 border-[#222325] bg-[#222325] px-4 py-2 text-white">
             <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#e1f073]">{view === "live" ? "Live version" : "Edited version"}</span>
             <span className="text-xs text-white/60">
@@ -676,245 +698,263 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
             </span>
           </div>
           <Article
-            data={{ post: previewPost, category: categoryBySlug(previewVersion!.category) ?? null, ...preview.offers, featured: [], related: [] }}
+            data={{ post: previewPost, category: categoryBySlug(previewVersion!.category) ?? null, ...preview.offers, featured: [] }}
             rendered={preview.offers.rendered}
           />
         </div>
       )}
 
-      <form onSubmit={(e) => e.preventDefault()} className={view !== "editor" ? "hidden" : "space-y-4"}>
-        <div data-field="title">
-          {labelFor("title", "Title")}
-          <input type="text" value={title} onChange={(e) => set("title", e.target.value)} placeholder="Enter blog title" className={inputClass("title")} aria-invalid={invalid("title")} />
-        </div>
-        <div>
-          <label className={ADMIN_LABEL}>URL</label>
-          <div className="mt-1 flex items-center gap-0 rounded-md border border-gray-300 bg-white px-2">
-            <span className="select-none whitespace-nowrap py-2 text-sm text-gray-400">/blogs/</span>
-            <input
-              type="text"
-              value={draft.slugTouched ? draft.slug : effectiveSlug}
-              onChange={(e) => {
-                const value = e.target.value;
-                touched.current = true;
-                setHistory((h) => record(h, { ...h.present, slug: value, slugTouched: true }, "slug", UNDO_STEPS));
-              }}
-              placeholder="auto from the title"
-              className="min-w-0 flex-1 py-2 text-sm text-primary outline-none"
-            />
-          </div>
-          <p className={ADMIN_HINT}>
-            Short and descriptive ranks better than long. Keep the words a reader would search for.
-            {slugChanged && <span className="ml-1 font-semibold text-[#b23c26]">Changing this moves the post; the old URL will permanently redirect here.</span>}
-          </p>
-        </div>
-        <div data-field="description">
-          {labelFor("description", "Description (the dek under the title, and the card summary)")}
-          <textarea value={description} onChange={(e) => set("description", e.target.value)} placeholder="One or two sentences." className={inputClass("description")} aria-invalid={invalid("description")} />
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div data-field="tags" className={cn(invalid("tags") && "[&_.rti--container]:!border-[#b23c26]")}>
-            {labelFor("tags", "Tags")}
-            <TagsInput value={tags} placeHolder="Enter tags" classNames={{ input: ADMIN_INPUT }} onChange={(next) => set("tags", next)} name="tags" />
-          </div>
-          <div data-authors data-field="authors">
-            {labelFor("authors", "Authors")}
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              {publisher && (
-                <span className="inline-flex items-center gap-2 rounded-full border-2 border-[#222325] bg-[#e1f073] py-1 pl-1 pr-3 text-xs font-bold text-[#222325]" data-publisher>
-                  <span className="relative h-6 w-6 overflow-hidden rounded-full border border-[#222325]">
-                    <Image src={publisher.profileImage} alt="" fill sizes="24px" className="object-cover" />
-                  </span>
-                  {publisher.name}
-                  <span className="rounded-full bg-[#222325] px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-[#e1f073]">{blog ? "Publisher" : "You · publisher"}</span>
-                </span>
-              )}
-              <Select
-                theme={SELECT_THEME}
-                isMulti
-                value={coauthors.map(authorOption)}
-                onChange={(v) => set("coauthorIds", v.map((o) => o.value))}
-                options={coauthorOptions}
-                placeholder={publisher ? "Add co-authors" : "Select authors"}
-                className="min-w-[240px] flex-1"
-                aria-label="Co-authors"
-              />
+      <form onSubmit={(e) => e.preventDefault()} className={view !== "editor" ? "hidden" : ""}>
+        <div className="writing-grid">
+          <div className="writing-main">
+            <div data-field="title">
+              {invalid("title") && labelFor("title", "Title")}
+              <textarea aria-label="Title" rows={2} value={title} onChange={(e) => set("title", e.target.value)}
+                placeholder="Enter blog title" className="writing-title" aria-invalid={invalid("title")} />
             </div>
-            <p className={ADMIN_HINT}>
-              {publisher ? "The publisher is always listed first." : "No author profile is linked to your account. The first author you pick becomes the publisher."}
-            </p>
-          </div>
-        </div>
-
-        <div className="rounded-md border border-gray-200 bg-gray-50 p-4">
-          <p className="text-sm font-semibold text-primary">Conversion</p>
-          <div className="mt-3 grid gap-4 md:grid-cols-2">
-            <div>
-              <label className={ADMIN_LABEL}>Category</label>
-              <Select
-                theme={SELECT_THEME}
-                value={categoryOptions.find((o) => o.value === category) ?? null}
-                onChange={(v) => set("category", v?.value ?? "")}
-                options={categoryOptions}
-                placeholder={suggested ? `Auto: ${suggested.name}` : "Select category"}
-                className="mt-1"
-                isClearable
-              />
-              {!category && suggested && <p className={ADMIN_HINT}>Suggested from tags: {suggested.name}</p>}
+            <div data-field="description">
+              {invalid("description") && labelFor("description", "Description")}
+              <textarea aria-label="Description" rows={2} value={description} onChange={(e) => set("description", e.target.value)}
+                placeholder="Add a short introduction" className="writing-deck" aria-invalid={invalid("description")} />
             </div>
-            <div>
-              <label className={ADMIN_LABEL}>Start here rank</label>
-              <select value={featuredRank} onChange={(e) => set("featuredRank", e.target.value)} className={ADMIN_INPUT}>
-                <option value="">Not hand-picked</option>
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                    {n === 1 ? " - the lead" : ""}
-                  </option>
-                ))}
-              </select>
-              <p className={ADMIN_HINT}>Hand-picked posts show on the blog landing page and in every sidebar.</p>
-            </div>
-            <div>
-              <label className={ADMIN_LABEL}>Sidebar offer</label>
-              <Select theme={SELECT_THEME} value={magnetOptions.find((o) => o.value === leadMagnetId) ?? AUTO_OPTION} onChange={(v) => set("leadMagnetId", v?.value ?? "")} options={magnetOptions} className="mt-1" />
-            </div>
-            <div>
-              <label className={ADMIN_LABEL}>Product CTA (closes the post)</label>
-              <Select theme={SELECT_THEME} value={ctaOptions.find((o) => o.value === ctaKey) ?? AUTO_OPTION} onChange={(v) => set("ctaKey", v?.value ?? "")} options={ctaOptions} className="mt-1" />
-            </div>
-          </div>
-
-          <div className="mt-4 rounded-md border border-gray-200 bg-white p-3" data-offers>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-sm font-semibold text-primary">Inside the article</p>
-              <p className="text-xs text-gray-500">{offers.length === 0 ? "Nothing in the body" : `${offers.length} placed before section headings`}</p>
-            </div>
-            {offers.length > 0 && (
-              <ol className="mt-2 space-y-1.5">
-                {offers.map((o, i) => (
-                  <li key={`${o.kind}-${o.ref}-${i}`} className="flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5" data-offer-row>
-                    <span className="w-5 text-center text-xs font-bold text-gray-400">{i + 1}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${o.kind === "cta" ? "bg-[#e1f073] text-[#222325]" : "bg-[#222325] text-[#e1f073]"}`}>
-                      {o.kind === "cta" ? "CTA" : "Download"}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-sm text-primary">{offerLabel(o)}</span>
-                    <button type="button" onClick={() => moveOffer(i, -1)} disabled={i === 0} aria-label="Move up" className="rounded p-1 text-gray-500 hover:bg-gray-100 disabled:opacity-30">
-                      <ArrowUp className="h-3.5 w-3.5" />
-                    </button>
-                    <button type="button" onClick={() => moveOffer(i, 1)} disabled={i === offers.length - 1} aria-label="Move down" className="rounded p-1 text-gray-500 hover:bg-gray-100 disabled:opacity-30">
-                      <ArrowDown className="h-3.5 w-3.5" />
-                    </button>
-                    <button type="button" onClick={() => removeOffer(i)} aria-label="Remove" className="rounded p-1 text-gray-500 hover:bg-red-50 hover:text-red-600">
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              <select
-                aria-label="Add a CTA"
-                className="rounded-md border border-gray-300 bg-white p-1.5 text-xs"
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) addOffer({ kind: "cta", ref: e.target.value });
+            <div data-field="content">
+              {invalid("content") && labelFor("content", "Content")}
+              <div
+                ref={editorWrap}
+                className={cn("relative", invalid("content") && "[&_.ql-container.ql-snow]:!border-[#b23c26] [&_.ql-toolbar.ql-snow]:!border-[#b23c26]")}
+                onMouseDown={(e) => {
+                  const quill = quillRef.current?.getEditor();
+                  if (quill) exitTrailingBlock(quill, e);
                 }}>
-                <option value="">+ Add a CTA…</option>
-                <option value={AUTO}>Auto: the product CTA</option>
-                {ctas.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Add a download form"
-                className="rounded-md border border-gray-300 bg-white p-1.5 text-xs"
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) addOffer({ kind: "magnet", ref: e.target.value });
-                }}>
-                <option value="">+ Add a download form…</option>
-                <option value={AUTO}>Auto: the sidebar offer</option>
-                {magnets.map((m) => (
-                  <option key={m.slug} value={m.slug}>
-                    {m.title}
-                  </option>
-                ))}
-              </select>
+                <QuillEditor
+                  forwardedRef={quillRef}
+                  value={text}
+                  theme="snow"
+                  onChange={(value, delta, source) => changeContent(value, delta.ops, source)}
+                  modules={quillModules}
+                  placeholder="Write the post"
+                  className="post-editor mt-1"
+                />
+                <TableBar quillRef={quillRef} wrapRef={editorWrap} />
+              </div>
+              <details className="mt-3 text-xs"><summary className="cursor-pointer font-semibold">Writing tips</summary>
+              <p className={ADMIN_HINT}>
+                Tables: the table button adds one at the cursor. Hover a table for its controls. The letter switches the style: F = Full (first row is the heading), R = Rows only, L = Rows only with column labels.
+              </p>
+              <p className={ADMIN_HINT}>
+                Quotes: to credit a source, end the quote with a line starting with “---” (e.g. “--- Jane Doe[link here]”). It can be a link. Leave it out for no source. Press Enter on an empty quote line, or click below the quote, to carry on with normal text.
+              </p>
+              </details>
+              {/* Opened by the toolbar's image button. The widget keeps its first callbacks, so they read refs only. */}
+              <CldUploadWidget
+                options={{ sources: ["local", "url", "unsplash"], folder: "blogs", multiple: false }}
+                uploadPreset={process.env.NEXT_PUBLIC_CLOUDINARY_PRESET}
+                onSuccess={(result) => {
+                  const info = result?.info;
+                  const quill = quillRef.current?.getEditor();
+                  if (quill && imageRange.current && info && typeof info !== "string" && info.secure_url) insertImages(quill, imageRange.current, [info.secure_url]);
+                }}
+                onQueuesEnd={(_r, { widget }) => closeUploadWidget(widget)}>
+                {({ open, isLoading }) => (
+                  <button type="button" ref={imagePicker} hidden onClick={() => (isLoading ? toast.info("The image picker is still loading. Try again in a moment.") : open())} />
+                )}
+              </CldUploadWidget>
             </div>
-            <p className={ADMIN_HINT}>
-              {handPlaced
-                ? `This post has ${markers.cta.length + markers.magnet.length} marker(s) typed in the text. Those positions win and this list is ignored.`
-                : "Want one at an exact spot? Type [[cta:key]] or [[magnet:slug]] on its own line in the text. Conversions only show in Preview."}
-            </p>
           </div>
-        </div>
+          <aside className="writing-rail" data-lenis-prevent>
+            <div className="writing-tabs">
+              <button type="button" aria-pressed={!settingsOpen} onClick={() => setSettingsOpen(false)}>Outline</button>
+              <button type="button" aria-pressed={settingsOpen} onClick={() => setSettingsOpen(true)}>Settings</button>
+            </div>
+            <div hidden={settingsOpen}>
+              <TableOfContents entries={outline} editor />
+              {outline.length === 0 && <p className={ADMIN_HINT}>Add section headings to build your outline.</p>}
+            </div>
+            <div hidden={!settingsOpen} className="writing-settings space-y-4">
+              <div data-field="coverImage">
+                {labelFor("coverImage", "Cover image")}
+                <div className={cn("mt-1 mb-2 w-full rounded-md p-1 outline outline-2", invalid("coverImage") ? "outline-[#b23c26]" : "outline-gray-300")}>
+                  {coverImage ? <Image src={coverImage} alt="" width={1080} height={720} className="aspect-video w-full rounded object-cover" /> : <NoImage className="aspect-video w-full rounded" />}
+                </div>
+                <CldUploadWidget
+                  options={{ sources: ["local", "url", "unsplash"], folder: "blogs" }}
+                  uploadPreset={process.env.NEXT_PUBLIC_CLOUDINARY_PRESET}
+                  onSuccess={(result) => {
+                    const info = result?.info;
+                    if (info && typeof info !== "string" && info.secure_url) set("coverImage", info.secure_url);
+                  }}
+                  onQueuesEnd={(_r, { widget }) => closeUploadWidget(widget)}>
+                  {({ open }) => (
+                    <button type="button" onClick={() => open()} className="drop-shadow-primary2-hover transition-all bg-black text-base text-white border-2 border-primary font-bold h-10 rounded-sm px-0.5 w-full mb-1">
+                      {coverImage ? "Replace cover image" : "Upload cover image"}
+                    </button>
+                  )}
+                </CldUploadWidget>
+              </div>
 
-        <div data-field="coverImage">
-          {labelFor("coverImage", "Cover image")}
-          <div className={cn("mt-1 mb-2 w-6/12 rounded-md p-1 outline outline-2", invalid("coverImage") ? "outline-[#b23c26]" : "outline-gray-300")}>
-            {coverImage ? <Image src={coverImage} alt="" width={1080} height={720} className="aspect-video w-full rounded object-cover" /> : <NoImage className="aspect-video w-full rounded" />}
-          </div>
-          <CldUploadWidget
-            options={{ sources: ["local", "url", "unsplash"], folder: "blogs" }}
-            uploadPreset={process.env.NEXT_PUBLIC_CLOUDINARY_PRESET}
-            onSuccess={(result) => {
-              const info = result?.info;
-              if (info && typeof info !== "string" && info.secure_url) set("coverImage", info.secure_url);
-            }}
-            onQueuesEnd={(_r, { widget }) => closeUploadWidget(widget)}>
-            {({ open }) => (
-              <button type="button" onClick={() => open()} className="drop-shadow-primary2-hover transition-all bg-black text-base text-white border-2 border-primary font-bold h-10 rounded-sm px-0.5 w-6/12 mb-1">
-                {coverImage ? "Replace cover image" : "Upload cover image"}
-              </button>
-            )}
-          </CldUploadWidget>
-        </div>
+              <div>
+                <label className={ADMIN_LABEL}>URL</label>
+                <div className="mt-1 flex items-center gap-0 rounded-md border border-gray-300 bg-white px-2">
+                  <span className="select-none whitespace-nowrap py-2 text-sm text-gray-400">/blogs/</span>
+                  <input
+                    type="text"
+                    value={draft.slugTouched ? draft.slug : effectiveSlug}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      touched.current = true;
+                      setHistory((h) => record(h, { ...h.present, slug: value, slugTouched: true }, "slug", UNDO_STEPS));
+                    }}
+                    placeholder="auto from the title"
+                    className="min-w-0 flex-1 py-2 text-sm text-primary outline-none"
+                  />
+                </div>
+                <p className={ADMIN_HINT}>
+                  Short and descriptive ranks better than long. Keep the words a reader would search for.
+                  {slugChanged && <span className="ml-1 font-semibold text-[#b23c26]">Changing this moves the post; the old URL will permanently redirect here.</span>}
+                </p>
+              </div>
+              <div className="grid gap-4">
+                <div data-field="tags" className={cn(invalid("tags") && "[&_.rti--container]:!border-[#b23c26]")}>
+                  {labelFor("tags", "Tags")}
+                  <TagsInput value={tags} placeHolder="Enter tags" classNames={{ input: ADMIN_INPUT }} onChange={(next) => set("tags", next)} name="tags" />
+                </div>
+                <div data-authors data-field="authors">
+                  {labelFor("authors", "Authors")}
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    {publisher && (
+                      <span className="inline-flex items-center gap-2 rounded-full border-2 border-[#222325] bg-[#e1f073] py-1 pl-1 pr-3 text-xs font-bold text-[#222325]" data-publisher>
+                        <span className="relative h-6 w-6 overflow-hidden rounded-full border border-[#222325]">
+                          <Image src={publisher.profileImage} alt="" fill sizes="24px" className="object-cover" />
+                        </span>
+                        {publisher.name}
+                        <span className="rounded-full bg-[#222325] px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-[#e1f073]">{blog ? "Publisher" : "You · publisher"}</span>
+                      </span>
+                    )}
+                    <Select
+                      theme={SELECT_THEME}
+                      isMulti
+                      value={coauthors.map(authorOption)}
+                      onChange={(v) => set("coauthorIds", v.map((o) => o.value))}
+                      options={coauthorOptions}
+                      placeholder={publisher ? "Add co-authors" : "Select authors"}
+                      className="min-w-0 flex-1"
+                      aria-label="Co-authors"
+                    />
+                  </div>
+                  <p className={ADMIN_HINT}>
+                    {publisher ? "The publisher is always listed first." : "No author profile is linked to your account. The first author you pick becomes the publisher."}
+                  </p>
+                </div>
+              </div>
 
-        <div data-field="content">
-          {labelFor("content", "Content")}
-          <div
-            ref={editorWrap}
-            className={cn("relative", invalid("content") && "[&_.ql-container.ql-snow]:!border-[#b23c26] [&_.ql-toolbar.ql-snow]:!border-[#b23c26]")}
-            onMouseDown={(e) => {
-              const quill = quillRef.current?.getEditor();
-              if (quill) exitTrailingBlock(quill, e);
-            }}>
-            <QuillEditor
-              forwardedRef={quillRef}
-              value={text}
-              theme="snow"
-              onChange={(value, delta, source) => changeContent(value, delta.ops, source)}
-              modules={quillModules}
-              placeholder="Write the post"
-              className="post-editor mt-1"
-            />
-            <TableBar quillRef={quillRef} wrapRef={editorWrap} />
-          </div>
-          <p className={ADMIN_HINT}>
-            Tables: the table button adds one at the cursor. Hover a table for its controls. The letter switches the style: F = Full (first row is the heading), R = Rows only, L = Rows only with column labels.
-          </p>
-          <p className={ADMIN_HINT}>
-            Quotes: to credit a source, end the quote with a line starting with “---” (e.g. “--- Jane Doe[link here]”). It can be a link. Leave it out for no source. Press Enter on an empty quote line, or click below the quote, to carry on with normal text.
-          </p>
-          {/* Opened by the toolbar's image button. The widget keeps its first callbacks, so they read refs only. */}
-          <CldUploadWidget
-            options={{ sources: ["local", "url", "unsplash"], folder: "blogs", multiple: false }}
-            uploadPreset={process.env.NEXT_PUBLIC_CLOUDINARY_PRESET}
-            onSuccess={(result) => {
-              const info = result?.info;
-              const quill = quillRef.current?.getEditor();
-              if (quill && imageRange.current && info && typeof info !== "string" && info.secure_url) insertImages(quill, imageRange.current, [info.secure_url]);
-            }}
-            onQueuesEnd={(_r, { widget }) => closeUploadWidget(widget)}>
-            {({ open, isLoading }) => (
-              <button type="button" ref={imagePicker} hidden onClick={() => (isLoading ? toast.info("The image picker is still loading. Try again in a moment.") : open())} />
-            )}
-          </CldUploadWidget>
-        </div>
+              <div className="rounded-md border border-gray-200 bg-gray-50 p-4">
+                <p className="text-sm font-semibold text-primary">Conversion</p>
+                <div className="mt-3 grid gap-4">
+                  <div>
+                    <label className={ADMIN_LABEL}>Category</label>
+                    <Select
+                      theme={SELECT_THEME}
+                      value={categoryOptions.find((o) => o.value === category) ?? null}
+                      onChange={(v) => set("category", v?.value ?? "")}
+                      options={categoryOptions}
+                      placeholder={suggested ? `Auto: ${suggested.name}` : "Select category"}
+                      className="mt-1"
+                      isClearable
+                    />
+                    {!category && suggested && <p className={ADMIN_HINT}>Suggested from tags: {suggested.name}</p>}
+                  </div>
+                  <div>
+                    <label className={ADMIN_LABEL}>Start here rank</label>
+                    <select value={featuredRank} onChange={(e) => set("featuredRank", e.target.value)} className={ADMIN_INPUT}>
+                      <option value="">Not hand-picked</option>
+                      {[1, 2, 3, 4, 5, 6].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                          {n === 1 ? " - the lead" : ""}
+                        </option>
+                      ))}
+                    </select>
+                    <p className={ADMIN_HINT}>Hand-picked posts show on the blog landing page and in every sidebar.</p>
+                  </div>
+                  <div>
+                    <label className={ADMIN_LABEL}>Sidebar offer</label>
+                    <Select theme={SELECT_THEME} value={magnetOptions.find((o) => o.value === leadMagnetId) ?? AUTO_OPTION} onChange={(v) => set("leadMagnetId", v?.value ?? "")} options={magnetOptions} className="mt-1" />
+                  </div>
+                  <div>
+                    <label className={ADMIN_LABEL}>Product CTA (closes the post)</label>
+                    <Select theme={SELECT_THEME} value={ctaOptions.find((o) => o.value === ctaKey) ?? AUTO_OPTION} onChange={(v) => set("ctaKey", v?.value ?? "")} options={ctaOptions} className="mt-1" />
+                  </div>
+                </div>
 
+                <div className="mt-4 rounded-md border border-gray-200 bg-white p-3" data-offers>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-sm font-semibold text-primary">Inside the article</p>
+                    <p className="text-xs text-gray-500">{offers.length === 0 ? "Nothing in the body" : `${offers.length} placed before section headings`}</p>
+                  </div>
+                  {offers.length > 0 && (
+                    <ol className="mt-2 space-y-1.5">
+                      {offers.map((o, i) => (
+                        <li key={`${o.kind}-${o.ref}-${i}`} className="flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5" data-offer-row>
+                          <span className="w-5 text-center text-xs font-bold text-gray-400">{i + 1}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${o.kind === "cta" ? "bg-[#e1f073] text-[#222325]" : "bg-[#222325] text-[#e1f073]"}`}>
+                            {o.kind === "cta" ? "CTA" : "Download"}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-sm text-primary">{offerLabel(o)}</span>
+                          <button type="button" onClick={() => moveOffer(i, -1)} disabled={i === 0} aria-label="Move up" className="rounded p-1 text-gray-500 hover:bg-gray-100 disabled:opacity-30">
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button type="button" onClick={() => moveOffer(i, 1)} disabled={i === offers.length - 1} aria-label="Move down" className="rounded p-1 text-gray-500 hover:bg-gray-100 disabled:opacity-30">
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
+                          <button type="button" onClick={() => removeOffer(i)} aria-label="Remove" className="rounded p-1 text-gray-500 hover:bg-red-50 hover:text-red-600">
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <select
+                      aria-label="Add a CTA"
+                      className="rounded-md border border-gray-300 bg-white p-1.5 text-xs"
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value) addOffer({ kind: "cta", ref: e.target.value });
+                      }}>
+                      <option value="">+ Add a CTA…</option>
+                      <option value={AUTO}>Auto: the product CTA</option>
+                      {ctas.map((c) => (
+                        <option key={c.key} value={c.key}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Add a download form"
+                      className="rounded-md border border-gray-300 bg-white p-1.5 text-xs"
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value) addOffer({ kind: "magnet", ref: e.target.value });
+                      }}>
+                      <option value="">+ Add a download form…</option>
+                      <option value={AUTO}>Auto: the sidebar offer</option>
+                      {magnets.map((m) => (
+                        <option key={m.slug} value={m.slug}>
+                          {m.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <p className={ADMIN_HINT}>
+                    {handPlaced
+                      ? `This post has ${markers.cta.length + markers.magnet.length} marker(s) typed in the text. Those positions win and this list is ignored.`
+                      : "Want one at an exact spot? Type [[cta:key]] or [[magnet:slug]] on its own line in the text. Conversions only show in Preview."}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
         <div className="flex justify-center">{PrimaryButton}</div>
       </form>
 
