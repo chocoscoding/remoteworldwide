@@ -53,6 +53,22 @@ describe("blog article blocks", () => {
     assert.equal(listSpacing(html, ["ql-line-height-1"]), html);
   });
 
+  it("keeps toolbar formatting on paragraphs and nested lists without copying unsafe classes", () => {
+    const list = listSpacing("<ul><li><ul><li>Indented</li></ul></li></ul>", ["ql-align-right ql-indent-1 ql-line-height-2 extra"]);
+    const { html } = render('<p class="ql-indent-2 ql-align-center"><s>Old</s> New</p>' + list).segments[0];
+    assert.ok(html.includes('<p class="ql-indent-2 ql-align-center"><s>Old</s> New</p>'));
+    assert.ok(html.includes('<li class="ql-align-right ql-line-height-2">Indented</li>'));
+    assert.doesNotMatch(html, /extra|ql-indent-1/);
+  });
+
+  it("renders supported video embeds and strips third-party frames", () => {
+    const embed = (src) => '<iframe class="ql-video" src="' + src + '" allowfullscreen="true"></iframe>';
+    const { html } = render(embed("https://www.youtube.com/embed/example") +
+      embed("https://player.vimeo.com/video/1234") + embed("https://example.org/embed/example")).segments[0];
+    assert.equal(html.match(/<iframe/g)?.length, 2);
+    assert.doesNotMatch(html, /example\.org/);
+  });
+
   it("keeps explicit offer placement, inline breaks and stable heading anchors", () => {
     const result = render("<p>First<br>second</p><h2>A</h2><p>[[cta:jobs]]</p><h2>A</h2>");
     assert.deepEqual(result.toc.map((e) => e.id), ["a", "a-2"]);

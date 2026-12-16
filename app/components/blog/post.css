@@ -227,6 +227,7 @@
   border-radius: 14px;
   border: 2px solid #222325;
 }
+.post-editor .ql-editor iframe.ql-video,
 .post-prose iframe.ql-video {
   display: block;
   width: 100%;
@@ -293,6 +294,15 @@
 .post-prose .ql-align-right {
   text-align: right;
 }
+/* Match paragraph indents in the editor and preview, keeping room on phones. */
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > .ql-indent-1 { padding-left:min(2em,6%); }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > .ql-indent-2 { padding-left:min(4em,12%); }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > .ql-indent-3 { padding-left:min(6em,18%); }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > .ql-indent-4 { padding-left:min(8em,24%); }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > .ql-indent-5 { padding-left:min(10em,30%); }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > .ql-indent-6 { padding-left:min(12em,36%); }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > .ql-indent-7 { padding-left:min(14em,42%); }
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) > .ql-indent-8 { padding-left:min(16em,48%); }
 .post-prose .ql-indent-1 {
   padding-left: 2em;
 }

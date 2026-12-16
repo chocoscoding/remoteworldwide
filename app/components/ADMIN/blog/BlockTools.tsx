@@ -29,7 +29,7 @@ export interface HistoryControls {
   onRedo: () => void;
 }
 
-type Menu = "insert" | "style" | "spacing";
+type Menu = "insert" | "style" | "spacing" | "alignment";
 
 // Let Quill handle its own dialogs, shortcuts and custom image uploader.
 function nativeAction(editor: Quill, selector: string) {
@@ -144,9 +144,10 @@ export default function BlockTools({ editor, canUndo, canRedo, onUndo, onRedo }:
 
   function action(name: string, value: string | boolean = true) {
     editor.focus();
-    editor.format(name, format[name] === value ? false : value, "user");
+    editor.format(name, name !== "align" && format[name] === value ? false : value, "user");
   }
 
+  const Alignment = format.align === "center" ? AlignCenter : format.align === "right" ? AlignRight : AlignLeft;
   const styleLabel = Array.isArray(format.header) ? "Mixed" : format.header ? "Heading " + format.header : format.blockquote ? "Quote" : format["code-block"] ? "Code block" : "Paragraph";
   const heightLabel = spacing === "mixed" ? "Mixed" : spacing === "1" || spacing === "2" ? spacing + ".0" : spacing.replace("-", ".") || "Line height";
 
@@ -174,11 +175,21 @@ export default function BlockTools({ editor, canUndo, canRedo, onUndo, onRedo }:
       <button type="button" title="Bold" aria-pressed={!!format.bold} onClick={() => action("bold")}><Bold /></button>
       <button type="button" title="Italic" aria-pressed={!!format.italic} onClick={() => action("italic")}><Italic /></button>
       <button type="button" title="Underline" aria-pressed={!!format.underline} onClick={() => action("underline")}><Underline /></button>
+      <button type="button" title="Strikethrough" aria-pressed={!!format.strike} onClick={() => action("strike")}><Strikethrough /></button>
       <i />
       <button type="button" title="Bulleted list" aria-pressed={format.list === "bullet"} onClick={() => action("list", "bullet")}><List /></button>
       <button type="button" title="Numbered list" aria-pressed={format.list === "ordered"} onClick={() => action("list", "ordered")}><ListOrdered /></button>
       <button type="button" title="Quote" aria-pressed={!!format.blockquote} onClick={() => action("blockquote")}><Quote /></button>
       <button type="button" title="Link" aria-pressed={!!format.link} onClick={() => nativeAction(editor, "link")}><Link2 /></button>
+      <i />
+      <button type="button" title="Decrease indent" onClick={() => nativeAction(editor, 'indent[value="-1"]')}><IndentDecrease /></button>
+      <button type="button" title="Increase indent" onClick={() => nativeAction(editor, 'indent[value="+1"]')}><IndentIncrease /></button>
+      <button type="button" title="Alignment" aria-expanded={menu === "alignment"} onClick={() => toggle("alignment")}><Alignment /></button>
+      <i />
+      <button type="button" title="Insert image" onClick={() => insertBlock(editor, "Image")}><ImageIcon /></button>
+      <button type="button" title="Insert video" onClick={() => insertBlock(editor, "Video")}><Video /></button>
+      <button type="button" title="Insert table" onClick={() => insertBlock(editor, "Table")}><Table2 /></button>
+      <button type="button" title="Clear formatting" onClick={() => nativeAction(editor, "clean")}><RemoveFormatting /></button>
       <i />
       <button type="button" title="Undo" disabled={!canUndo} onClick={onUndo}><Undo2 /></button>
       <button type="button" title="Redo" disabled={!canRedo} onClick={onRedo}><Redo2 /></button>
@@ -190,15 +201,11 @@ export default function BlockTools({ editor, canUndo, canRedo, onUndo, onRedo }:
         {STYLES.map(([label, Icon, style]) => <button key={label} type="button" aria-pressed={styleLabel === label}
           onClick={() => applyStyle(style)}><Icon />{label}</button>)}
         <button type="button" onClick={() => nativeAction(editor, "list")}><ListChecks />Checklist</button>
-        <button type="button" aria-pressed={!!format.strike} onClick={() => action("strike")}><Strikethrough />Strikethrough</button>
-        <div className="block-alignment">
-          <button type="button" title="Align left" onClick={() => action("align", false)}><AlignLeft /></button>
-          <button type="button" title="Center" onClick={() => action("align", "center")}><AlignCenter /></button>
-          <button type="button" title="Align right" onClick={() => action("align", "right")}><AlignRight /></button>
-          <button type="button" title="Decrease indent" onClick={() => nativeAction(editor, 'indent[value="-1"]')}><IndentDecrease /></button>
-          <button type="button" title="Increase indent" onClick={() => nativeAction(editor, 'indent[value="+1"]')}><IndentIncrease /></button>
-        </div>
-        <button type="button" onClick={() => nativeAction(editor, "clean")}><RemoveFormatting />Clear formatting</button>
+      </div>}
+      {menu === "alignment" && <div ref={showMenu} className="block-options alignment-options">
+        <button type="button" aria-pressed={!format.align} onClick={() => action("align", false)}><AlignLeft />Align left</button>
+        <button type="button" aria-pressed={format.align === "center"} onClick={() => action("align", "center")}><AlignCenter />Center</button>
+        <button type="button" aria-pressed={format.align === "right"} onClick={() => action("align", "right")}><AlignRight />Align right</button>
       </div>}
       {menu === "spacing" && <div ref={showMenu} className="block-options spacing-options">
         <strong>Line height</strong>

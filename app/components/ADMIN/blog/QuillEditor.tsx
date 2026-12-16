@@ -18,6 +18,14 @@ const QuillWithRef = dynamic(
     registerTableStyle(Quill);
     registerSoftBreak(Quill);
     registerLineHeight(Quill);
+    // Snow normally serializes a video as a text link. Preserve the iframe
+    // so the article renderer can apply its existing embed host allowlist.
+    const Video = Quill.import("formats/video") as new (...args: never[]) => { domNode: HTMLIFrameElement };
+    class BlogVideo extends Video {
+      html() { return this.domNode.outerHTML; }
+    }
+    Quill.register("formats/video", BlogVideo, true);
+
     class BlogQuill extends RQ {
       override createEditor(...args: Parameters<ReactQuill["createEditor"]>) {
         const editor = super.createEditor(...args);
@@ -39,7 +47,7 @@ const QuillWithRef = dynamic(
       }, [forwardedRef]);
       return <>
         {instance && <BlockTools editor={instance} {...historyControls} />}
-        <BlogQuill ref={forwardedRef} {...props} />
+        <BlogQuill bounds=".post-editor" ref={forwardedRef} {...props} />
       </>;
     }
     return Wrapped;

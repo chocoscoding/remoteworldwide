@@ -57,11 +57,12 @@ export function readingProgress(top: number, bottom: number, height: number) {
 // Only pair actual lines, and never interpolate arbitrary classes into markup.
 export function listSpacing(html: string, classes: string[]) {
   const item = /<li( data-list="(?:checked|unchecked)")?>(?!<(?:ol|ul)>)/g;
-  if (!classes.some((c) => c.includes("ql-line-height-")) || html.match(item)?.length !== classes.length) return html;
+  if (html.match(item)?.length !== classes.length) return html;
   let index = 0;
   return html.replace(item, (tag, attr = "") => {
-    const spacing = classes[index++].split(/\s+/).find((name) =>
+    const styles = classes[index++].split(/\s+/).filter((name) =>
+      name === "ql-align-center" || name === "ql-align-right" ||
       LINE_SPACING.some(({ value }) => value && name === "ql-line-height-" + value));
-    return spacing ? '<li' + attr + ' class="' + spacing + '">' : tag;
+    return styles.length ? '<li' + attr + ' class="' + styles.join(" ") + '">' : tag;
   });
 }
