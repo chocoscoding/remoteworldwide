@@ -149,7 +149,7 @@ export default function BlockTools({ editor, canUndo, canRedo, onUndo, onRedo }:
 
   const Alignment = format.align === "center" ? AlignCenter : format.align === "right" ? AlignRight : AlignLeft;
   const styleLabel = Array.isArray(format.header) ? "Mixed" : format.header ? "Heading " + format.header : format.blockquote ? "Quote" : format["code-block"] ? "Code block" : "Paragraph";
-  const heightLabel = spacing === "mixed" ? "Mixed" : spacing === "1" || spacing === "2" ? spacing + ".0" : spacing.replace("-", ".") || "Line height";
+  const heightLabel = spacing ? "Line height · " + spacing.replace("-", ".") : "Line height";
 
   return (
     <div className="block-tools" role="toolbar" aria-label="Article formatting" ref={ref}
@@ -165,11 +165,11 @@ export default function BlockTools({ editor, canUndo, canRedo, onUndo, onRedo }:
         {styleLabel}<ChevronDown />
       </button>
       <i />
-      <button type="button" aria-label="Line height" aria-expanded={menu === "spacing"} onClick={() => toggle("spacing")}>
+      <button type="button" aria-label="Line height" title={heightLabel} aria-expanded={menu === "spacing"} onClick={() => toggle("spacing")}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M5 3v18m-3-15 3-3 3 3M2 18l3 3 3-3M11 5h11M11 12h11M11 19h11" />
         </svg>
-        {heightLabel}<ChevronDown />
+        <ChevronDown />
       </button>
       <i />
       <button type="button" title="Bold" aria-pressed={!!format.bold} onClick={() => action("bold")}><Bold /></button>
@@ -179,16 +179,11 @@ export default function BlockTools({ editor, canUndo, canRedo, onUndo, onRedo }:
       <i />
       <button type="button" title="Bulleted list" aria-pressed={format.list === "bullet"} onClick={() => action("list", "bullet")}><List /></button>
       <button type="button" title="Numbered list" aria-pressed={format.list === "ordered"} onClick={() => action("list", "ordered")}><ListOrdered /></button>
-      <button type="button" title="Quote" aria-pressed={!!format.blockquote} onClick={() => action("blockquote")}><Quote /></button>
       <button type="button" title="Link" aria-pressed={!!format.link} onClick={() => nativeAction(editor, "link")}><Link2 /></button>
       <i />
       <button type="button" title="Decrease indent" onClick={() => nativeAction(editor, 'indent[value="-1"]')}><IndentDecrease /></button>
       <button type="button" title="Increase indent" onClick={() => nativeAction(editor, 'indent[value="+1"]')}><IndentIncrease /></button>
       <button type="button" title="Alignment" aria-expanded={menu === "alignment"} onClick={() => toggle("alignment")}><Alignment /></button>
-      <i />
-      <button type="button" title="Insert image" onClick={() => insertBlock(editor, "Image")}><ImageIcon /></button>
-      <button type="button" title="Insert video" onClick={() => insertBlock(editor, "Video")}><Video /></button>
-      <button type="button" title="Insert table" onClick={() => insertBlock(editor, "Table")}><Table2 /></button>
       <button type="button" title="Clear formatting" onClick={() => nativeAction(editor, "clean")}><RemoveFormatting /></button>
       <i />
       <button type="button" title="Undo" disabled={!canUndo} onClick={onUndo}><Undo2 /></button>
