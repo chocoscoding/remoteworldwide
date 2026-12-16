@@ -1,4 +1,4 @@
-import { articleBlocks } from "./articleLayout";
+import { articleBlocks, LINE_SPACING } from "./articleLayout";
 import sanitizeHtml from "sanitize-html";
 import { normalizeEditorHtml } from "./editorHtml";
 import { PRODUCTION_ORIGIN, SITE_URL } from "@/app/lib/seo";
@@ -59,10 +59,11 @@ function externalLinkAttribs(href: string): Record<string, string> {
   return host && OWN_HOSTS.has(host) ? {} : { target: "_blank", rel: "noopener noreferrer nofollow" };
 }
 
+const INLINE_SPACING = LINE_SPACING.map(option => "ql-leading-" + option.inline);
 const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: [
     "h1", "h2", "h3", "h4", "h5", "h6", "p", "br", "hr",
-    "strong", "b", "em", "i", "u", "s", "sub", "sup", "code",
+    "strong", "b", "em", "i", "u", "s", "sub", "sup", "code", "span",
     "blockquote", "pre", "ul", "ol", "li", "a", "img", "iframe",
     "table", "thead", "tbody", "tr", "th", "td",
   ],
@@ -77,14 +78,20 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowedSchemesByTag: { img: ["https"], iframe: ["https"] },
   allowedIframeHostnames: ["www.youtube.com", "youtube.com", "www.youtube-nocookie.com", "player.vimeo.com"],
   allowedStyles: {},
-  allowedClasses: { "*": [ALLOWED_QL_CLASS] },
+  allowedClasses: {
+    "*": [ALLOWED_QL_CLASS],
+    ...Object.fromEntries(["span", "strong", "b", "em", "i", "u", "s", "a", "code"].map(tag => [tag, INLINE_SPACING])),
+  },
   transformTags: {
     h1: "h2",
     a: (tagName, attribs) => ({ tagName, attribs: { ...attribs, ...externalLinkAttribs(attribs.href ?? "") } }),
     iframe: (tagName, attribs) => (VIDEO_HOSTS.test(attribs.src ?? "") ? { tagName, attribs: { ...attribs, loading: "lazy" } } : { tagName, attribs: {} }),
     img: (tagName, attribs) => ({ tagName, attribs: { ...attribs, loading: "lazy", decoding: "async" } }),
   },
-  exclusiveFilter: (frame) => (frame.tag === "iframe" || frame.tag === "img") && !frame.attribs.src,
+  exclusiveFilter: (frame) => {
+    if (frame.tag === "span" && !INLINE_SPACING.includes(frame.attribs.class)) return "excludeTag";
+    return (frame.tag === "iframe" || frame.tag === "img") && !frame.attribs.src;
+  },
 };
 
 const QUOTE_LINE_RE = /<blockquote(\s[^>]*)?>([\s\S]*?)<\/blockquote>/gi;

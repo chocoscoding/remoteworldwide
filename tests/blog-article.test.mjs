@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
-import { LINE_SPACING, activeSection, articleBlocks, articleSize, listSpacing, outlineLabel, outlineLevel, readingProgress } from "../app/lib/blog/articleLayout.ts";
+import { LINE_SPACING, activeSection, articleBlocks, articleSize, listSpacing, outlineLabel, outlineLevel, readingProgress, selectedRows } from "../app/lib/blog/articleLayout.ts";
+import { moveToDraft } from "../app/lib/blog/unpublish.ts";
 
 // Resolve the same local imports as Next while running the real renderer in Node.
 const hooks = registerHooks({
@@ -29,6 +30,24 @@ describe("blog article blocks", () => {
     assert.equal(post.segments[0].html, '<p>Intro</p><ul><li>A</li><li>B</li></ul><h2 id="cover-letters">Cover letters</h2>');
     assert.equal(articleBlocks("<h2>Different</h2><p>Keep<br>this</p>", "Title"), "<h2>Different</h2><p>Keep<br>this</p>");
     assert.equal(articleBlocks("<h1>Q &amp; A</h1><p>Hello</p>", "Q & A"), "<p>Hello</p>");
+  });
+
+  it("limits spacing to the selected visual rows, including partial first and last blocks", () => {
+    // Five wrapped rows of ten characters in a paragraph starting at offset 20.
+    const row = index => Math.floor((index - 20) / 10) * 24;
+    assert.deepEqual(selectedRows(20, 70, 32, 38, row), { from: 30, to: 40 });
+    assert.deepEqual(selectedRows(20, 70, 30, 50, row), { from: 30, to: 50 });
+    assert.deepEqual(selectedRows(20, 70, 49, 100, row), { from: 40, to: 70 });
+    assert.deepEqual(selectedRows(20, 70, 0, 41, row), { from: 20, to: 50 });
+  });
+
+  it("keeps only supported inline line heights through the public renderer", () => {
+    for (const { inline } of LINE_SPACING) {
+      const html = '<p><span class="ql-leading-default">Before </span><span class="ql-leading-' + inline + '">chosen</span> after</p>';
+      assert.equal(render(html).segments[0].html, html);
+    }
+    const unsafe = '<p><span class="ql-leading-999" style="line-height:9">bad</span><strong class="ql-leading-200">ok</strong></p>';
+    assert.equal(render(unsafe).segments[0].html, '<p>bad<strong class="ql-leading-200">ok</strong></p>');
   });
 
   it("keeps every spacing option through sanitization of paragraphs, list items and quote lines", () => {
@@ -103,5 +122,42 @@ describe("blog article blocks", () => {
     assert.equal(readingProgress(200, 1500, 800), 0);
     assert.equal(readingProgress(-200, 1000, 800), .5);
     assert.equal(readingProgress(0, 650, 800), 1);
+  });
+});
+
+describe("unpublishing a blog", () => {
+  const pendingEdit = { title: "New", content: "<p>Unfinished</p>", tags: [], slug: "new", updatedAt: new Date(123) };
+
+  it("takes the live post offline before storing unfinished edits and clearing the pending copy", async () => {
+    const calls = [];
+    const result = await moveToDraft("id", async (path, { method = "GET", body } = {}) => {
+      calls.push([method, path]);
+      if (method === "GET") return { status: "PUBLISHED", slug: "old", pendingEdit };
+      if (method === "PUT") {
+        assert.deepEqual(body, { status: "DRAFT", slug: "new" });
+        return body;
+      }
+      if (method === "PATCH") {
+        assert.equal(body.content, pendingEdit.content);
+        assert.deepEqual(body.tags, []);
+        return { status: "DRAFT", pendingEdit: structuredClone(pendingEdit) };
+      }
+      return { status: "DRAFT", title: pendingEdit.title, pendingEdit: null };
+    }, () => calls.push(["refresh"]));
+    assert.equal(result.title, "New");
+    assert.deepEqual(calls, [["GET", "/posts/id/id"], ["PUT", "/posts/id"], ["refresh"], ["PATCH", "/posts/id/autosave"], ["DELETE", "/posts/id/pending"]]);
+  });
+
+  it("leaves the pending copy intact on failure or a concurrent change", async () => {
+    for (const conflict of [true, false]) {
+      const calls = [];
+      await assert.rejects(moveToDraft("id", async (_, { method = "GET" } = {}) => {
+        calls.push(method);
+        if (method === "GET") return { status: "DRAFT", pendingEdit };
+        if (!conflict) throw new Error("Write failed");
+        return { status: "DRAFT", pendingEdit: { updatedAt: new Date(456) } };
+      }, () => {}));
+      assert.deepEqual(calls, ["GET", "PATCH"]);
+    }
   });
 });

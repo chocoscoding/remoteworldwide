@@ -24,6 +24,7 @@ import { unstable_rethrow } from "next/navigation";
 import { backend, BackendError, backendCached, backendOrNull, BOARD_TAGS, idSegment, isObjectId, jobPageTag, type BackendInit } from "@/app/lib/backend";
 import type { Company, CompanyWithJobsCount, FilterData, Job } from "@/types/main";
 import type { PublicJobFacts, CompanyHiringProfile } from "@/types/main";
+import { moveToDraft } from "@/app/lib/blog/unpublish";
 import type { Author, Blog, BlogStatus, EditableBlog } from "@/app/lib/blog/types";
 import { requireAdminAction, requireRoleAction, requireUserAction } from "@/app/lib/auth/action-guards";
 
@@ -415,6 +416,15 @@ export const publishBlog = async (id: string) => {
     const blog = await admin<EditableBlog>(`/posts/${idSegment(id)}/publish`, { method: "POST" });
     refreshBlogPages();
     return { data: blog };
+  } catch (error) {
+    return refused(error);
+  }
+};
+
+export const unpublishBlog = async (id: string) => {
+  await requireWriterAction();
+  try {
+    return { data: await moveToDraft(idSegment(id), admin, refreshBlogPages) };
   } catch (error) {
     return refused(error);
   }

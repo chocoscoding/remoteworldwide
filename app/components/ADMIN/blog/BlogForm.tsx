@@ -12,7 +12,7 @@ import { toast } from "react-toastify";
 import { ArrowDown, ArrowUp, BookOpen, Camera, Eye, Monitor, PenLine, Smartphone, Trash2, X } from "lucide-react";
 import type { Author, EditableBlog, PublishField } from "@/app/lib/blog/types";
 import type { Option } from "@/types/main";
-import { deleteBlog, discardBlogEdit, publishBlog, type BlogInput } from "@/libs/query";
+import { deleteBlog, discardBlogEdit, publishBlog, unpublishBlog, type BlogInput } from "@/libs/query";
 import { previewBlog } from "@/libs/blog-admin";
 import { actionErrorMessage } from "@/app/lib/auth/action-error";
 import { quillToolbarOptions } from "@/libs/quillconfig";
@@ -264,6 +264,8 @@ function draftOf(blog: EditableBlog | undefined): Draft {
 const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
   const router = useRouter();
   const deleteDialog = useRef<HTMLDialogElement>(null);
+  const unpublishDialog = useRef<HTMLDialogElement>(null);
+  const [unpublishError, setUnpublishError] = useState("");
   const [deleteError, setDeleteError] = useState("");
   const quillRef: QuillRef = useRef(null);
   const imagePicker = useRef<HTMLButtonElement>(null);
@@ -326,7 +328,8 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
   const coauthors = useMemo(() => draft.coauthorIds.flatMap((id) => byId.get(id) ?? []), [draft.coauthorIds, byId]);
 
   const [errors, setErrors] = useState<Partial<Record<PublishField, string>>>({});
-  const [busy, setBusy] = useState(false);
+  const [operation, setOperation] = useState<"publish" | "unpublish" | "delete" | "discard" | null>(null);
+  const busy = operation !== null;
   const [view, setView] = useState<View>("editor");
   const [preview, setPreview] = useState<{ version: Version; offers: Preview } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -403,7 +406,7 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
       const isRedo = (key === "z" && e.shiftKey) || key === "y";
       if (!isUndo && !isRedo) return;
       const target = e.target as HTMLElement | null;
-      if (deleteDialog.current?.open || target?.closest('[role="dialog"], iframe')) return;
+      if (deleteDialog.current?.open || unpublishDialog.current?.open || target?.closest('[role="dialog"], iframe')) return;
       e.preventDefault();
       e.stopPropagation();
       if (isUndo) doUndo();
@@ -422,7 +425,7 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
   const markers = useMemo(() => markerSummary(normalizeEditorHtml(text)), [text]);
   const effectiveSlug = useMemo(() => {
     if (draft.slugTouched && draft.slug.trim()) return slugifyTitle(draft.slug);
-    if (published && post) return post.slug;
+    if (post && (published || post.publishedAt)) return post.slug;
     return title.trim() ? slugifyTitle(title) : (post?.slug ?? "");
   }, [draft.slug, draft.slugTouched, published, post, title]);
   const slugChanged = published && Boolean(post) && effectiveSlug !== post?.slug;
@@ -436,7 +439,7 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
       tags: d.tags,
       authorIds: [...(publisher ? [publisher.id] : []), ...d.coauthorIds],
       coverImage: d.coverImage,
-      slug: d.slugTouched && d.slug.trim() ? slugifyTitle(d.slug) : undefined,
+      slug: d.slugTouched && d.slug.trim() ? slugifyTitle(d.slug) : post?.status === "DRAFT" && post.publishedAt ? post.slug : undefined,
       category: d.category || inferCategory(d.tags)?.slug || "job-search",
       featuredRank: d.featuredRank ? Number(d.featuredRank) : null,
       leadMagnetId: d.leadMagnetId || null,
@@ -446,7 +449,7 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
       // Before the server action: base64 images would be dropped on the page, and can exceed its 1MB body limit.
       content: await hostInlineImages(normalizeEditorHtml(d.content), hostedImages.current),
     }),
-    [publisher],
+    [publisher, post?.status, post?.publishedAt, post?.slug],
   );
 
   const autosave = useBlogAutosave({
@@ -554,7 +557,7 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
       toast.error(badCta ? `No CTA with the key "${badCta}". Fix or remove that marker.` : `No lead magnet with the slug "${badMagnet}". Fix or remove that marker.`);
       return;
     }
-    setBusy(true);
+    setOperation("publish");
     try {
       // Whatever is still waiting for the debounce goes first, so what goes live is what's on screen.
       const id = await autosave.flush();
@@ -572,13 +575,41 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
     } catch (err: unknown) {
       toast.error(`Could not publish: ${actionErrorMessage(err)}`);
     } finally {
-      setBusy(false);
+      setOperation(null);
+    }
+  };
+
+  const unpublish = async () => {
+    if (!post || busy || !unpublishDialog.current?.open) return;
+    setOperation("unpublish");
+    setUnpublishError("");
+    try {
+      const id = await autosave.flush();
+      if (!id) {
+        setUnpublishError("Your edits could not be saved. Retry before unpublishing.");
+        return;
+      }
+      const result = await unpublishBlog(id);
+      if ("error" in result) {
+        setUnpublishError(result.error);
+        return;
+      }
+      setPost(result.data);
+      setView("editor");
+      setPreview(null);
+      window.history.replaceState(null, "", "/heroshima/blogs/" + id + "/edit");
+      unpublishDialog.current?.close();
+      toast.success("Article moved to drafts");
+    } catch (error) {
+      setUnpublishError("Could not finish moving the article to drafts. Retry or reload to check its status. " + actionErrorMessage(error));
+    } finally {
+      setOperation(null);
     }
   };
 
   const removePost = async () => {
     if (!post || busy || !deleteDialog.current?.open) return;
-    setBusy(true);
+    setOperation("delete");
     setDeleteError("");
     try {
       // Wait for any pending draft write before deleting that same record.
@@ -586,7 +617,7 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
       const result = await deleteBlog(post.id);
       if ("error" in result) {
         setDeleteError(result.error);
-        setBusy(false);
+        setOperation(null);
         return;
       }
       autosave.markSaved(draft);
@@ -595,13 +626,13 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
       router.refresh();
     } catch (error) {
       setDeleteError(actionErrorMessage(error));
-      setBusy(false);
+      setOperation(null);
     }
   };
 
   const discard = async () => {
     if (!post || !window.confirm("Discard your edits and go back to the live version?")) return;
-    setBusy(true);
+    setOperation("discard");
     try {
       await autosave.flush();
       const res = await discardBlogEdit(post.id);
@@ -619,7 +650,7 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
     } catch (err: unknown) {
       toast.error(`Could not discard: ${actionErrorMessage(err)}`);
     } finally {
-      setBusy(false);
+      setOperation(null);
     }
   };
 
@@ -652,8 +683,8 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
     authors: previewVersion.authorIds.flatMap((id) => byId.get(id) ?? []),
   };
 
-  const primaryLabel = busy ? (published ? "Updating…" : "Publishing…") : published ? "Update" : "Publish";
-  const primaryDisabled = busy || (published && !notUpdated);
+  const primaryLabel = operation === "publish" ? (published ? "Updating…" : "Publishing…") : published ? "Update" : "Publish";
+  const primaryDisabled = busy || (published ? !notUpdated : !!post?.hasPendingEdit);
   const deleteLabel = published ? "Delete article" : "Delete draft";
   return (
     <div className="blog-writer" onFocusCapture={clearErrors} onInputCapture={clearErrors}>
@@ -673,13 +704,33 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
             onClick={() => { setDeleteError(""); deleteDialog.current?.showModal(); }}>
             <Trash2 size={16} />
           </button>
+          {(published || post?.hasPendingEdit) && (
+            <button type="button" className="writing-unpublish" disabled={busy || !!previewing}
+              onClick={() => { setUnpublishError(""); unpublishDialog.current?.showModal(); }}>
+              {published ? "Unpublish" : "Retry move"}
+            </button>
+          )}
           <button type="button" data-publish onClick={publish} disabled={primaryDisabled} title={published && !notUpdated ? "Up to date" : undefined}>
             {primaryLabel}
           </button>
         </div>
       </header>
 
-      <dialog ref={deleteDialog} className="writing-delete" aria-labelledby="delete-title" aria-describedby="delete-description"
+      <dialog ref={unpublishDialog} className="writing-confirm" aria-labelledby="unpublish-title" aria-describedby="unpublish-description"
+        onCancel={(event) => { if (busy) event.preventDefault(); }}>
+        <h2 id="unpublish-title">Move this article to drafts?</h2>
+        <p id="unpublish-description">
+          <strong>{post?.title}</strong>
+          Readers will lose access to the article. Your latest edits will be saved as a draft, and you can publish it again later.
+        </p>
+        {unpublishError && <p role="alert">{unpublishError}</p>}
+        <div>
+          <button type="button" disabled={busy} onClick={() => unpublishDialog.current?.close()}>Cancel</button>
+          <button type="button" disabled={busy} onClick={unpublish}>{busy ? "Moving to drafts…" : "Unpublish"}</button>
+        </div>
+      </dialog>
+
+      <dialog ref={deleteDialog} className="writing-confirm" aria-labelledby="delete-title" aria-describedby="delete-description"
         onCancel={(event) => { if (busy) event.preventDefault(); }}>
         <h2 id="delete-title">{published ? "Delete this published article?" : "Delete this draft?"}</h2>
         <p id="delete-description">
@@ -805,7 +856,15 @@ const BlogForm: FC<BlogFormProps> = ({ authors, me, magnets, ctas, blog }) => {
                     <button type="button" onClick={() => setAddingAuthors(true)}>Add co-authors</button>
                   )}
                 </div>
-                {publisher && <div data-publisher>{publisher.name}</div>}
+                {publisher && (
+                  <div data-publisher>
+                    {publisher.profileImage ? (
+                      <Image src={publisher.profileImage} alt="" width={24} height={24} />
+                    ) : <span aria-hidden>{publisher.name.slice(0, 1)}</span>}
+                    <span>{publisher.name}</span>
+                    <small>{blog ? "Publisher" : "You · publisher"}</small>
+                  </div>
+                )}
                 {(!publisher || addingAuthors || coauthors.length > 0) && (
                   <Select
                     theme={SELECT_THEME}

@@ -516,3 +516,21 @@
 :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) .ql-line-height-1-15 { line-height:1.15 !important; }
 :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) .ql-line-height-1-5 { line-height:1.5 !important; }
 :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) .ql-line-height-2 { line-height:2 !important; }
+
+/* The paragraph's minimum line box must not override a tighter selected row.
+   Each text run carries either a chosen height or the block's normal rhythm. */
+:is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) {
+  --normal-leading:1.62;
+  & :is(p,li,blockquote,h2,h3,h4,td,th):has(> [class*="ql-leading-"], > :is(a,strong,em,u,s,code) [class*="ql-leading-"]) { line-height:1; }
+  & :is(h2,h3,h4) { --normal-leading:1.24; }
+  & blockquote { --normal-leading:1.65; }
+  & :is(td,th) { --normal-leading:1.45; }
+  & .ql-leading-default { line-height:var(--normal-leading); }
+  & .ql-leading-100 { line-height:1; }
+  & .ql-leading-115 { line-height:1.15; }
+  & .ql-leading-150 { line-height:1.5; }
+  & .ql-leading-200 { line-height:2; }
+}
+@container blog (max-width:590px) {
+  :is(.blog-article .post-prose--blog,.post-editor .ql-container .ql-editor) { --normal-leading:1.58; }
+}

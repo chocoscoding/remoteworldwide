@@ -120,7 +120,7 @@ export function useBlogAutosave<S>({ id: initialId, snapshot, pristine, toPayloa
 
   const flush = useCallback(async () => {
     await save();
-    return idRef.current;
+    return savedRef.current === latest.current ? idRef.current : null;
   }, [save]);
 
   const markSaved = useCallback((next: S) => {

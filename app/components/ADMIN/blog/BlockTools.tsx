@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { Quill, RangeStatic } from "react-quill-new";
 import { LINE_SPACING } from "@/app/lib/blog/articleLayout";
+import { currentSpacing, setLineSpacing, spacingLines } from "./lineHeight";
 import { insertTable } from "./tableStyle";
 
 const BLOCKS = [
@@ -71,7 +72,7 @@ export default function BlockTools({ editor, canUndo, canRedo, onUndo, onRedo }:
   const [menu, setMenu] = useState<Menu | null>(null);
   const [format, setFormat] = useState<Record<string, unknown>>({});
   const [spacing, setSpacing] = useState("");
-  const [metrics, setMetrics] = useState({ count: 0, size: 15, ratio: 1.62 });
+  const [metrics, setMetrics] = useState({ scope: "All body paragraphs", size: 15, ratio: 1.62 });
   const ref = useRef<HTMLDivElement>(null);
   const range = useRef<RangeStatic | null>(null);
 
@@ -82,7 +83,7 @@ export default function BlockTools({ editor, canUndo, canRedo, onUndo, onRedo }:
       range.current = cursor;
       const current = editor.getFormat(cursor);
       setFormat(current);
-      setSpacing(Array.isArray(current.lineheight) ? "mixed" : String(current.lineheight || ""));
+      setSpacing(currentSpacing(current));
     }
     function outside(event: Event) {
       if (!ref.current?.contains(event.target as Node)) setMenu(null);
@@ -103,34 +104,34 @@ export default function BlockTools({ editor, canUndo, canRedo, onUndo, onRedo }:
   function toggle(next: Menu) {
     if (next === "spacing" && menu !== next) {
       const cursor = range.current;
-      const lines = cursor ? editor.getLines(cursor.index, cursor.length || 1)
-        : editor.getLines().filter(line => /^(P|LI)$/.test(line.domNode.nodeName));
-      const values = new Set(lines.map(line => line.formats().lineheight || ""));
-      setSpacing(values.size > 1 ? "mixed" : String([...values][0] || ""));
+      const lines = spacingLines(editor, cursor);
+      const values = new Set<string>();
+      for (const line of lines) {
+        const start = editor.getIndex(line);
+        const from = Math.max(start, cursor?.index ?? start);
+        const to = Math.min(start + line.length() - 1, cursor ? cursor.index + cursor.length : Infinity);
+        if (from >= to) {
+          values.add(currentSpacing(editor.getFormat(from, 0)));
+        } else {
+          for (const op of editor.getContents(from, to - from).ops) {
+            values.add(currentSpacing({ ...line.formats(), ...op.attributes }));
+          }
+        }
+      }
+      setSpacing(values.size > 1 ? "mixed" : [...values][0] || "");
       const target = (lines[0]?.domNode ?? editor.root) as HTMLElement;
       const root = getComputedStyle(editor.root);
       const ratio = target.matches("h2,h3,h4") ? 1.24 : target.matches("blockquote") ? 1.65
         : target.matches("td,th") ? 1.45 : parseFloat(root.lineHeight) / parseFloat(root.fontSize);
-      setMetrics({ count: cursor ? lines.length : 0, size: parseFloat(getComputedStyle(target).fontSize), ratio });
+      const scope = !cursor ? "All body paragraphs" : cursor.length ? "Selected lines" : "Current block";
+      setMetrics({ scope, size: parseFloat(getComputedStyle(target).fontSize), ratio });
     }
     setMenu(menu === next ? null : next);
   }
 
   function applySpacing(value: string) {
-    const cursor = range.current;
     setMenu(null);
-    if (cursor) {
-      editor.formatLine(cursor.index, cursor.length || 1, "lineheight", value || false, "user");
-      editor.setSelection(cursor.index, cursor.length, "silent");
-    } else {
-      // Apply only to prose and list items, leaving headings, tables and quotes alone.
-      const delta = editor.getContents().slice(0, 0);
-      for (const line of editor.getLines()) {
-        const tag = (line.domNode as HTMLElement).tagName;
-        delta.retain(line.length() - 1).retain(1, tag === "P" || tag === "LI" ? { lineheight: value || null } : {});
-      }
-      editor.updateContents(delta, "user");
-    }
+    setLineSpacing(editor, range.current, value);
     setSpacing(value);
   }
 
@@ -204,7 +205,7 @@ export default function BlockTools({ editor, canUndo, canRedo, onUndo, onRedo }:
       </div>}
       {menu === "spacing" && <div ref={showMenu} className="block-options spacing-options">
         <strong>Line height</strong>
-        <small>{metrics.count === 0 ? "All body paragraphs" : metrics.count > 1 ? metrics.count + " selected blocks" : "Current block"}</small>
+        <small>{metrics.scope}</small>
         {LINE_SPACING.map(({ value, label, ratio }) => (
           <button key={label} type="button" aria-label={label} aria-pressed={spacing === value} onClick={() => applySpacing(value)}>
             {label}<small>{Number(((value ? ratio : metrics.ratio) * metrics.size).toFixed(1))}px</small>{spacing === value ? <Check /> : <span />}
