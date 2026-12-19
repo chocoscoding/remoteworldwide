@@ -182,6 +182,7 @@ export type UpdateSavedJobInput = Partial<Pick<JobDetails, EditableJobField>>;
 // ---------------------------------------------------------------------------
 
 export interface PlatformJobSearchItem {
+  hiringScore?: number | null;
   id: string;
   slug: string;
   role: string;
