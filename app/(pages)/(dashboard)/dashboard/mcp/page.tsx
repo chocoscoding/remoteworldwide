@@ -5,6 +5,11 @@ import { Copy, Plug, RefreshCw } from "lucide-react";
 
 type Connection = { keyHint?: string; _id: string; label: string; scopes: string[]; budget: number; callback: string };
 type Setup = { grants: Connection[]; ticket?: Connection; endpoint: string };
+// An app's own scheme (cursor://...) has no web origin, so name it by scheme and host instead.
+const destination = (callback: string) => {
+  const url = new URL(callback);
+  return url.origin !== "null" ? url.origin : url.protocol + (url.host ? "//" + url.host : "");
+};
 type Row = {
   cvId: string;
   _id: string;
@@ -205,7 +210,7 @@ export default function MCPDashboard() {
             <form className={panel + " border-2 border-primary"} onSubmit={authorize}>
               <h2 className={title}>Connect {setup.ticket.label}?</h2>
               <p className="break-all text-sm">
-                Confirm you started this request and recognize the destination {new URL(setup.ticket.callback).origin}.
+                Confirm you started this request and recognize the destination {destination(setup.ticket.callback)}.
               </p>
               {setup.ticket.scopes.map((p) => (
                 <label key={p} className="flex gap-3">
