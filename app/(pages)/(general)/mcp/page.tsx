@@ -95,24 +95,19 @@ export default function MCP() {
                 </Link>{" "}
                 and copy the server address.
               </li>
-              <li>
-                Add a remote MCP server using Streamable HTTP and OAuth in a compatible assistant. Paste the address and connect.
-              </li>
-              <li>Check the callback address and approve only the permissions you need.</li>
+              <li>In your assistant, add a remote MCP server and paste the address.</li>
+              <li>Sign in and approve only the permissions you need.</li>
             </ol>
           </div>
           <div>
             <div className="rounded-2xl bg-primary text-white p-8">
               <small className="uppercase tracking-widest font-bold">Your MCP dashboard</small>
-              <p className="mt-4">Search and view your tracker free. Basic adds document creation. Pro adds referrals, shared projects and application approvals. Ultra can submit for you on supported sites.</p>
+              <p className="mt-4">Search and your tracker are free. Paid plans add documents, referrals, approvals and submissions.</p>
               <Link href="/mcp/connect" className="rw-btn mt-6">
                 Manage connections ↗
               </Link>
             </div>
-            <p className="text-sm mt-4">
-              Availability depends on your assistant and workspace. Your email app or assistant handles delivery of outreach
-              drafts.
-            </p>
+            <p className="text-sm mt-4">Outreach drafts are sent from your own email or assistant.</p>
           </div>
         </div>
       </section>

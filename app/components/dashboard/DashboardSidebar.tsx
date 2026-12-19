@@ -86,7 +86,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: "home", label: "Home", href: "/dashboard", icon: Home },
       { id: "agent", label: "Agent", href: "/dashboard/agent", icon: MessageCircle },
-      { id: "mcp", label: "MCP", href: "/dashboard/mcp", icon: Plug },
+      { id: "mcp", label: "MCP & routines", href: "/dashboard/mcp", icon: Plug },
       // The job board inside the dashboard; the public /jobs board stays as it is.
       { id: "jobs", label: "Jobs", href: "/dashboard/jobs", icon: Briefcase },
     ],
