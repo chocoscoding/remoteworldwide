@@ -2,10 +2,12 @@
 
 // "Your search" (2026-12-09): six quick answers about the search as it is right now, saved to
 // preferences (situation, monthsSearching, applicationsLastMonth, repliesLastMonth, targetCountry,
-// and the first target role). A step on /dashboard/onboarding, and a dismissible card on the
-// dashboard home until the situation is answered (`YourSearchNudge`). Every answer is optional.
+// and the first target role). A step on /dashboard/onboarding, and (2026-12-19) a pop-up over the
+// dashboard home until the situation is answered or it is closed (`YourSearchNudge`), no longer a
+// card in the page. Every answer is optional.
 
 import { useEffect, useState, useSyncExternalStore, type FC } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { LoaderCircle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useProfileSettings } from "@/hooks/queries/useSettingsQuery";
@@ -92,7 +94,7 @@ const YourSearchCard: FC<{ variant?: "step" | "card"; onDismiss?: () => void; on
           <h2 id={id("heading")} className="mt-1.5 text-lg font-bold text-primary">
             Where is your search at?
           </h2>
-          <p className="mt-1 text-sm text-primary/60">A few quick answers, so the help you get fits your search. All optional.</p>
+          <p className="mt-1 text-sm text-primary/60">So the jobs and emails you get fit where you are. All optional.</p>
         </div>
         {onDismiss ? (
           <button
@@ -193,7 +195,7 @@ const YourSearchCard: FC<{ variant?: "step" | "card"; onDismiss?: () => void; on
 
 export default YourSearchCard;
 
-// The dashboard home's copy: shown until the situation is answered or the card is closed.
+// The dashboard home's pop-up: shown until the situation is answered or it is closed.
 
 const DISMISS_KEY = "rww:your-search-dismissed";
 const DISMISS_EVENT = "rww:your-search-dismissed";
@@ -216,11 +218,21 @@ const subscribeDismissed = (onChange: () => void) => {
 /** On the server, and before hydration, it counts as dismissed, so the card never flashes in and out. */
 const dismissedOnServer = () => true;
 
-export const YourSearchNudge: FC<{ className?: string }> = ({ className }) => {
+/** How long the home shows before the pop-up opens, so it never lands on top of the first paint. */
+const OPEN_DELAY_MS = 900;
+
+export const YourSearchNudge: FC = () => {
   const settings = useProfileSettings();
   const dismissed = useSyncExternalStore(subscribeDismissed, readDismissed, dismissedOnServer);
   const [savedHere, setSavedHere] = useState(false);
+  const [ready, setReady] = useState(false);
   const preferences = settings.data?.preferences;
+
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), OPEN_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   if (dismissed || !preferences || savedHere) return null;
   if (preferences.situation) return null;
 
@@ -234,5 +246,20 @@ export const YourSearchNudge: FC<{ className?: string }> = ({ className }) => {
     setSavedHere(true);
   };
 
-  return <YourSearchCard variant="card" onDismiss={dismiss} onSaved={() => setSavedHere(true)} className={className} />;
+  // Closing it (the X, Escape or a click outside) hides it for good, as the card's X did.
+  return (
+    <Dialog open={ready} onOpenChange={(open) => (open ? undefined : dismiss())}>
+      <DialogContent
+        className="max-h-[90dvh] max-w-xl gap-0 overflow-y-auto border-0 bg-transparent p-0 shadow-none"
+        // Focus the pop-up itself, not the role field: Radix would select the saved role's text.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement | null)?.focus();
+        }}>
+        <DialogTitle className="sr-only">Where is your search at?</DialogTitle>
+        <DialogDescription className="sr-only">A few optional answers about your search.</DialogDescription>
+        <YourSearchCard variant="card" onSaved={() => setSavedHere(true)} />
+      </DialogContent>
+    </Dialog>
+  );
 };

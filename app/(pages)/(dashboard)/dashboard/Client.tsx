@@ -240,7 +240,7 @@ const HomeClient: FC = () => {
 
       <main className="px-8 py-7 pb-14 max-w-[1320px] mx-auto">
         <AtRiskBanner />
-        <YourSearchNudge className="mb-6" />
+        <YourSearchNudge />
         <div className="mb-6 flex items-end justify-between gap-4">
           <Link href="/dashboard/jobs" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
             Explore jobs <ArrowRight className="h-4 w-4" />
