@@ -18,7 +18,7 @@ const buttonVariants = cva(
         brutalist:
           "rounded-md border-2 text-primary br-shadow-press transition-all",
         "brutalist-accent":
-          "rounded-none border-2 bg-primary text-primary-foreground br-shadow-press br-lime transition-all",
+          "rounded-none border-2 bg-primary text-primary-foreground br-shadow-press br-lime transition-all disabled:border-transparent disabled:shadow-none",
       },
       size: {
         default: "h-9 px-4 py-2",

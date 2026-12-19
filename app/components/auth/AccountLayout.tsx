@@ -18,7 +18,6 @@ export default function AccountLayout({ signup = false, children }: { signup?: b
                   "Autofill applications with the extension",
                   "Track applications and replies",
                   "Create a resume and cover letter",
-                  "15 AI credits each month",
                 ].map((v) => (
                   <li key={v} className="flex gap-3 items-center font-semibold">
                     <Check className="bg-secondary p-1 rounded border border-primary" size={21} />

@@ -336,14 +336,14 @@ export default function SignupForm({
             )}
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             <Checkbox
               checked={agreed}
-              className={brutalistCheckbox}
+              className={cn(brutalistCheckbox, "size-3.5")}
               id={`terms-${idPrefix}`}
               onCheckedChange={(checked) => setAgreed(checked === true)}
             />
-            <label className="text-gray-600 text-sm" htmlFor={`terms-${idPrefix}`}>
+            <label className="text-gray-600 text-xs" htmlFor={`terms-${idPrefix}`}>
               I agree to the{" "}
               <Link className={brutalistLink} href="/terms" target="_blank" rel="noopener noreferrer">
                 Terms and Conditions
