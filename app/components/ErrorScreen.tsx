@@ -46,9 +46,9 @@ const ErrorScreen: FC<ErrorScreenProps> = ({ digits: [left, right], title, messa
     <section
       className={cn(
         "flex w-full flex-col items-center justify-center bg-primary2 px-4 py-16 text-center",
-        inShell ? "min-h-[calc(100vh-4rem)]" : "h-screen",
+        inShell ? "min-h-[calc(100vh-4rem)]" : "min-h-screen",
       )}
-      style={{ backgroundImage: "radial-gradient(#222325 0.9px, transparent 0.9px)", backgroundSize: "22px 22px" }}>
+      style={{ backgroundImage: "radial-gradient(#22232520 0.9px, transparent 0.9px)", backgroundSize: "22px 22px" }}>
       <div className="flex items-center justify-center gap-1" aria-hidden>
         <Digit>{left}</Digit>
         <Lottie

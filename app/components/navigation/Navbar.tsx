@@ -13,8 +13,6 @@ import LogoMini from "../svg/LogoMini";
 import ChromeLogo from "../svg/ChromeLogo";
 import { FirefoxLogo, SafariLogo } from "../svg/BrowserLogos";
 
-// The Extension pill's browser marks, left to right; later ones sit on top, so Chrome leads (owner, 2026-11-12).
-const BROWSER_LOGOS = [SafariLogo, FirefoxLogo, ChromeLogo];
 import { cn } from "@/app/lib/utils";
 import { loginWithNext, returnTo } from "@/app/lib/next-url";
 import { useAuthModal } from "@/app/components/auth/AuthModalProvider";
@@ -38,12 +36,30 @@ const BROWSE: Record<string, typeof JOB_BROWSE> = { Jobs: JOB_BROWSE };
 /** A group's overview page: a footer link under its rows instead of a row of its own. */
 const OVERVIEW: Record<string, { title: string; href: string }> = { Features: { title: "See all features", href: "/tools" } };
 
-/**
- * The bar's two pills, Extension and Sign in: the same size (owner, 2026-11-14: text and padding
- * 1.5px smaller than before, 14px to 12.5px, 32px tall to 29px). The 44px link or button around
- * each is the touch target; the pill is what you see.
- */
+// The visible pills are 29px tall inside 44px touch targets.
 const PILL = "inline-flex h-[29px] items-center rounded-full px-[12.5px] text-[12.5px] font-bold br-shadow-press";
+const PRODUCT_PILL = cn(PILL, "gap-1.5 bg-secondary text-primary");
+const PRODUCT_LINK = cn("group inline-flex h-11 items-center rounded-full", FOCUS);
+const LOGO_SLOT = "flex size-[18px] shrink-0 rounded-full bg-white ring-[1.5px] ring-secondary";
+const BROWSER_LOGOS = [SafariLogo, FirefoxLogo, ChromeLogo];
+// Local LobeHub marks. The last logo in each stack is fully visible.
+const ASSISTANTS = ["grok", "openai", "hermesagent", "claude-color"];
+
+const McpButton = ({ active }: { active: boolean }) => (
+  <Link href="/mcp" aria-current={active ? "page" : undefined} className={PRODUCT_LINK} title="Connect your AI assistant">
+    <span className={PRODUCT_PILL}>
+      <span className="flex items-center -space-x-[3px]" aria-hidden>
+        {ASSISTANTS.map((icon) => (
+          <span key={icon} className={cn(LOGO_SLOT, "items-center justify-center")}>
+            <Image src={`/icons/assistants/${icon}.svg`} alt="" width={15} height={15} unoptimized />
+          </span>
+        ))}
+      </span>
+      MCP
+      <span className="sr-only"> · Connect your AI assistant</span>
+    </span>
+  </Link>
+);
 
 /**
  * Signed out (owner, 2026-11-14): a black Sign in pill where the user icon was, on every screen
@@ -207,6 +223,7 @@ const HIDDEN: Box = { left: 0, width: 0, height: 0, shown: false, instant: true 
  * what it picks the sitelinks under the site's result from. The word opens its page (Company has
  * none, so it opens the list).
  */
+const DESKTOP_NAV=SITE_NAV.filter(group=>group.label!=="Company");
 const NavMenu = ({ pathname }: { pathname: string | null }) => {
   const [open, setOpen] = useState<number | null>(null); // the list the panel shows
   const [hover, setHover] = useState<number | null>(null); // the word under the pointer
@@ -220,7 +237,7 @@ const NavMenu = ({ pathname }: { pathname: string | null }) => {
   // One menu at a time: opening a list closes the account menu, and opening that closes the list.
   const { isOpen2: accountOpen, closeNavbar2: closeAccount } = useNavbar();
 
-  const here = SITE_NAV.findIndex((group) => group.links.some((link) => pathname?.startsWith(link.href)));
+  const here = DESKTOP_NAV.findIndex((group) => group.links.some((link) => pathname?.startsWith(link.href)));
   const lineAt = hover ?? open ?? (here >= 0 ? here : null);
 
   // The underline: under the word and its chevron (the `data-mark` parts), sliding from the last
@@ -314,7 +331,7 @@ const NavMenu = ({ pathname }: { pathname: string | null }) => {
         }}
       />
 
-      {SITE_NAV.map((group, i) => {
+      {DESKTOP_NAV.map((group, i) => {
         const chevron = (
           <ChevronDown data-mark className={cn("h-3.5 w-3.5 transition-transform duration-200", open === i && "rotate-180")} aria-hidden />
         );
@@ -371,7 +388,8 @@ const NavMenu = ({ pathname }: { pathname: string | null }) => {
         );
       })}
 
-      {/* One panel for all three lists. Its top padding bridges the gap under the words, so the
+      <Link href="/pricing" className={cn(TRIGGER,"px-3",FOCUS)} onPointerEnter={close} aria-current={pathname==="/pricing"?"page":undefined}>Pricing</Link>
+      {/* One panel for both lists. Its top padding bridges the gap under the words, so the
           cursor never leaves the menu on its way down. */}
       <div
         className={cn("absolute top-full z-30 pt-2", !panel.shown && "pointer-events-none")}
@@ -389,7 +407,7 @@ const NavMenu = ({ pathname }: { pathname: string | null }) => {
               ? "opacity 150ms, transform 150ms, visibility 150ms"
               : `width 300ms ${EASE}, height 300ms ${EASE}, opacity 150ms, transform 150ms, visibility 150ms`,
           }}>
-          {SITE_NAV.map((group, i) => {
+          {DESKTOP_NAV.map((group, i) => {
             const showing = open === i;
             // The list going out drifts away from the one coming in, which arrives from the side
             // its word is on.
@@ -645,12 +663,10 @@ const Navbar = () => {
     }
   })();
   return (
-    <nav aria-label="Main" className={cn("border-b sticky z-20 top-0", colorToShow)}>
+    <nav aria-label="Main" className={cn("border-b sticky z-20 top-0 rw-navbar", colorToShow)}>
       <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8">
-        {/* From lg up, three columns (owner, 2026-11-14): the logo, the menu and Extension centred in
-            the bar, and Sign in or the avatar on the right. Below lg, the logo and the right end only.
-            56px tall (was 64px; owner, 2026-11-14): the phone menu's backdrop and sheet follow it. */}
-        <div className="flex h-14 items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr]">
+        {/* Centre the navigation on desktop. Keep MCP accessible beside the account on phones. */}
+        <div className="flex h-14 lg:h-16 items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr]">
           {/* Logo */}
           <div className="flex items-center">
             <Link href="/" aria-label="Remote Worldwide, home page" className={cn("block rounded-md py-2.5", FOCUS)}>
@@ -660,8 +676,8 @@ const Navbar = () => {
             </Link>
           </div>
 
-          <div className="hidden items-center gap-3 lg:flex">
-            <NavMenu pathname={pathname} />
+          <div className="hidden lg:block"><NavMenu pathname={pathname} /></div>
+          <div className="ml-auto flex items-center gap-2 lg:gap-3">
 
             {/* The 44px link is the touch target; the pill inside is what you see. From lg up only, the
                 desktops that can install it. Always the Chrome extension (owner, 2026-11-09), for
@@ -671,11 +687,11 @@ const Navbar = () => {
               href={EXTENSION_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn("group hidden h-10 items-center rounded-full lg:inline-flex", FOCUS)}>
-              <span className={cn(PILL, "gap-1.5 bg-secondary text-primary")}>
-                <span className="flex items-center" aria-hidden>
+              className={cn(PRODUCT_LINK, "hidden lg:inline-flex")}>
+              <span className={PRODUCT_PILL}>
+                <span className="flex items-center -space-x-[7px]" aria-hidden>
                   {BROWSER_LOGOS.map((Logo, i) => (
-                    <span key={i} className={cn("flex h-[18px] w-[18px] flex-none rounded-full bg-white ring-[1.5px] ring-secondary", i > 0 && "-ml-[7px]")}>
+                    <span key={i} className={LOGO_SLOT}>
                       <Logo className="h-full w-full" />
                     </span>
                   ))}
@@ -684,9 +700,7 @@ const Navbar = () => {
                 <span className="sr-only"> for Chrome, opens the Chrome Web Store in a new tab</span>
               </span>
             </a>
-          </div>
-
-          <div className="flex items-center justify-self-end gap-0.5 sm:gap-2">
+            <McpButton active={pathname === "/mcp"} />
             {/* The avatar, or Sign in when signed out, on every screen size; a phone also gets the
                 hamburger after it. */}
             {status === "loading" ? (

@@ -1,3 +1,4 @@
+import AccountLayout from "@/app/components/auth/AccountLayout";
 import LoginForm from "@/app/components/auth/LoginForm";
 import SessionEndedNotice from "@/app/components/auth/SessionEndedNotice";
 import { auth } from "@/auth";
@@ -14,12 +15,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     redirect(next);
   }
   return (
-    <div className="flex min-h-dvh items-center justify-center px-4 py-10">
+    <AccountLayout>
       <div className="w-full max-w-md">
         {/* Sent here because the backend ended the session (app/lib/auth/sessionEndedAction.ts). */}
         {params[SESSION_ENDED_PARAM] === "1" && <SessionEndedNotice />}
         <LoginForm embedded oauthCallbackUrl={next} />
       </div>
-    </div>
+    </AccountLayout>
   );
 }

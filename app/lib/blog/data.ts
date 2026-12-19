@@ -1,4 +1,4 @@
-import { backend, backendCachedOrNull, backendOrNull } from "@/app/lib/backend";
+import { backend, backendCached, backendCachedOrNull, backendOrNull } from "@/app/lib/backend";
 import { BLOG_CATEGORIES, categoryBySlug, type BlogCategory } from "./categories";
 import type { Author, BlogSettings, Cta, LeadMagnet, Offers, PostCard, PostFull } from "./types";
 
@@ -21,17 +21,21 @@ export function getPublishedPosts(opts: { page?: number; category?: string | nul
   if (opts.pageSize) params.set("pageSize", String(opts.pageSize));
   if (opts.category) params.set("category", opts.category);
   const qs = params.toString();
-  return backend<PostList>(`/blog/posts${qs ? `?${qs}` : ""}`);
+  const path = `/blog/posts${qs ? `?${qs}` : ""}`;
+  if (qs === "page=1") return backendCached<PostList>(path, {revalidate: 300, tags: []});
+  return backend<PostList>(path);
 }
 
 export function getFeaturedPosts(limit = 4, exceptSlug?: string): Promise<PostCard[]> {
   const params = new URLSearchParams({ limit: String(limit) });
   if (exceptSlug) params.set("except", exceptSlug);
-  return backend<PostCard[]>(`/blog/posts/featured?${params.toString()}`);
+  const path = `/blog/posts/featured?${params.toString()}`;
+  if (limit === 1 && !exceptSlug) return backendCached<PostCard[]>(path, {revalidate: 300, tags: []});
+  return backend<PostCard[]>(path);
 }
 
 export async function getCategoriesWithCounts(): Promise<(BlogCategory & { count: number })[]> {
-  const counts = await backend<Record<string, number>>("/blog/categories");
+  const counts = await backendCached<Record<string, number>>("/blog/categories", { revalidate: 300, tags: [] });
   return BLOG_CATEGORIES.map((c) => ({ ...c, count: counts[c.slug] ?? 0 }));
 }
 
@@ -78,7 +82,7 @@ export function getPostByPreviousSlug(slug: string): Promise<{ slug: string } | 
 }
 
 export function getSitemapEntries(): Promise<{ posts: { slug: string; updatedAt: Date }[]; authors: { slug: string }[] }> {
-  return backend("/blog/sitemap");
+  return backendCached("/blog/sitemap", { revalidate: 300, tags: [] });
 }
 
 export type AuthorWithPosts = Author & { blogs: PostCard[]; _count: { blogs: number } };

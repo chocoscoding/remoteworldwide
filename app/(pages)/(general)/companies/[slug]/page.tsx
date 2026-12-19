@@ -3,17 +3,23 @@ import JobTile from "@/app/components/main/JobTileV2";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { CompanyList, CompanyWithJobsCount, JobTileType } from "@/types/main";
 import Link from "next/link";
-import Image from "next/image";
+import CompanyLogo from "@/app/components/main/CompanyLogo";
 import { cache } from "react";
 import type { Metadata } from "next";
-import { backendOrNull, backendWithCount } from "@/app/lib/backend";
+import { backendCachedOrNull, backendCachedWithCount, backendOrNull, backendWithCount, BOARD_TAGS } from "@/app/lib/backend";
 import { absoluteUrl, breadcrumbJsonLd, jsonLd } from "@/app/lib/seo";
 import LandingPage, { landingMetadata } from "@/app/components/landing/LandingPage";
 import { landingBySlug, pageParam } from "@/app/lib/landing/catalogue";
 
 export const dynamic = "force-dynamic";
 type Props = {params:Promise<{slug:string}>;searchParams:Promise<{page?:string|string[]}>};
-const fetchCompany = cache((slug:string) => backendOrNull<CompanyWithJobsCount>(`/companies/${encodeURIComponent(slug)}`));
+const profileCache = { revalidate: 60, tags: [BOARD_TAGS.companies, BOARD_TAGS.jobs] };
+const fetchCompany = cache((slug:string) => {
+  const url = `/companies/${encodeURIComponent(slug)}`;
+  return /^[a-z0-9-]+$/.test(slug) && slug.length <= 150
+    ? backendCachedOrNull<CompanyWithJobsCount>(url, profileCache)
+    : backendOrNull<CompanyWithJobsCount>(url);
+});
 const companyPath = (slug:string,page:number) => `/companies/${encodeURIComponent(slug)}${page > 1 ? `?page=${page}` : ""}`;
 
 // Until 2026-02-05 a company's page was /companies/<its name> (/companies/Xapo%20Bank), and Google
@@ -71,7 +77,10 @@ export default async function Page({params,searchParams}:Props) {
   const company=await fetchCompany(slug);
   if(!company) return missingCompany(slug);
   // All displayed jobs and pagination links are in the server HTML, including without JavaScript.
-  const result=await backendWithCount<JobTileType[]>(`/jobs/company/${company.id}?page=${page}`);
+  const path = `/jobs/company/${company.id}?page=${page}`;
+  const result = page === 1
+    ? await backendCachedWithCount<JobTileType[]>(path, profileCache)
+    : await backendWithCount<JobTileType[]>(path);
   const totalPages=Math.max(1,Math.ceil(result.count/50));
   if(page>totalPages) notFound();
   const profile=company.hiringProfile;
@@ -82,21 +91,14 @@ export default async function Page({params,searchParams}:Props) {
     {"@context":"https://schema.org","@type":"ItemList",itemListElement:result.data.map((job,index)=>({"@type":"ListItem",position:(page-1)*50+index+1,name:job.title,url:absoluteUrl(`/jobs/${job.slug}`)}))}];
   // The navbar's width and side padding, so the page lines up with it and wide screens are used
   // (owner, 2026-11-05: it sat in 1350px under a 1680px bar).
-  return <main className="mx-auto min-h-screen max-w-[1680px] px-4 py-8 sm:px-6 lg:px-8">
+  return <main className="rw-public min-h-screen pb-16">
     {data.map((node,index)=><script key={index} type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(node)}} />)}
-    <Link href="/companies" className="mb-5 inline-block underline">All companies</Link>
-    <h1 className="mb-2 text-3xl font-bold">{company.name} careers and remote jobs{page>1 ? ` — page ${page}` : ""}</h1>
-    <p className="mb-6 text-gray-600">{result.count} open {result.count===1 ? "role" : "roles"} on Remote Worldwide</p>
-    {/* A phone stacks the card over the list; a tablet shows it as a banner over a full-width list
-        (CompanyCard); from lg it is a card beside the list that stays in view (the list runs to 50
-        jobs a page). The facts under it sit in a row on a tablet, a column beside the list. */}
-    <div className="grid gap-8 lg:grid-cols-[340px_minmax(0,1fr)]">
-      <aside className="lg:sticky lg:top-24 lg:self-start"><CompanyCard company={company} jobCount={result.count} />
+    <div className="bg-white border-b border-primary py-10"><div className="rw-wrap"><Link href="/companies" className="mb-5 inline-block underline">← All companies</Link>
+    <CompanyCard company={company} page={page}/>
         {profile && <dl className="mt-5 space-y-3 text-sm md:grid md:grid-cols-4 md:gap-4 md:space-y-0 lg:block lg:space-y-3">{[["Industry",profile.industry],["Company size",profile.size],["Headquarters",profile.hqCountry],["Remote policy",profile.remotePolicy]].map(([label,value])=>value?<div key={label}><dt className="font-semibold">{label}</dt><dd>{value}</dd></div>:null)}</dl>}
         {profile?.careersUrl && <a href={profile.careersUrl} target="_blank" rel="noopener noreferrer" className="mt-5 inline-block font-semibold underline">Company careers website</a>}
-      </aside>
-      <section aria-label="Open jobs">
-        {profile?.hiringAbout && <p className="mb-6 whitespace-pre-line">{profile.hiringAbout}</p>}
+      </div></div><div className="rw-feed rw-wrap pt-12"><section aria-label="Open jobs"><h2 className="!text-3xl mb-6">{result.count} open {result.count===1?"role":"roles"}</h2>
+
         {history && <section aria-labelledby="sponsorship-history" className="mb-6 rounded-xl border p-5 text-sm">
           <h2 id="sponsorship-history" className="mb-2 text-lg font-bold">Historical H-1B employer records</h2>
           <p>{history.certifiedCases.toLocaleString()} certified Labor Condition Application cases with decisions from {history.periodStart} to before {history.periodEnd}.</p>
@@ -112,27 +114,22 @@ export default async function Page({params,searchParams}:Props) {
           {page<totalPages ? <Link rel="next" href={companyPath(company.slug,page+1)} className="underline">Next page</Link> : <span />}
         </nav>}
       </section>
-    </div>
-    <section className="mt-10" aria-labelledby="similar-companies"><h2 id="similar-companies" className="mb-4 text-2xl font-bold">Similar companies hiring</h2>
+    <aside className="rw-similar" aria-labelledby="similar-companies"><h2 id="similar-companies" className="!text-xl font-bold">Similar companies hiring</h2>
       {company.similarCompanies?.length ? (
-        <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid">
           {company.similarCompanies.map(item => (
             <li key={item.slug}>
               <Link href={`/companies/${item.slug}`} className="flex items-center gap-3 rounded-lg border p-4 hover:underline">
-                {item.logo ? (
-                  <Image src={item.logo} alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-full border bg-white object-contain p-1" />
-                ) : (
-                  <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-gray-50 font-semibold">{item.name.trim().charAt(0).toUpperCase()}</span>
-                )}
+                <CompanyLogo name={item.name} logo={item.logo} />
                 <span className="min-w-0 break-words">
                   <strong>{item.name}</strong>
-                  <span className="block text-sm text-gray-600">{item._count.jobs} open roles</span>
+                  <span className="block text-sm text-gray-600">{item._count.jobs} open {item._count.jobs === 1 ? "role" : "roles"}</span>
                 </span>
               </Link>
             </li>
           ))}
         </ul>
       ) : <Link href="/companies/top" className="underline">Explore companies with open roles</Link>}
-    </section>
+    </aside></div>
   </main>;
 }

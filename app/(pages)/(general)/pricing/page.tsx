@@ -2,12 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
-  Check,
   Crown,
-  Gift,
-  Infinity as InfinityIcon,
   Plus,
-  RefreshCcw,
   ShieldCheck,
   Rocket,
   Sparkle,
@@ -21,18 +17,16 @@ import PlanCta from "@/app/components/pricing/PlanCta";
 import CreditEstimator from "@/app/components/pricing/CreditEstimator";
 import FaqList from "@/app/components/pricing/FaqList";
 import PlanComparison from "@/app/components/pricing/PlanComparison";
-import AtsMarquee from "@/app/components/pricing/AtsMarquee";
 import CheckChip from "@/app/components/marketing/CheckChip";
-import Eyebrow from "@/app/components/marketing/Eyebrow";
 import { BillingIntervalProvider, BillingToggle, PlanCardPrice } from "@/app/components/pricing/BillingInterval";
 import {
+  AUTOFILL_ATS,
   CREDITS_PER_INVITE,
   INTERVIEW_GUARANTEE,
   RECOMMENDED_PLAN,
   fetchCatalogue,
   money,
   perCredit,
-  savingLabels,
   type PricingPlan,
 } from "@/app/lib/pricing/catalogue";
 
@@ -42,7 +36,7 @@ export const revalidate = 3600;
 // The page title takes the root template ("%s | Remote Worldwide"); social cards get the full name.
 const TITLE = "Pricing | Remote Worldwide";
 const DESCRIPTION =
-  "Monthly, quarterly or yearly plans for Remote Worldwide: one-click autofill, a tailored resume and cover letter for every job, and voice mock interviews with your likely interviewer. Cancel anytime.";
+  "Compare Remote Worldwide plans, AI credits and interview practice. Start free or choose monthly, quarterly or yearly billing. Cancel anytime.";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -59,6 +53,12 @@ export const metadata: Metadata = {
 };
 
 /** The small brand square beside each plan's name. A plan the page doesn't know gets the sparkle. */
+const OUTCOMES: Record<string,string> = {
+  free:"Find your next opportunity.",
+  basic:"Make every application stronger.",
+  pro:"Get in front of hiring teams.",
+  ultra:"Put your job search on autopilot.",
+};
 const PLAN_ICONS: Record<string, LucideIcon> = { free: Sprout, basic: Zap, pro: Rocket, ultra: Crown };
 
 /** Three plans or four, from the catalogue: four columns on desktop, two by two on a tablet, one on a phone. */
@@ -69,21 +69,24 @@ const PLAN_GRID: Record<number, string> = {
   4: "sm:grid-cols-2 lg:grid-cols-4",
 };
 
-/** Largest first, Pro second (Ultra, Pro, Basic, Free); a plan the page doesn't know goes after them. */
-const CARD_ORDER = ["ultra", "pro", "basic", "free"];
+/** Show the free tier first, followed by the paid plans. */
+const CARD_ORDER = ["free","basic","pro","ultra"];
 const cardRank = (key: string) => {
   const index = CARD_ORDER.indexOf(key);
   return index === -1 ? CARD_ORDER.length : index;
 };
 
 const FAQ: { q: string; a: React.ReactNode }[] = [
+  {q:"What can I check before signing up?", a:"See company hiring scores and preview a resume bullet from public GitHub work. Guests can also run one free resume fit check per IP address."},
+  {q:"How do Agent, MCP and Autopilot use credits?",a:"Your plan unlocks tools. Paid actions draw from the same balance wherever you use them. Buying credits does not unlock a higher plan. Set spending limits for Agent, connected assistants and individual routines. Automatic submissions depend on availability and supported application forms."},
+  {q:"Does referral search use credits?", a:"You can draft a referral request for free. Contact searches start on Pro and can use credits. A search that finds no contacts costs nothing."},
   {
     q: "What do I get on Free?",
-    a: "The job board, autofill from your profile and saved answers, application tracking and drafts, one resume and one cover letter, and 15 AI credits a month, topped back up to 15 at the start of each month. Credits pay for ATS scans, questions about a job and new AI answers. Free also includes a little AI resume help, coaching, planning and interview practice each month. Basic expands resume help, coaching and planning; Pro expands interview practice.",
+    a: "The job board, autofill from your profile and saved answers, application tracking and drafts, one resume and one cover letter, and 15 AI credits a month, topped back up to 15 at the start of each month. You can check your resume against three jobs a month and get five Agent replies. Basic adds AI answers and daily planning. Pro adds referral research and applications you approve.",
   },
   {
     q: "Is autofill on every plan?",
-    a: "Yes. Filling a form from your profile and your approved saved answers works on every plan, including Free, as often as you like. AI only steps in when you ask it to draft a new answer to a question you haven't answered before.",
+    a: "Yes. Filling a form from your profile and your approved saved answers works on every plan, including Free, as often as you like. AI answers to new questions start on Basic.",
   },
   {
     q: "How does quarterly billing work?",
@@ -111,11 +114,11 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "Which plans include voice mock interviews?",
-    a: "Free and Basic include one session a month, so you can try it. Pro and Ultra support more practice, in sessions of 6, 15 or 25 minutes.",
+    a: "Free includes a demo. Basic includes one session a month. Pro and Ultra support more practice, in sessions of 6, 15 or 25 minutes.",
   },
   {
     q: "What does Ultra add?",
-    a: "Everything in Pro, plus: we recommend you directly to partner companies hiring on Remote Worldwide, a person reviews your CV once a month and sends it back within 48 hours, and your support requests go first. It also has the most credits, 400 a month. A recommendation puts you in front of a hiring team; it isn't a promise of an interview.",
+    a: "Ultra adds up to ten active routines and optional automatic submission on supported sites. We recommend you directly to partner companies hiring on Remote Worldwide, a person reviews your CV once a month and sends it back within 48 hours, and your support requests go first. It also has the most credits, 400 a month. A recommendation puts you in front of a hiring team; it isn't a promise of an interview.",
   },
   {
     q: "What is the interview guarantee?",
@@ -133,7 +136,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
         <Link href="/jobs" className="font-bold underline decoration-secondary2 decoration-2 underline-offset-2 hover:decoration-primary">
           vetted remote roles
         </Link>{" "}
-        costs nothing and needs no plan. Plans are for the AI tools.
+        costs nothing and needs no plan. Upgrade for personalised alerts, referrals and automation.
       </>
     ),
   },
@@ -154,8 +157,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
 // Used by the commented-out "What a credit buys" section below.
 // const creditLabel = (credits: number, label?: string) => label ?? (credits === 0 ? "Free" : `${credits} credit${credits === 1 ? "" : "s"}`);
 
-/** Plan copy lives in Mongo; referral search is off the public pages for now, so its line is hidden here. */
-const HIDDEN_FEATURE = /referral|early access/i;
+const HIDDEN_FEATURE = /early access/i;
 
 /** A feature that only restates the plan's monthly credits ("200 AI credits a month"): it goes last. */
 const CREDITS_FEATURE = /^\s*[\d,]+\s+(ai\s+)?credits\b/i;
@@ -176,11 +178,11 @@ function PlanCard({ plan }: { plan: PricingPlan }) {
   const features = cardFeatures(plan);
   const Icon = PLAN_ICONS[plan.key] ?? Sparkle;
   return (
-    // On a phone the cards stack, and the recommended one goes first there.
+
     <div
       className={cn(
         "flex flex-col rounded-[20px] p-6 text-primary",
-        featured ? "max-sm:order-first bg-secondary" : "border border-primary/10 bg-white",
+        featured ? "bg-secondary border-[1.5px] border-primary shadow-[5px_5px_0_#222325] lg:-translate-y-2" : "border-[1.5px] border-primary/20 bg-white",
       )}>
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2.5 text-lg font-bold">
@@ -200,7 +202,9 @@ function PlanCard({ plan }: { plan: PricingPlan }) {
         ) : null}
       </div>
 
+      <p className="mt-4 min-h-10 text-sm font-semibold leading-5">{OUTCOMES[plan.key]}</p>
       <PlanCardPrice plan={plan} featured={featured} />
+      <div className="mt-5"><PlanCta planKey={plan.key} planName={plan.name} featured={featured} /></div>
 
 
       <hr className={cn("my-6 border-t", featured ? "border-primary/15" : "border-primary/10")} />
@@ -217,11 +221,11 @@ function PlanCard({ plan }: { plan: PricingPlan }) {
       {featured ? (
         <p className="-mt-3 mb-6 flex items-start gap-2 text-xs font-semibold leading-snug text-primary">
           <ShieldCheck className="mt-px h-4 w-4 flex-none" aria-hidden />
-          Interview guarantee: 60 days, 50 applications, or Pro stays free
+          <Link href="#guarantee" className="underline">See the Pro interview guarantee</Link>
         </p>
       ) : null}
 
-      <PlanCta planKey={plan.key} planName={plan.name} featured={featured} />
+
     </div>
   );
 }
@@ -232,42 +236,26 @@ export default async function PricingPage() {
   // const costs = { free: CREDIT_COSTS.filter((c) => c.credits === 0), paid: CREDIT_COSTS.filter((c) => c.credits > 0) };
 
   return (
-    <BillingIntervalProvider>
-      <div className="bg-[#f9f8f1] text-primary">
+    <BillingIntervalProvider initial="month">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({
+        "@context":"https://schema.org","@type":"OfferCatalog",name:"Remote Worldwide monthly plans",
+        itemListElement:plans.map(p=>({"@type":"Offer",name:p.name,price:p.priceCents/100,priceCurrency:p.currency,
+          url:absoluteUrl("/pricing"),description:OUTCOMES[p.key]}))
+      }).replace(/</g,"\\u003c")}} />
+      <div className="rw-public rw-pricing">
         {/* Hero: flat, centred, the way the owner's reference opens (2026-10-01). */}
-        <section className="mx-auto max-w-[1440px] px-4 pb-10 pt-14 text-center md:pb-12 md:pt-20">
-          {/* Short and on one line (owner, 2026-10-27): the size follows the viewport from a tablet up so
-              the sentence fits; a phone wraps it. The lime marker stays behind the last words. */}
-          <h1 className="isolate mx-auto text-balance text-[2rem] font-bold leading-[1.1] tracking-tight sm:whitespace-nowrap sm:text-[clamp(1.75rem,4.4vw,3.5rem)]">
-            Apply in one click. Interview{" "}
-            <span className="relative inline-block whitespace-nowrap">
-              <span
-                className="absolute inset-x-[-0.12em] bottom-[0.06em] top-[0.5em] -z-10 -rotate-1 rounded-md bg-secondary"
-                aria-hidden
-              />
-              already rehearsed.
-            </span>
+        <section className="mx-auto max-w-[920px] px-4 pt-10 pb-7 text-center md:pt-16 md:pb-10">
+          <h1 className="text-balance text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
+            Plans for your <mark>job search</mark>
           </h1>
+          <p className="mx-auto mt-4 max-w-xl text-balance text-base text-primary/75 sm:text-lg">Start with a free search. Get help tailoring your resume, finding referrals or applying while you’re away.</p>
         </section>
-
-        <AtsMarquee className="pb-12 md:pb-16" />
 
         {/* Plans: the billing switch sits right above the cards it changes (owner, 2026-10-27). */}
         <section className="mx-auto max-w-[1180px] px-4" aria-label="Plans">
           <div className="mb-6 flex flex-col items-center gap-4">
-            <BillingToggle savings={savingLabels(plans)} />
-            {/* Autofill on every plan is said once here rather than on every card (owner, 2026-10-26). */}
-            <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-medium text-primary/70">
-              <li className="flex items-center gap-2">
-                <Check className="h-4 w-4 flex-none" aria-hidden /> Autofill, saved answers, drafts and tracker on every plan
-              </li>
-              <li className="flex items-center gap-2">
-                <RefreshCcw className="h-4 w-4 flex-none" aria-hidden /> Cancel anytime
-              </li>
-              <li className="flex items-center gap-2">
-                <InfinityIcon className="h-4 w-4 flex-none" aria-hidden /> Top-ups never expire
-              </li>
-            </ul>
+            <BillingToggle />
+            <p className="text-center text-sm text-primary/75">Every plan includes autofill, saved answers, drafts and tracking.</p>
           </div>
           <div className={cn("grid gap-5", PLAN_GRID[plans.length] ?? "md:grid-cols-3")}>
             {[...plans]
@@ -277,40 +265,42 @@ export default async function PricingPage() {
               ))}
           </div>
 
-          <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-[20px] border border-primary/10 bg-white px-6 py-4 sm:flex-row sm:items-center">
-            <p className="text-sm text-primary/75">
-              <span className="font-bold text-primary">Just browsing?</span> The job board is free, always. Search and apply to vetted
-              remote roles without a plan.
-            </p>
-            <Link
-              href="/jobs"
-              className="group inline-flex min-h-[44px] flex-none items-center gap-1.5 text-sm font-bold underline decoration-secondary2 decoration-2 underline-offset-4 hover:decoration-primary">
-              Browse remote jobs
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
-            </Link>
-          </div>
+          <p className="mt-5 text-center text-sm text-primary/75">
+            Cancel anytime. Top-ups never expire.{" "}
+            <Link className="font-semibold underline underline-offset-4" href="/jobs">Browse jobs for free</Link>
+          </p>
         </section>
 
-        {/* Comparison: back on the page (owner, 2026-10-27), every feature plan by plan, no heading block. */}
-        <section className="mx-auto max-w-[1180px] px-4 pt-10" aria-label="Compare plans">
-          <PlanComparison plans={plans} />
+        <section className="mx-auto max-w-[1180px] px-4 pt-6" aria-label="Plan details">
+          <details className="group border-y border-primary/15">
+            <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 font-bold [&::-webkit-details-marker]:hidden">
+              Compare all plan features
+              <Plus className="size-5 group-open:rotate-45" aria-hidden />
+            </summary>
+            <div className="pb-6">
+              <PlanComparison plans={plans} />
+              <h3 className="mt-6 font-bold">Autofill works on</h3>
+              <p className="mt-2 text-sm leading-relaxed text-primary/75">{AUTOFILL_ATS.join(", ")}</p>
+            </div>
+          </details>
         </section>
+
+        <div className="mx-auto max-w-[1180px] px-4 mt-16">
+        <section className="rw-guarantee rw-split" id="guarantee"><div><p className="text-secondary uppercase font-bold text-xs tracking-widest">Pro interview guarantee</p><h2 className="my-5">No interview in 60 days? <span className="text-secondary">Keep Pro free.</span></h2>
+        <Link className="underline" href="/terms#pro-interview-guarantee">Read the guarantee terms →</Link></div>
+        <ol className="rw-steps"><li>Use Pro for 60 days.</li><li>Send at least 50 applications with tailored resumes and track them in RemoteWorldwide.</li><li>If none leads to an interview, claim free Pro access until one does from your billing page.</li></ol></section></div>
 
         {/* Top-ups */}
         <section className="mx-auto max-w-[1180px] px-4 pt-24" aria-labelledby="topups-heading">
           <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.6fr]">
             <div>
-              <Eyebrow>Top-ups</Eyebrow>
-              <h2 id="topups-heading" className="mt-4 text-3xl font-bold tracking-tight md:text-4xl">
-                Big week? Add credits.
+              <h2 id="topups-heading" className="text-3xl font-bold tracking-tight md:text-4xl">
+                Credit top-ups
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-primary/70">
                 Packs never expire and are only used after your monthly allowance runs out. A plan is always the cheaper way to buy credits.
               </p>
-              <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-white px-3 py-1.5 text-xs font-semibold">
-                <Gift className="h-3.5 w-3.5" aria-hidden />
-                Or earn {CREDITS_PER_INVITE} credits for every friend who subscribes
-              </p>
+              <p className="mt-3 text-sm text-primary/75">Earn {CREDITS_PER_INVITE} credits for each friend who subscribes.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               {creditPacks.map((pack) => (
@@ -332,78 +322,20 @@ export default async function PricingPage() {
         </section>
 
         {/* Estimator */}
-        <section className="mx-auto max-w-[1180px] px-4 pt-24 md:pt-28" aria-labelledby="estimate-heading">
+        <section className="mx-auto max-w-[1180px] px-4 pt-16 md:pt-20" aria-labelledby="estimate-heading">
           <div className="mb-8 max-w-[640px]">
-            <Eyebrow>Not sure which?</Eyebrow>
-            <h2 id="estimate-heading" className="mt-4 text-3xl font-bold tracking-tight md:text-4xl">
-              Size your plan to your search.
+            <h2 id="estimate-heading" className="text-3xl font-bold tracking-tight md:text-4xl">
+              Which plan fits your search?
             </h2>
           </div>
           <CreditEstimator plans={plans} />
         </section>
 
-        {/* What a credit buys: hidden. Per-action credit prices stay off the public pages (owner, 2026-11-10).
-        <section className="mx-auto max-w-[1140px] px-4 pt-24" aria-labelledby="costs-heading">
-          <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div className="max-w-[640px]">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary/55">Every price, up front</p>
-              <h2 id="costs-heading" className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
-                What a credit buys.
-              </h2>
-            </div>
-            <p className="max-w-[380px] text-sm text-primary/65">
-              Credits come out of your monthly allowance first, then out of any top-ups you&apos;ve added.
-            </p>
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
-            <div className="rounded-[20px] bg-secondary p-6 br-bold">
-              <p className="text-lg font-bold">Always free</p>
-              <ul className="mt-4 flex flex-col gap-4">
-                {costs.free.map((cost) => (
-                  <li key={cost.action}>
-                    <p className="flex items-center justify-between gap-3 text-sm font-bold">
-                      {cost.action}
-                      <span className="flex-none rounded-full border-[1.5px] border-primary bg-white px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em]">
-                        {creditLabel(cost.credits, cost.label)}
-                      </span>
-                    </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-primary/70">{cost.detail}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <ul className="grid overflow-hidden rounded-[20px] bg-white br-bold sm:grid-cols-2">
-              {costs.paid.map((cost, i) => (
-                <li
-                  key={cost.action}
-                  className={cn(
-                    "flex items-start justify-between gap-4 border-primary/10 p-5",
-                    i > 0 && "border-t",
-                    i === 1 && "sm:border-t-0",
-                    i % 2 === 1 && "sm:border-l",
-                  )}>
-                  <div>
-                    <p className="text-sm font-bold">{cost.action}</p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-primary/60">{cost.detail}</p>
-                  </div>
-                  <span className="flex-none rounded-lg bg-primary px-2.5 py-1 text-xs font-bold text-secondary tabular-nums">
-                    {creditLabel(cost.credits, cost.label)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-        */}
-
         {/* FAQ */}
-        <section className="mx-auto max-w-[820px] px-4 pt-24 md:pt-28" aria-labelledby="faq-heading">
+        <section className="mx-auto max-w-[820px] px-4 pt-16 md:pt-20" aria-labelledby="faq-heading">
           <div className="text-center">
-            <Eyebrow>FAQ</Eyebrow>
-            <h2 id="faq-heading" className="mt-4 text-3xl font-bold tracking-tight md:text-4xl">
-              Questions, answered.
+            <h2 id="faq-heading" className="text-3xl font-bold tracking-tight md:text-4xl">
+              Pricing questions
             </h2>
           </div>
           <FaqList items={FAQ} />

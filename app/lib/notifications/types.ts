@@ -16,6 +16,7 @@ export type NotificationKind =
   // A streak gift did what it promised: a day of Pro started (/dashboard/prep), a priority intro
   // is waiting (/dashboard/recommend) or was made (/dashboard/recommend/<id>), a rewrite is ready
   // (/dashboard/resume).
+  | "hiring.score" | "hiring.listing" | "agent.report" | "application.agent"
   | "gift.redeemed";
 
 export interface NotificationItem {

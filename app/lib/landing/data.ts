@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { backend, backendCachedWithCount, backendWithCount, BOARD_TAGS } from "@/app/lib/backend";
+import { cachedLandingCounts, backendCachedWithCount, BOARD_TAGS } from "@/app/lib/backend";
 import type { BoardJobItem } from "@/app/lib/jobs/searchJobs";
 import type { CompanyList } from "@/types/main";
 import {
@@ -48,17 +48,9 @@ export async function landingInventory(
     Array.from({ length: Math.ceil(jobs.length / 100) }, async (_, batch) => {
       const start = batch * 100;
       const group = jobs.slice(start, start + 100);
-      const rows = await backend<
-        { key: string; count: number; updatedAt: string | null }[]
-      >("/jobs/landing-counts", {
-        method: "POST",
-        body: {
-          landings: group.map((landing) => ({
-            key: landing.slug,
-            query: landing.query,
-          })),
-        },
-      });
+      const rows = await cachedLandingCounts(
+        group.map((landing) => ({ key: landing.slug, query: landing.query })),
+      );
       const byKey = new Map(rows.map((row) => [row.key, row]));
       for (const landing of group) {
         const row = byKey.get(landing.slug);
@@ -72,9 +64,7 @@ export async function landingInventory(
     landings
       .filter((l): l is CompanyLanding => l.kind === "companies")
       .map(async (landing) => {
-        const page = await backendWithCount<CompanyList[]>(
-          landingApiPath(landing, 1),
-        );
+        const page = await landingCompanies(landing, 1);
         if (indexable(page)) result.push({ landing, updatedAt: null });
       }),
   );

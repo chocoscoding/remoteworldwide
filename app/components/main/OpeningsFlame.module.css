@@ -1,0 +1,44 @@
+.flame {
+  flex: none;
+  overflow: visible;
+}
+
+.flame path {
+  transform-origin: 12px 24px;
+}
+
+.spark {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .outer {
+    animation: flicker 1.35s ease-in-out infinite;
+  }
+  .middle {
+    animation: flicker 1.05s -0.35s ease-in-out infinite reverse;
+  }
+  .inner {
+    animation: flicker 0.8s -0.1s ease-in-out infinite;
+  }
+  .spark {
+    animation: rise 1.7s ease-out infinite;
+  }
+  .spark:last-child {
+    animation-delay: -0.95s;
+    --drift: 2px;
+  }
+}
+
+@keyframes flicker {
+  0%, 100% { transform: skewX(-4deg) scale(1, 1); }
+  25% { transform: skewX(5deg) scale(1.05, 0.88); }
+  45% { transform: skewX(1deg) scale(0.92, 1.06); }
+  72% { transform: skewX(-6deg) scale(1.04, 0.94); }
+}
+
+@keyframes rise {
+  0%, 24% { opacity: 0; transform: translateY(0); }
+  35% { opacity: 1; }
+  78%, 100% { opacity: 0; transform: translate(var(--drift, -2px), -11px); }
+}

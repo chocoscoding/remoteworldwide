@@ -19,6 +19,8 @@ import { FC, Suspense, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Briefcase, Network, RotateCw, Search, SearchX, Upload, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useBilling } from "../settings/BillingProvider";
+import { tierAllows } from "@/app/lib/settings/types";
 import DashCard from "@/app/components/dashboard/ui/DashCard";
 import DashEmptyState from "@/app/components/dashboard/ui/DashEmptyState";
 import DashPagination, { PAGE_SIZE_OPTIONS, type PageSize } from "@/app/components/dashboard/ui/DashPagination";
@@ -215,8 +217,10 @@ const ReferralsScreen: FC = () => {
   const shownKnown = showAllKnown ? knownPeople : knownPeople.filter((c, i) => i < KNOWN_PREVIEW || c.id === jobDraft?.id);
 
   // Shares WebReferrals' cache entry, so this is the same free read, not a second one.
-  const found = useReferralSearch(job?.id ?? null);
-  const foundCount = found.data ? found.data.people.length : undefined;
+  const { subscription } = useBilling();
+  const canResearch = tierAllows(subscription.tier,"pro");
+  const found = useReferralSearch(canResearch ? job?.id ?? null : null);
+  const foundCount = canResearch && found.data ? found.data.people.length : undefined;
 
   const selected = picked ?? (deepLinked.data ? contactToReferral(deepLinked.data) : null);
 
@@ -418,7 +422,7 @@ const ReferralsScreen: FC = () => {
                   {knownDrafting && <div className="mt-6">{jobDraftBlock}</div>}
                 </section>
               )}
-              <WebReferrals
+              {canResearch ? <WebReferrals
                 key={job.id}
                 autoSearch={params.get("search") === "now" && job.id === context.savedJobId}
                 savedJobId={job.id}
@@ -428,7 +432,11 @@ const ReferralsScreen: FC = () => {
                 draftingId={jobDraft && !knownDrafting ? jobDraft.id : null}
                 onDraft={openFoundDraft}
                 draft={knownDrafting ? null : jobDraftBlock}
-              />
+              /> : <DashCard className="space-y-3 bg-white p-5 br-bold">
+                <h3 className="text-base font-bold">Find new contacts at {job.company}</h3>
+                <p className="text-sm">You can still use your own network. Pro also searches for people who could introduce you to the hiring team.</p>
+                <a className="inline-block rounded-xl bg-[#222325] px-4 py-3 text-sm font-semibold text-white" href="/dashboard/settings/billing">Explore Pro</a>
+              </DashCard>}
             </div>
           )
         ) : contacts.isPending ? (

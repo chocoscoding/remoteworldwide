@@ -101,6 +101,18 @@ export async function backendCached<T>(path: string, cache: { revalidate: number
   return unwrapResponse<T>(res);
 }
 
+/** The sitemap and public directories use the same read-only batches of catalogue filters. */
+export async function cachedLandingCounts(landings: { key: string; query: unknown }[]) {
+  const path = "/jobs/landing-counts";
+  const res = await fetch(`${BACKEND_URL}/api${path}`, {
+    method: "POST",
+    headers: { accept: "application/json", "content-type": "application/json", ...clientIpHeaders(new Headers()), ...reviewedContentHeaders(path) },
+    body: JSON.stringify({ landings }),
+    next: { revalidate: 300, tags: [BOARD_TAGS.jobs] },
+  });
+  return unwrapResponse<{ key: string; count: number; updatedAt: string | null }[]>(res);
+}
+
 /** backendCached for a list that sends its total beside `data` (see backendWithCount). */
 export async function backendCachedWithCount<T>(path: string, cache: { revalidate: number; tags: string[] }): Promise<{ data: T; count: number }> {
   const res = await fetch(`${BACKEND_URL}/api${path}`, {

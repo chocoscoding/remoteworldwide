@@ -1,9 +1,7 @@
-import Image from "next/image";
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import Eyebrow from "@/app/components/marketing/Eyebrow";
-import JoinLink from "./JoinLink";
 import type { BoardJob } from "./JourneyVisuals";
 
 function Pill({ job }: { job: BoardJob }) {
@@ -56,18 +54,13 @@ function Rail({ jobs, reverse }: { jobs: BoardJob[]; reverse?: boolean }) {
 export default function LiveBoard({
   count,
   jobs,
-  eyebrow = "Already live",
   heading = "Real remote roles, open right now.",
   body = "Every listing on Remote Worldwide is a vetted remote role, and the tools to apply to it are live on top of the board. Browse it free, today.",
-  cta,
 }: {
   count: number | null;
   jobs: BoardJob[];
-  eyebrow?: string;
   heading?: ReactNode;
   body?: ReactNode;
-  /** The main call to action under the rails; the waitlist's Join link when absent. */
-  cta?: ReactNode;
 }) {
   const half = Math.ceil(jobs.length / 2);
   return (
@@ -75,7 +68,6 @@ export default function LiveBoard({
       <div className="mx-auto max-w-[1200px] px-4">
         <div className="grid items-end gap-8 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div>
-            <Eyebrow>{eyebrow}</Eyebrow>
             <h2
               id="board-heading"
               className="mt-4 text-balance text-[2rem] font-extrabold leading-[1.06] tracking-tight sm:text-4xl md:text-5xl">
@@ -89,7 +81,6 @@ export default function LiveBoard({
                 {count.toLocaleString("en-US")}
               </p>
               <p className="mt-2 text-base font-bold text-primary">open remote roles on the board now</p>
-              <p className="mt-1 text-sm text-primary/70">Counted live from the board.</p>
             </div>
           ) : null}
         </div>
@@ -103,7 +94,6 @@ export default function LiveBoard({
       ) : null}
 
       <div className="mx-auto mt-10 flex max-w-[1200px] flex-wrap items-center gap-3 px-4 justify-center">
-        {cta ?? <JoinLink look="ink" />}
         <Link
           href="/jobs"
           className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-primary/20 bg-white px-6 text-sm font-bold text-primary transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">

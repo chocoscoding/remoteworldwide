@@ -25,7 +25,7 @@ export default function AuthNotice({
   footer?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh items-center justify-center px-4 py-10">
+    <div className="flex min-h-[65vh] bg-primary2 items-center justify-center px-4 py-14">
       <div className="w-full max-w-md">
         <Card className={cn(brutalistCard, brutalistCardFrame)}>
           <CardHeader className="space-y-3">

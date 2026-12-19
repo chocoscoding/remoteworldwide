@@ -1,6 +1,7 @@
 "use client";
 import { FC } from "react";
 import Link from "next/link";
+import { Plug } from "lucide-react";
 import { usePathname } from "next/navigation";
 import {
   Bookmark,
@@ -84,6 +85,8 @@ const NAV_GROUPS: NavGroup[] = [
   {
     items: [
       { id: "home", label: "Home", href: "/dashboard", icon: Home },
+      { id: "agent", label: "Agent", href: "/dashboard/agent", icon: MessageCircle },
+      { id: "mcp", label: "MCP", href: "/dashboard/mcp", icon: Plug },
       // The job board inside the dashboard; the public /jobs board stays as it is.
       { id: "jobs", label: "Jobs", href: "/dashboard/jobs", icon: Briefcase },
     ],
@@ -100,7 +103,6 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: "Prepare",
     items: [
-      { id: "coach", label: "Career coach", href: "/dashboard/coach", icon: MessageCircle },
       { id: "jdqa", label: "Ask about a job", href: "/dashboard/jdqa", icon: HelpCircle },
       { id: "prep", label: "Interview prep", href: "/dashboard/prep", icon: Mic },
     ],

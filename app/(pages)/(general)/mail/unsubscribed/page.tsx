@@ -36,8 +36,8 @@ export default async function MailUnsubscribedPage({ searchParams }: { searchPar
   const phrase = typeof pref === "string" ? PREF_PHRASES[pref] : undefined;
 
   return (
-    <div className="bg-[#f9f8f1] text-primary">
-      <section className="mx-auto flex min-h-[60vh] max-w-[560px] flex-col justify-center px-4 py-16 md:py-24">
+    <div className="bg-[#f9f8f1] text-primary px-4 py-16">
+      <section className="rw-box mx-auto flex max-w-[560px] flex-col justify-center">
         <Eyebrow>Email settings</Eyebrow>
         <h1 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">You&apos;re unsubscribed.</h1>
         <p className="mt-4 text-base leading-relaxed text-primary/70">

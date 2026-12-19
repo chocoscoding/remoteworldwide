@@ -6,6 +6,7 @@ import { FileText, PenLine, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import CheckChip from "@/app/components/marketing/CheckChip";
 import { ApplyVisual, RehearseVisual, ScoreVisual, TailorVisual, TrackVisual } from "@/app/components/waitlist/JourneyVisuals";
+import type { DiscoveryKey } from "@/app/lib/tools/discovery";
 import type { ToolKey } from "@/app/lib/tools/catalogue";
 
 // Each tool page's picture: the same samples /waitlist tells its story with, played once the
@@ -132,7 +133,8 @@ const DraftVisual: FC<{ on: boolean }> = ({ on }) => (
   </div>
 );
 
-const PICTURES: Record<ToolKey, (on: boolean) => React.ReactNode> = {
+type VisualKey = Exclude<ToolKey,DiscoveryKey>;
+const PICTURES: Record<VisualKey, (on: boolean) => React.ReactNode> = {
   extension: (on) => <DraftVisual on={on} />,
   resume: (on) => <TailorVisual on={on} />,
   ats: (on) => <ScoreVisual role={ROLE} on={on} />,
@@ -143,7 +145,7 @@ const PICTURES: Record<ToolKey, (on: boolean) => React.ReactNode> = {
 };
 
 /** The tool's picture on its dotted canvas, playing the first time it is mostly in view. */
-const ToolVisual: FC<{ tool: ToolKey; className?: string }> = ({ tool, className }) => {
+const ToolVisual: FC<{ tool: VisualKey; className?: string }> = ({ tool, className }) => {
   const box = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState(false);
   useEffect(() => {

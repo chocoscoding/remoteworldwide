@@ -46,7 +46,7 @@ const CSP_REPORT_ONLY = [
   "media-src 'self' blob: https://*.b-cdn.net",
   // 'self' covers the backend and the AI service: both are reached through the rewrites
   // above, on this origin. See point 3 for what is knowingly missing.
-  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.hotjar.com wss://*.hotjar.com https://api.elevenlabs.io wss://api.elevenlabs.io https://api.cloudinary.com https://res.cloudinary.com",
+  "connect-src 'self' https://api.github.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.hotjar.com wss://*.hotjar.com https://api.elevenlabs.io wss://api.elevenlabs.io https://api.cloudinary.com https://res.cloudinary.com",
   "frame-src 'self' https://upload-widget.cloudinary.com https://vars.hotjar.com",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
@@ -200,6 +200,14 @@ const nextConfig = {
       {
         source: "/api/tasks/:path*",
         destination: `${backend}/api/tasks/:path*`,
+      },
+      {
+        source: "/api/hiring/:path*",
+        destination: `${backend}/api/hiring/:path*`,
+      },
+      {
+        source: "/api/agent/:path*",
+        destination: `${backend}/api/agent/:path*`,
       },
       {
         source: "/api/applications/:path*",

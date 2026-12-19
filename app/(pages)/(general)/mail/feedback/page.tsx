@@ -27,8 +27,8 @@ export default async function MailFeedbackPage({ searchParams }: { searchParams:
 
   if (!send || !token || !answer) {
     return (
-      <div className="bg-[#f9f8f1] text-primary">
-        <section className="mx-auto flex min-h-[60vh] max-w-[560px] flex-col justify-center px-4 py-16 md:py-24">
+      <div className="bg-[#f9f8f1] text-primary px-4 py-16">
+        <section className="rw-box mx-auto flex max-w-[560px] flex-col justify-center">
           <Eyebrow>Feedback</Eyebrow>
           <h1 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">This link isn&apos;t complete.</h1>
           <p className="mt-4 text-base leading-relaxed text-primary/70">Tap your answer in the mail again, or reply to the mail. We read every reply.</p>
@@ -42,8 +42,8 @@ export default async function MailFeedbackPage({ searchParams }: { searchParams:
   const change = (other: FeedbackAnswer) => `/api/mail/feedback?${new URLSearchParams({ s: send, a: other, t: token }).toString()}`;
 
   return (
-    <div className="bg-[#f9f8f1] text-primary">
-      <section className="mx-auto flex min-h-[60vh] max-w-[560px] flex-col justify-center px-4 py-16 md:py-24">
+    <div className="bg-[#f9f8f1] text-primary px-4 py-16">
+      <section className="rw-box mx-auto flex max-w-[560px] flex-col justify-center">
         <Eyebrow>Your answer</Eyebrow>
         <h1 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Thanks for telling us.</h1>
 

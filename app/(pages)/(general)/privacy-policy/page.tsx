@@ -7,7 +7,7 @@ import "@/app/components/blog/post.css";
 const COMPANY = "Remote Worldwide";
 const CONTACT_EMAIL = "contact@remoteworldwide.net";
 const JURISDICTION = "Nigeria";
-const LAST_UPDATED = "28 October 2026";
+const LAST_UPDATED = "17 December 2026";
 
 // The page title takes the root template ("%s | Remote Worldwide"); social cards don't, so they get the full name.
 const TITLE = "Privacy Policy";
@@ -18,7 +18,13 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: absoluteUrl("/privacy-policy") },
-  openGraph: { type: "website", title: SHARE_TITLE, description: DESCRIPTION, url: absoluteUrl("/privacy-policy"), siteName: SITE_NAME },
+  openGraph: {
+    type: "website",
+    title: SHARE_TITLE,
+    description: DESCRIPTION,
+    url: absoluteUrl("/privacy-policy"),
+    siteName: SITE_NAME,
+  },
   twitter: { card: "summary", title: SHARE_TITLE, description: DESCRIPTION },
 };
 
@@ -35,23 +41,12 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          This policy explains what {COMPANY} does with your data across {SITE_URL}: the job board, the blog, the career tools in your
-          dashboard, and our Chrome extension. In brief:
+          We use your information to help you find jobs, prepare applications and practise interviews. This policy covers {SITE_NAME},
+          its browser extension and connected assistants. Our <Link href="/terms">Terms and Conditions</Link> explain how to use these
+          services.
         </p>
-        <ul>
-          <li>We collect what you give us (your account, resumes, documents, answers and contacts) and some data about how you use the site.</li>
-          <li>
-            We track how you use the product (pages, presses and features) to improve it. Those records leave out your personal content, such as
-            what you type and what your documents say.
-          </li>
-          <li>We use it to run the service, and send parts of it to the providers behind the AI and voice tools, only when you use those tools.</li>
-          <li>We do not sell your data and we do not share it with advertisers.</li>
-          <li>
-            You can download your data or delete your account yourself, from Settings, at any time. You can also write to <Mail />.
-          </li>
-        </ul>
         <p>
-          The sections below give the detail. Our <Link href="/terms">Terms and Conditions</Link> cover the rest of our relationship with you.
+          You can manage your information in Settings or contact <Mail />. We do not sell your personal information.
         </p>
       </>
     ),
@@ -60,10 +55,12 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
     id: "who-we-are",
     title: "Who we are",
     body: (
-      <p>
-        {COMPANY} (&ldquo;we&rdquo;, &ldquo;us&rdquo;) runs {SITE_URL} from {JURISDICTION} and is responsible for the personal data described
-        here. For anything about your data, including the requests in <a href="#your-rights">Your rights and controls</a>, contact <Mail />.
-      </p>
+      <>
+        <p>
+          {COMPANY} operates {SITE_URL} from {JURISDICTION}. We are responsible for the personal information described here. Contact{" "}
+          <Mail /> with questions or requests.
+        </p>
+      </>
     ),
   },
   {
@@ -71,50 +68,26 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
     title: "What we collect",
     body: (
       <>
+        <ul>
+          <li>
+            <strong>Account and profile.</strong> Your name, email, sign-in details, photo, location, skills, work history,
+            preferences, plan and credit activity. A payment provider handles your card details.
+          </li>
+          <li>
+            <strong>Job search.</strong> Resumes, documents, job links, saved roles, applications, answers, messages, contacts and
+            files you share with us.
+          </li>
+          <li>
+            <strong>Use of the service.</strong> Your IP address, device, sign-ins, pages visited and features used. Activity records
+            exclude your resume text, answers and form entries. While signed in, your activity is linked to your account. While signed
+            out, we link visits only if you allow analytics cookies.
+          </li>
+        </ul>
         <p>
-          <strong>Your account.</strong> Your name, email address and profile photo. If you sign in with Google or GitHub, we receive those
-          details from them and store the tokens they issue so the sign-in keeps working; we never see your password for those accounts. If you
-          sign up with an email address and password, we store the password only as a salted hash and ask you to confirm your address.
+          If you choose “Use my location”, we fill in a country based on your time zone. If that gives no result, your browser may ask
+          for location access. Your precise coordinates stay on your device. You can change the country at any time. We use it for job searches and count
+          Apply clicks by country. These counts do not tell us whether you submitted an application.
         </p>
-        <p>
-          <strong>Signed-in devices.</strong> For each login we record the browser, the IP address and when it was last used, so you can see
-          your devices and sign them out. These records expire after 30 days.
-        </p>
-        <p>
-          <strong>What you create.</strong> Resumes, cover letters, documents you upload to your vault, saved jobs, tracked applications,
-          interview practice and reports, career coach and &ldquo;Ask about a job&rdquo; conversations, your plan and streak, the answers you
-          save for job application forms, and the application drafts our Chrome extension saves while you fill in a form. If you choose to save
-          answers to demographic questions (for example gender, ethnicity, disability or veteran status) on {SITE_NAME}, or upload an identity
-          document to your vault, we store them like any other content. Demographic answers are never sent to our AI providers. The demographic
-          answers you give on application forms are remembered by the extension in your browser, not by us (see{" "}
-          <a href="#extension">The Chrome extension</a>).
-        </p>
-        <p>
-          <strong>People in your network.</strong> If you import your LinkedIn connections or save people from a referral search, we store data
-          about those people. See <a href="#your-network">People in your network</a>.
-        </p>
-        <p>
-          <strong>Voice.</strong> Recordings of interview practice and, when you use talk mode, your voice in the career coach and &ldquo;Ask
-          about a job&rdquo;. See <a href="#voice">Voice and interview practice</a>.
-        </p>
-        <p>
-          <strong>Email sign-ups.</strong> When you download a free guide or checklist, we record your email address, which guide it was, which
-          post you found it on, and when you consented.
-        </p>
-        <p>
-          <strong>How you use {SITE_NAME}.</strong> To improve the product, we record how it is used: the pages you open, the buttons and links
-          you press, the forms you send, the features you use and the changes you save, with the time, and your browser, operating system and
-          whether you are on a phone. These records don&rsquo;t include your personal content: never what you type into a field, the text of your
-          resumes, cover letters, answers or documents, or the details in a web address. When you are signed in, they are kept with your account
-          so we can understand how people use each feature and fix what gets in their way. They are seen only by our team, kept for 180 days, and
-          deleted with your account. If you are signed out, we record them only after you accept analytics cookies, under a random id rather than
-          your name or email.
-        </p>
-        <p>
-          <strong>Other usage.</strong> Pages you view, recorded by the analytics tools listed in <a href="#cookies">Cookies and browser storage</a>
-          , plus the technical data any web server receives: IP address, browser, device and approximate location.
-        </p>
-        <p>We do not take card payments on the site, so we do not collect payment card details.</p>
       </>
     ),
   },
@@ -123,68 +96,33 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
     title: "Why we use it",
     body: (
       <>
-        <ul>
-          <li>
-            <strong>To run your account</strong>: signing you in, keeping you signed in, and showing your jobs, documents and progress. The
-            service cannot work without this.
-          </li>
-          <li>
-            <strong>To provide the tools</strong>: scoring a resume, drafting a cover letter, answering questions about a job, running
-            interview practice, filling application forms and finding people for a referral.
-          </li>
-          <li>
-            <strong>To email you</strong>: account and security email, and the updates you opted into (see <a href="#email">Email</a>).
-          </li>
-          <li>
-            <strong>To improve the product</strong>: understanding which listings, posts and tools people use.
-          </li>
-          <li>
-            <strong>To keep it safe and lawful</strong>: rate limits, spam and fraud prevention, security investigations and legal obligations.
-          </li>
-        </ul>
         <p>
-          Where the law asks for a legal basis, ours are: performing our contract with you (your account and the tools you use), your consent
-          (optional email, the extension&rsquo;s access to the application forms you ask it to fill, and data you choose to give us such as
-          demographic answers), our legitimate interests (security, analytics and improving the product), and legal obligation where one
-          applies.
+          We use information to provide the features you request, process payments, offer support, prevent abuse, improve the service
+          and meet our legal obligations. Where applicable, we rely on our agreement with you, our legitimate interests in running a
+          safe service, legal duties or your consent. You can withdraw consent for optional features.
         </p>
       </>
     ),
   },
   {
     id: "ai",
-    title: "AI processing",
+    title: "Career tools and resume checks",
     body: (
       <>
         <p>
-          The career tools send the text they need to AI providers, only when you use a tool. That text can include parts of your resume, the
-          job posting, your profile details and what you type into a chat. The providers are:
+          When you use a career tool, we may process the resume, job description, questions and messages relevant to your request.
+          Providers that help us analyse text, search public information or generate suggestions may receive the information needed for
+          that task. Check any suggestions before using them. Our scores are estimates and do not decide whether an employer hires you.
         </p>
-        <ul>
-          <li>
-            <strong>Groq</strong>, which runs the language model that writes scores, drafts, answers, coaching and interview reports. It
-            receives text only, never your audio.
-          </li>
-          <li>
-            <strong>Voyage AI</strong> (a MongoDB company), which turns resume and job text into numbers we use to match them.
-          </li>
-          <li>
-            <strong>ElevenLabs</strong>, for the voice features in <a href="#voice">Voice and interview practice</a>, and{" "}
-            <strong>Google Cloud Text-to-Speech</strong> when ElevenLabs is unavailable. Interview questions are read aloud this way, and a
-            question can quote your resume or the job posting.
-          </li>
-          <li>
-            <strong>Exa</strong>, a web search service used for referral search. It receives the company and role you are searching for, never
-            who you are.
-          </li>
-          <li>
-            <strong>ScrapingAnt</strong>, which fetches the job pages you import and the links you paste into a chat.
-          </li>
-        </ul>
+        <p id="resume-check">
+          <strong>Check resume fit.</strong> When you submit a resume, we analyse its contents and look for your contact email. Our
+          authorised team may review the submission to support your check, answer questions or help with a demo. The private review
+          copy is scheduled for automatic deletion after 30 days. Resumes you separately save to your account have their own retention
+          period.
+        </p>
         <p>
-          Each provider handles the data under its own terms. If you would rather your text was not processed this way, don&rsquo;t use those
-          tools; the rest of the service works without them. The career coach uses your job-search activity as context only while &ldquo;AI
-          coaching&rdquo; is switched on in Settings.
+          We use a protected record of your IP address to limit guest checks to one per address. We keep that record separately from
+          your resume for as long as the limit applies. People sharing a network may share that free check.
         </p>
       </>
     ),
@@ -195,42 +133,17 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          <strong>Interview practice is a recorded voice session.</strong> When voice practice is available, every session is recorded, and the
-          setup screen says so before you start. Here is what happens:
-        </p>
-        <ul>
-          <li>
-            your microphone is recorded in your browser and uploaded in short pieces while you speak. It records whatever it picks up, including
-            the interviewer&rsquo;s questions if they play through your speakers, so headphones keep the recording to your answers;
-          </li>
-          <li>
-            the live interviewer runs on <strong>ElevenLabs</strong>, which receives your voice as you speak and the text of each reply;
-          </li>
-          <li>
-            afterwards, <strong>ElevenLabs</strong> also transcribes the whole recording for your report;
-          </li>
-          <li>
-            our own analysis service measures how you used your voice, such as pace, pauses, pitch movement and loudness, each compared with the
-            rest of your session. It receives the audio but not the transcript or who you are, and keeps nothing afterwards;
-          </li>
-          <li>Groq then writes your report from the transcript and those measurements. It never receives the audio;</li>
-          <li>
-            the recording is stored with <strong>Cloudflare R2</strong> so you can play it back from your report. We do not use recordings to
-            identify you, and nothing we run tries to detect your mood or feelings or to guess where you are from.
-          </li>
-        </ul>
-        <p>
-          <strong>Talk mode</strong> in the career coach and &ldquo;Ask about a job&rdquo; also runs on ElevenLabs: it hears you as you speak and
-          reads answers aloud. We keep the conversation&rsquo;s text, not the audio.
+          Voice interviews are recorded. Your microphone can pick up background conversations, so choose a private place. We use the
+          recording to provide playback, a transcript and feedback on your answers and delivery, including pace and pauses. We do not
+          use your voice to identify you or infer your mood or origin.
         </p>
         <p>
-          <strong>How long we keep it.</strong> A recording, its transcript and its report are kept until you delete that session or your
-          account. Upload pieces and working copies are deleted once the report is made, and automatically within 7 days at most. ElevenLabs
-          keeps its own copies of what it processes under its own terms; deleting a session here does not delete them.
+          You can delete a practice session to remove its recording, transcript and report from your account. Temporary working copies
+          expire within seven days. Voice providers may retain separate copies under their own policies.
         </p>
         <p>
-          <strong>Dictation is different.</strong> The microphone button that types what you say uses your browser&rsquo;s own speech service.
-          We do not store that audio, but your browser may send it to its maker to turn into text: in Chrome, that is Google.
+          For voice conversations with our assistant, we keep the conversation text. We do not keep the audio. If you use dictation,
+          your browser or device may send audio to its speech provider.
         </p>
       </>
     ),
@@ -241,158 +154,78 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          <strong>LinkedIn connections.</strong> If you upload the Connections.csv file from your LinkedIn data export, we store each
-          connection&rsquo;s name, LinkedIn profile link, company, position, the date you connected, their email address if they chose to share
-          it with their connections, and any notes you add. We read the file and do not keep it.
+          If you import contacts, we keep the details you share, including names, roles, profile links, contact information and notes.
+          We discard the import file after reading it. Referral searches may add publicly available professional details and estimated
+          business emails, which are marked unverified.
         </p>
         <p>
-          <strong>Referral search.</strong> When you search for people at a company, we search the public web and store the results for you: a
-          person&rsquo;s name, title, location, profile link and the company&rsquo;s phone number, and an email address that is either one we
-          found or a likely one worked out from the company&rsquo;s email format. Likely addresses are labelled as unverified. We never look for
-          personal phone numbers.
-        </p>
-        <p>
-          These people are visible only to you, and we do not contact them: any message is sent by you, from your own email or LinkedIn. You can
-          delete contacts one at a time or all together; saved searches and referral requests are removed when you delete your account. If you
-          appear in a user&rsquo;s contacts or search results and want your details removed, write to <Mail />.
+          You can delete these contacts. We do not send outreach to them on your behalf. If your contact information appears here,
+          write to <Mail /> to request correction or removal.
         </p>
       </>
     ),
   },
   {
     id: "extension",
-    title: "The Chrome extension",
+    title: "Browser extension",
     body: (
       <>
         <p>
-          The extension works on job application pages: Greenhouse, Lever and Ashby, plus any other site you switch it on for. It does not run in
-          incognito windows. On those pages it reads the form&rsquo;s questions, what is filled in on the form, and the job details shown on the
-          page.
+          The extension reads job and application pages to help you fill forms, recover drafts and track applications. It uses your
+          profile, resume, saved answers and the fields on the page. Review the information before submitting it.
         </p>
         <p>
-          <strong>It acts on your consent.</strong> Installing the extension, switching it on for a site and pressing a fill button is how you
-          give it access: to read that application form, and to use your {SITE_NAME} data to fill it for you. You can switch any part of it off
-          in the extension&rsquo;s Settings, or remove it, at any time.
-        </p>
-        <p>
-          <strong>We use this data to fill your applications, and nothing else.</strong> What the extension reads, saves and remembers is used
-          only to fill your application forms, to save your progress on them, and to track the applications you send. We do not use it for any
-          other purpose, and we do not sell it or share it with advertisers.
-        </p>
-        <ul>
-          <li>
-            It fills fields only when you ask (&ldquo;Autofill from my resume&rdquo; or &ldquo;Continue my draft&rdquo;), or as forms load if you
-            switch that on. Question labels are sent to Groq only for the questions you ask AI to answer; demographic questions never are.
-          </li>
-          <li>It never reads or fills identity numbers, bank or card numbers, passwords or dates of birth, and it never submits a form for you.</li>
-          <li>
-            <strong>Application drafts.</strong> While you fill in a form, what is on it (your answers and the contact details it asks for) is
-            saved to your account, so a refresh, a lost connection or a closed tab does not lose your work. Demographic answers, identity numbers
-            and files are never part of a draft. When you apply, the draft&rsquo;s answers to the form&rsquo;s questions are added to that
-            application in your tracker. A draft is deleted 90 days after you last changed it, or 30 days after you apply, and you can delete one
-            yourself at any time.
-          </li>
-          <li>
-            <strong>Demographic answers stay in your browser.</strong> When you answer a question about your gender, ethnicity, veteran status,
-            disability, sexual orientation or similar on an application form, the extension remembers your answer in this browser so it can fill
-            the same question on your next application. It is never sent to us or to any AI provider. This is on by default: switch off
-            &ldquo;Remember my answers to demographic questions&rdquo; in the extension&rsquo;s Settings and every answer it kept is deleted.
-            Removing the extension deletes them too. Answers you save on {SITE_NAME} itself fill these questions only if you switch that account
-            setting on.
-          </li>
-          <li>
-            When it attaches your resume or a cover letter to a form, it notes which one in this browser, so &ldquo;Continue my draft&rdquo; can
-            attach the same one again.
-          </li>
-          <li>
-            When it sees an application submitted, it asks whether you applied, with Yes, No and a 10-second countdown. Yes saves it to your
-            tracker, No saves nothing, and if you choose neither it is saved when the countdown ends. Switch automatic saving off and it only
-            asks.
-          </li>
-        </ul>
-        <p>
-          It talks only to {SITE_URL}, using your existing sign-in, and keeps its settings, unsent drafts and the browser-only data above in your
-          browser&rsquo;s extension storage.
+          Drafts exclude files, identity numbers and demographic answers. If you allow the extension to remember sensitive demographic
+          answers, they stay in your browser. You can turn this off and clear the saved answers in extension settings. Submitted
+          answers go to the employer.
         </p>
       </>
     ),
   },
   {
     id: "others-see",
-    title: "What other people can see",
+    title: "What others can see",
     body: (
       <>
-        <p>Most of your data is visible only to you. The exceptions are:</p>
-        <ul>
-          <li>
-            <strong>Pods.</strong> If you join an accountability pod, its members see your name and photo, your streak, how many applications
-            you logged this week, whether you logged today, and your posts and votes in the pod. Members are emailed when someone new joins. When
-            you log a job offer, the pod sees a post saying you landed that role at that company. Pods are rearranged weekly, and inactive members
-            are removed.
-          </li>
-          <li>
-            <strong>Invites.</strong> If you joined through someone&rsquo;s invite link, they see your name, when you joined, and whether you
-            became a paying member.
-          </li>
-          <li>
-            <strong>Recommendations.</strong> Our team may put candidates forward to hiring companies. If you are put forward, your name and the
-            answers you give to that company&rsquo;s questions are shared with its hiring team.
-          </li>
-          <li>
-            <strong>Things you share.</strong> Share cards and captions leave the site only when you press a share button, and their links carry
-            your invite code.
-          </li>
-        </ul>
+        <p>
+          Employers receive applications you submit and information shared through referrals and recommendations. If our team
+          recommends you, the hiring team may see your name and answers. Connected assistants can access the information you authorise,
+          including shared projects. You can revoke access in Settings.
+        </p>
+        <p>
+          Members of your accountability group can see your name, photo, streak, activity totals, posts, votes and job offer updates,
+          including the role and company. Members receive notices when someone joins. A person who invited you can see your name, when
+          you joined and whether you became a paying member.
+        </p>
       </>
     ),
   },
   {
     id: "sharing",
-    title: "Who we share it with",
+    title: "Who we share information with",
     body: (
       <>
         <p>
-          <strong>We do not sell your personal information, and we do not share it with advertisers.</strong> We share data with the service
-          providers that make the site work, and only so they can do that work:
-        </p>
-        <ul>
-          <li>
-            hosting and infrastructure: Vercel (the website), MongoDB Atlas (our database), CloudAMQP (background jobs), and the hosts that run
-            our services and caches;
-          </li>
-          <li>Cloudflare R2, which stores your documents, profile photo, voice recordings and interview audio;</li>
-          <li>Google and GitHub, if you choose to sign in with them;</li>
-          <li>
-            the AI and voice providers in <a href="#ai">AI processing</a>: Groq, Voyage AI, ElevenLabs, Google Cloud Text-to-Speech, Exa and
-            ScrapingAnt;
-          </li>
-          <li>Resend, which delivers our email;</li>
-          <li>Google Analytics (only if you accept analytics cookies) and Vercel Analytics, which tell us how the site is used.</li>
-        </ul>
-        <p>
-          We may also disclose data if the law requires it, to protect our rights or someone&rsquo;s safety, or to a buyer if the business is ever
-          sold. In that case this policy continues to apply until it is replaced and you are told.
+          We share information with providers that help us run the site, store files, verify sign-ins, take payments, process career
+          and voice requests, send emails and measure usage. They receive information needed for those services. We may also share
+          information when required by law, to protect people or our rights, or as part of a business transfer.
         </p>
       </>
     ),
   },
   {
     id: "email",
-    title: "Email",
+    title: "Service emails and follow-ups",
     body: (
       <>
         <p>
-          <strong>Always sent</strong>, because they are part of running your account: sign-up, email confirmation, password reset and change,
-          account deletion notices, a low credit balance, an AI report you were waiting for, and pod membership notices.
+          We send account, security, billing and service messages. After a resume check we may use the email on your resume to follow
+          up about the check or a related demo. Only submit your own resume. A resume check does not subscribe you to promotional
+          emails. If you receive a follow-up in error, contact <Mail />.
         </p>
         <p>
-          <strong>Optional</strong>, each switched in Settings and each with a one-click unsubscribe link: the weekly digest, replies on
-          recommendations, pod activity, product news, and offers and early access (such as a free month or the waitlist closing). The digest,
-          recommendation replies and offers start switched on; the others start off.
-        </p>
-        <p>
-          Downloading a free guide does not sign you up to any email. To have your address removed from our guide sign-up list, write to{" "}
-          <Mail />.
+          Optional updates, including job digests, product news and offers, can be managed in Settings or through the unsubscribe link.
+          You can still receive messages needed for your account or requested services.
         </p>
       </>
     ),
@@ -403,72 +236,38 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          <strong>Essential cookies</strong> keep you signed in, protect forms against cross-site request forgery and remember your cookie choice
-          (<code>rww_consent</code>, for a year). If you follow someone&rsquo;s invite link, a cookie remembers the invite for 30 days so it counts
-          when you sign up. These are always on.
+          We use essential browser storage to keep you signed in, secure forms and remember preferences, including your chosen country
+          and whether you used your free check. We remember cookie choices for one year and invite links for 30 days. Your browser may
+          keep unsent drafts and recently viewed data.
         </p>
         <p>
-          <strong>Analytics.</strong> Google Analytics sets cookies and records which pages are visited. It loads only after you accept analytics
-          cookies, and not at all if you reject them or haven&rsquo;t chosen yet. Vercel Analytics measures visits and page speed without cookies,
-          so it runs on every page. We don&rsquo;t use Hotjar.
-        </p>
-        <p>
-          <strong>Our own usage records.</strong> If you are signed out and accept analytics cookies, your browser keeps a random id (
-          <code>rww_track_anon</code>) so the pages and presses of one visitor can be told apart; see{" "}
-          <a href="#what-we-collect">What we collect</a>. Each tab also keeps a random visit id (<code>rww_track_session</code>) until it is closed.
-        </p>
-        <p>
-          <strong>Your choice.</strong> Change it any time from &ldquo;Cookie settings&rdquo; at the bottom of every page. Turning analytics off
-          removes Google Analytics&rsquo; cookies from your browser.
-        </p>
-        <p>
-          <strong>Browser storage.</strong> To keep the dashboard fast we keep a copy of some of your data, such as your settings, profile and
-          tracker, in your browser for up to 24 hours, and clear it when you sign out. Unsent drafts and small preferences are also kept in your
-          browser and stay on your device. The Chrome extension keeps its own data in your browser as well; see{" "}
-          <a href="#extension">The Chrome extension</a>.
-        </p>
-        <p>
-          Your browser can block or delete cookies; blocking the essential ones stops sign-in working. Links we share can carry campaign tags (
-          <code>utm_*</code>) so we know which post or email brought someone here.
+          Optional analytics cookies help us understand how people use the site. You can refuse them. We also measure page visits and
+          performance without cookies. Clearing browser storage resets local preferences but does not renew a used free check.
         </p>
       </>
     ),
   },
   {
     id: "retention",
-    title: "How long we keep it",
+    title: "How long we keep information",
     body: (
-      <ul>
-        <li>
-          <strong>Account and content</strong>: until you delete it or your account.
-        </li>
-        <li>
-          <strong>Voice recordings, transcripts and reports</strong>: until you delete the session or your account. Upload pieces and working
-          copies go within 7 days.
-        </li>
-        <li>
-          <strong>Application drafts</strong>: 90 days after you last changed one, or 30 days after you apply.
-        </li>
-        <li>
-          <strong>Demographic answers the extension remembers</strong>: in your browser only, until you switch that off or remove the
-          extension. We never hold them.
-        </li>
-        <li>
-          <strong>Signed-in devices</strong>: 30 days after last use, or until you sign the device out.
-        </li>
-        <li>
-          <strong>Confirmation and password reset links</strong>: 24 hours and 30 minutes.
-        </li>
-        <li>
-          <strong>Notifications</strong>: 90 days.
-        </li>
-        <li>
-          <strong>Guide sign-ups</strong>: until you ask us to remove them.
-        </li>
-        <li>
-          <strong>Operational and security logs</strong>: a limited period, overwritten as new logs are written.
-        </li>
-      </ul>
+      <>
+        <ul>
+          <li>
+            Account content, saved documents and interview reports stay until you delete them or your account. We schedule resume-check
+            review copies for deletion after 30 days.
+          </li>
+          <li>Application drafts expire 90 days after your last change or 30 days after you apply.</li>
+          <li>
+            Signed-in device records expire after 30 days of inactivity. Notifications expire after 90 days and usage records after 180
+            days.
+          </li>
+          <li>
+            We keep guide sign-ups until you request removal. We retain limited billing, email delivery and security records as needed
+            for accounting, delivery preferences and abuse prevention.
+          </li>
+        </ul>
+      </>
     ),
   },
   {
@@ -477,100 +276,70 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          <strong>Download your data</strong> from Settings → Privacy → Download my data. You get a JSON file with your account, content and
-          activity across our services. Uploaded files are not inside it; you can download those from your documents.
+          Use Settings → Privacy to download your data. Download uploaded files separately from Documents. To delete your account, go
+          to Settings → Account. We lock the account immediately. You can cancel deletion within seven days.
         </p>
         <p>
-          <strong>Delete your account</strong> from Settings → Account. Your account is locked and signed out everywhere at once, then deleted 7
-          days later; you can cancel before then, and we email you either way. Deletion removes your profile, content, documents, recordings,
-          contacts, pod membership, invites and settings. We keep:
-        </p>
-        <ul>
-          <li>a record of credit purchases and spending with your identity removed, for our accounts;</li>
-          <li>a note that an account with your ID was deleted, for 90 days, so it cannot be restored by mistake;</li>
-          <li>your guide sign-up email, if you gave one, until you ask us to remove it;</li>
-          <li>copies held by our providers under their own terms, such as ElevenLabs.</li>
-        </ul>
-        <p>You can also ask us to:</p>
-        <ul>
-          <li>give you a copy of the data we hold about you;</li>
-          <li>correct anything that is wrong or incomplete;</li>
-          <li>delete specific data;</li>
-          <li>stop optional email (the unsubscribe link does this instantly);</li>
-          <li>restrict or object to a particular use, where the law gives you that right.</li>
-        </ul>
-        <p>
-          Write to <Mail /> and we will respond within 30 days; we may need to confirm who you are first. If you are unhappy with our answer, you
-          can complain to the Nigeria Data Protection Commission or to the data protection authority where you live.
+          We keep de-identified credit records and a deletion record for 90 days to prevent accidental restoration. Providers may have
+          their own retention periods. To request a copy, correction, deletion or restriction, or to object to processing, contact{" "}
+          <Mail />. We may verify your identity and will respond within 30 days. You may also contact your local data protection
+          authority.
         </p>
       </>
     ),
   },
   {
     id: "security",
-    title: "Security",
+    title: "Keeping your information safe",
     body: (
-      <p>
-        Traffic is encrypted in transit, passwords and one-time links are stored only as hashes, stored documents are private and opened through
-        short-lived links, sessions can be revoked per device, and access to production data is limited to the people who need it. No system is
-        perfectly secure, so we cannot guarantee absolute security. If a breach affects your data, we will tell you and the relevant authority as
-        the law requires.
-      </p>
+      <>
+        <p>
+          We protect information during transfer and limit access to people who need it for their work. You can review signed-in
+          devices and sign them out. If a security incident affects you, we will notify you and the relevant authorities as required.
+        </p>
+      </>
     ),
   },
   {
     id: "transfers",
-    title: "Where your data goes",
+    title: "Where we process information",
     body: (
-      <p>
-        We operate from {JURISDICTION}, and our providers run in several countries, including the United States and the European Union, so your
-        data may be processed outside the country you live in. When it is, we rely on the safeguards those providers offer, such as standard
-        contractual clauses.
-      </p>
+      <>
+        <p>
+          We operate from {JURISDICTION}. Our providers may process information in other countries, including the United States and
+          countries in the European Union. We use appropriate safeguards for international transfers, including contractual
+          protections.
+        </p>
+      </>
     ),
   },
   {
     id: "children",
     title: "Children",
     body: (
-      <p>
-        The service is not for people under 16. We do not knowingly collect their data, and if we learn that we have, we delete it. If you
-        believe a child has given us information, tell us at <Mail />.
-      </p>
+      <>
+        <p>
+          Our service is for people aged 16 and older. If you believe a child under 16 has provided personal information, please
+          contact <Mail /> so we can remove it.
+        </p>
+      </>
     ),
   },
   {
     id: "changes",
     title: "Changes and contact",
     body: (
-      <p>
-        We update this policy as the product and the law change. The date at the top shows the current version, and we will give reasonable
-        notice of anything that materially affects you. Questions, requests or complaints: <Mail />.
-      </p>
+      <>
+        <p>
+          We will give reasonable notice of material changes. For any privacy question, request or complaint, email <Mail />.
+        </p>
+      </>
     ),
   },
 ];
 
 const Page = () => (
-  <div className="min-h-screen bg-white">
-    <header
-      className="relative overflow-hidden border-b-2 border-primary bg-primary2"
-      style={{ backgroundImage: "radial-gradient(#222325 0.9px, transparent 0.9px)", backgroundSize: "22px 22px" }}>
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,_#f9f8f1_40%,_rgba(249,248,241,0.55)_75%,_rgba(249,248,241,0.2)_100%)]" />
-      <div className="relative mx-auto max-w-[1120px] px-4 pb-10 pt-10 md:pb-14 md:pt-14">
-        <span className="inline-flex items-center gap-2 rounded-full border-2 bg-secondary px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-primary br-shadow">
-          Legal
-        </span>
-        <h1 className="mt-5 text-[2.25rem] font-extrabold leading-[1.05] tracking-[-0.025em] text-primary md:text-[3.25rem]">
-          Privacy Policy
-        </h1>
-        <p className="mt-4 max-w-[62ch] text-base leading-relaxed text-primary/70 md:text-lg">
-          What we collect, why we collect it, who we share it with, and how to get it back or get it deleted.
-        </p>
-        <p className="mt-4 text-sm font-semibold text-primary/55">Last updated {LAST_UPDATED}</p>
-      </div>
-    </header>
-
+  <div className="rw-doc min-h-screen">
     <div className="mx-auto max-w-[1120px] px-4 py-10 md:py-14 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14">
       <nav aria-label="On this page" className="mb-10 lg:sticky lg:top-24 lg:mb-0 lg:self-start">
         <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-primary/55">On this page</p>
@@ -586,15 +355,26 @@ const Page = () => (
         </ol>
       </nav>
 
-      <main className="post-prose min-w-0">
-        {sections.map((section, i) => (
-          <section key={section.id} aria-labelledby={section.id}>
-            <h2 id={section.id} className="scroll-mt-24">
-              {i + 1}. {section.title}
-            </h2>
-            {section.body}
-          </section>
-        ))}
+      <main className="min-w-0">
+        <header className="mb-10">
+          <h1 className="mt-5 text-[2.25rem] font-extrabold leading-[1.05] tracking-[-0.025em] text-primary md:text-[3.25rem]">
+            Privacy Policy
+          </h1>
+          <p className="mt-4 max-w-[62ch] text-base leading-relaxed text-primary/70 md:text-lg">
+            What we collect, why we collect it, who we share it with, and how to get it back or get it deleted.
+          </p>
+          <p className="mt-4 text-sm font-semibold text-primary/55">Last updated {LAST_UPDATED}</p>
+        </header>
+        <div className="post-prose">
+          {sections.map((section, i) => (
+            <section key={section.id} aria-labelledby={section.id}>
+              <h2 id={section.id} className="scroll-mt-24">
+                {i + 1}. {section.title}
+              </h2>
+              {section.body}
+            </section>
+          ))}
+        </div>
       </main>
     </div>
   </div>

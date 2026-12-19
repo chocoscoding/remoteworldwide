@@ -63,9 +63,9 @@ describe("the Basic gates", () => {
     for (const [name, gate] of Object.entries(BASIC_GATES)) assert.equal(gate.plan, "basic", name);
   });
 
-  it("give Free a little of each a month, except the pod and the one-letter count", () => {
+  it("allow monthly previews except planning, the pod and saved letter limits", () => {
     for (const [name, gate] of Object.entries(BASIC_GATES)) {
-      if (name === "pod" || name === "coverLetters") assert.equal(gate.freeMonthly, 0, name);
+      if (["pod","coverLetters","dailyPlan"].includes(name)) assert.equal(gate.freeMonthly, 0, name);
       else assert.ok(gate.freeMonthly > 0, name);
     }
   });
@@ -194,12 +194,11 @@ describe("the AI service's refusals (remoteworldwideai)", { skip: !existsSync(AI
 });
 
 describe("the backend's refusals (remoteworldwidebackend)", { skip: !existsSync(BACKEND) }, () => {
-  it("are the pod's, in the site's words, and leave the plan and recommendations open", () => {
+  it("gate the pod and daily plan edits on Basic and recommendations through eligibility", () => {
     assert.ok(backend("services/planGate.ts").includes("`${feature} is on ${PLAN_NAMES[min]} and up.`"));
     assert.ok(backend("routes/pod.routes.ts").includes(`requirePlan("basic", "The job-search pod")`));
     assert.equal(sentence("The job-search pod"), BASIC_GATES.pod.message);
-    // The daily plan is open to every tier; recommendations are Ultra's through eligibility, with no free one.
-    assert.doesNotMatch(backend("routes/task.routes.ts"), /requirePlan/);
+    assert.match(backend("routes/task.routes.ts"), /requirePlan\("basic", "Daily planning"\)/);
     assert.doesNotMatch(backend("routes/recommendation.routes.ts"), /requirePlan/);
     const eligibility = backend("services/recommendationEligibility.ts");
     assert.match(eligibility, /RECOMMENDATIONS_PLAN: PlanKey = "ultra"/);

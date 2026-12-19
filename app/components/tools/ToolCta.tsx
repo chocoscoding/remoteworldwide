@@ -32,17 +32,12 @@ export const ToolCta: FC<{
   );
 };
 
-/** The hero's action: the way into the tool, with a note for someone already signed in. */
-export const ToolHeroAction: FC<{ href: string; openLabel: string; tone?: "light" | "dark"; className?: string }> = ({ href, openLabel, tone = "light", className }) => {
+/** Guests use the inline checker. Members can also open their saved work. */
+export function SignedInToolLink({ href, label }: { href: string; label: string }) {
   const { status } = useSession();
-  const signedIn = status === "authenticated";
-  return (
-    <div className={cn("mt-8 flex flex-wrap items-center gap-4", className)}>
-      <Link href={signedIn ? href : signupWithNext(href)} className={cn(BASE, tone === "dark" ? JOIN_LOOKS.lime : JOIN_LOOKS.ink)}>
-        {signedIn ? openLabel : "Get started"}
-        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
-      </Link>
-      {signedIn ? <span className={cn("text-sm", tone === "dark" ? "text-white/70" : "text-primary/60")}>You&apos;re signed in.</span> : null}
-    </div>
-  );
-};
+  return status === "authenticated" ? (
+    <Link href={href} className="mt-5 inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4">
+      {label} <ArrowRight className="size-4" aria-hidden />
+    </Link>
+  ) : null;
+}

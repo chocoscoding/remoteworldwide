@@ -571,7 +571,7 @@ const CoachScreen: FC = () => {
       <header className="sticky top-0 z-10 h-16 flex items-center justify-between gap-4 px-8 bg-white/85 backdrop-blur-sm border-b border-black/10">
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="text-[17px] font-bold text-primary leading-tight truncate">Career coach</h1>
+            <h1 className="text-[17px] font-bold text-primary leading-tight truncate">Agent · Coaching</h1>
             {coachLock.locked && <PlanChip plan="basic" className="flex-none" />}
           </div>
           <p className="text-xs text-black/45 truncate">
@@ -720,8 +720,7 @@ const CoachScreen: FC = () => {
                     <>
                       <p className="text-[15px] font-bold text-primary">Your career coach comes with Basic</p>
                       <p className="mt-1.5 text-sm leading-relaxed text-black/50">
-                        A coach that knows your profile, applications and results, by text or by voice, plus a daily plan to work from. On Basic, the first 15
-                        replies every day are free.
+                        A coach that knows your profile, applications and results, by text or by voice, plus a daily plan to work from. Conversation is included within your daily plan limit.
                       </p>
                       <StickerButton variant="outline" size="sm" className="mt-4" onClick={coachLock.upgrade}>
                         Upgrade to Basic
@@ -927,7 +926,7 @@ const CoachScreen: FC = () => {
 const CoachFallback: FC = () => (
   <div className="h-screen flex flex-col bg-[#f6f6f6] overflow-hidden">
     <header className="sticky top-0 z-10 h-16 flex items-center justify-between gap-4 px-8 bg-white/85 backdrop-blur-sm border-b border-black/10">
-      <h1 className="text-[17px] font-bold text-primary leading-tight truncate">Career coach</h1>
+      <h1 className="text-[17px] font-bold text-primary leading-tight truncate">Agent · Coaching</h1>
       <NotificationBell />
     </header>
   </div>

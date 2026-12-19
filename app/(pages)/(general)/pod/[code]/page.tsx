@@ -75,7 +75,7 @@ export default async function PodInvitePage({ params }: Props) {
   if (session?.user) redirect(join);
 
   return (
-    <main className="flex min-h-[70vh] items-center justify-center px-4 py-14">
+    <main className="rw-public min-h-[70vh] px-5 py-14"><div className="rw-split mx-auto max-w-[1160px]">
       <div className="w-full max-w-[560px] rounded-2xl bg-white p-6 br-bold sm:p-9">
         <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-black/50">Pod invite</p>
         <h1 className="mt-2 text-balance text-[28px] font-extrabold leading-tight tracking-tight text-primary sm:text-[32px]">
@@ -110,6 +110,8 @@ export default async function PodInvitePage({ params }: Props) {
         </div>
         <p className="mt-4 text-xs text-black/50">{BASIC_GATES.pod.message}</p>
       </div>
-    </main>
+    <aside className="rw-box"><small>Example pod · This week</small><h2 className="!text-2xl">This week’s goals</h2>
+       {[["Tailored applications",3,5],["People to reach out to",1,3],["Practice interviews",1,1]].map(([goal,value,total])=><div key={goal} className="py-4"><div className="flex justify-between text-sm font-bold">{goal}<span>{value} / {total}</span></div><div className="mt-2 h-2 rounded-full bg-primary/10 overflow-hidden"><div className="h-full bg-secondary" style={{width:(Number(value)/Number(total)*100)+"%"}}/></div></div>)}
+    </aside></div></main>
   );
 }

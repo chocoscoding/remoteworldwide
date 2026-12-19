@@ -44,6 +44,7 @@ export interface UserBrief {
 }
 
 export interface ActivityOverview {
+  applyCountries?: { country: string; count: number }[];
   days: number;
   totals: { users: number; newUsers: number; activeToday: number; active7: number; active30: number; events: number; visitors: number; paying: number };
   plans: Record<PlanTier, number>;

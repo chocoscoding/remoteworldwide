@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { absoluteUrl, breadcrumbJsonLd, jsonLd } from "@/app/lib/seo";
-import { HUB_FAQ, RIVALS, RWW_BEST_FOR, RWW_NAME, checkedLabel, comparePath, lastChecked } from "@/app/lib/compare/rivals";
+import { HUB_FAQ, RIVALS, RWW_BEST_FOR, RWW_NAME, checkedLabel, comparePath } from "@/app/lib/compare/rivals";
 import FaqList from "@/app/components/pricing/FaqList";
 import CheckChip from "@/app/components/marketing/CheckChip";
-import Eyebrow from "@/app/components/marketing/Eyebrow";
 import { ToolCta } from "@/app/components/tools/ToolCta";
-import { CheckedOn, CompareCtaBand, CompareMatrix } from "@/app/components/compare/CompareTable";
+import { BrandMark } from "@/app/components/compare/BrandMark";
+import { CompareCtaBand, CompareMatrix } from "@/app/components/compare/CompareTable";
 
 // The comparisons' front door: one card per rival in app/lib/compare/rivals.ts, an at-a-glance
 // table, who should pick which, and questions. Rival names are allowed under /compare only; the
@@ -44,56 +44,47 @@ const faqLd = {
   mainEntity: HUB_FAQ.map((item) => ({ "@type": "Question", name: item.q, acceptedAnswer: { "@type": "Answer", text: item.a } })),
 };
 
-const H2 = "mt-4 text-balance text-[2rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl";
+const H2 = "text-balance text-[1.75rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl";
 
 export default function CompareHubPage() {
   return (
-    <div className="bg-[#f9f8f1] text-primary">
+    <div className="bg-white text-primary rw-compare">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(itemList) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbJsonLd([{ name: "Compare", path: "/compare" }])) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqLd) }} />
 
-      <section className="mx-auto max-w-[1200px] px-4 pb-14 pt-10 md:pb-20 md:pt-16">
+      <section className="mx-auto max-w-[1200px] px-4 pb-8 pt-10 md:pb-12 md:pt-16">
         <div className="mx-auto max-w-[820px] text-center">
-          <Eyebrow>Compare</Eyebrow>
-          <h1 className="isolate mt-6 text-balance text-[2.25rem] font-extrabold leading-[1.05] tracking-tight xs:text-5xl sm:text-6xl">
+          <h1 className="isolate text-balance text-[2.25rem] font-extrabold leading-[1.05] tracking-tight xs:text-5xl sm:text-6xl">
             How {RWW_NAME}{" "}
             <span className="relative inline-block whitespace-nowrap">
               <span className="absolute inset-x-[-0.1em] bottom-[0.05em] top-[0.52em] -z-10 -rotate-1 rounded-md bg-secondary" aria-hidden />
               compares.
             </span>
           </h1>
-          <p className="mx-auto mt-5 max-w-[620px] text-base leading-relaxed text-primary/70 md:text-lg">
-            Side by side with other job-search tools, from each tool&apos;s own public pages. Where they are stronger, we say so.
+          <p className="mx-auto mt-5 max-w-[620px] text-base text-primary/75 md:text-lg">
+            Compare pricing and features using each tool&apos;s public information.
           </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <ToolCta href="/dashboard" openLabel="Open your dashboard">
-              Start free
-            </ToolCta>
-          </div>
-          <CheckedOn className="mt-6" prefix="Last checked on" date={checkedLabel(lastChecked())} source="Each comparison shows its own date." />
         </div>
       </section>
 
       {/* One card per comparison */}
       <section className="mx-auto max-w-[1100px] px-4" aria-label="Comparisons">
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {RIVALS.map((rival) => (
             <li key={rival.slug}>
               <Link
                 href={comparePath(rival)}
-                className="group flex h-full flex-col rounded-[22px] bg-white p-6 br-plain-press sm:p-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                <h2 className="text-2xl font-extrabold tracking-tight">
-                  {RWW_NAME} vs {rival.name}
+                className="group block h-full rounded-2xl border border-primary/15 bg-primary2 p-5 hover:br-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <div className="mb-4 flex items-center justify-between gap-2 text-[11px] font-bold uppercase text-primary/70">
+                  {RWW_NAME} vs
+                  <ArrowRight className="size-5 shrink-0 transition-transform group-hover:translate-x-1" aria-hidden />
+                </div>
+                <h2 className="flex items-center gap-3 text-xl font-extrabold tracking-tight group-hover:underline">
+                  <BrandMark rival={rival} size={36} />
+                  {rival.name}
                 </h2>
-                <p className="mt-2 flex-1 text-sm leading-relaxed text-primary/70">{rival.about}</p>
-                <span className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm font-bold">
-                  <span className="inline-flex items-center gap-1.5">
-                    See the comparison
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
-                  </span>
-                  <span className="text-xs font-medium text-primary/55">Checked on {checkedLabel(rival.checkedOn)}</span>
-                </span>
+                <p className="mt-2 text-sm text-primary/70">Checked on {checkedLabel(rival.checkedOn)}</p>
               </Link>
             </li>
           ))}
@@ -101,11 +92,10 @@ export default function CompareHubPage() {
       </section>
 
       {/* At a glance */}
-      <section className="mx-auto max-w-[1100px] px-4 pt-24 md:pt-28" aria-labelledby="glance-heading">
+      <section className="mx-auto max-w-[1100px] px-4 pt-16 md:pt-20" aria-labelledby="glance-heading">
         <div className="mb-10 text-center">
-          <Eyebrow>At a glance</Eyebrow>
           <h2 id="glance-heading" className={H2}>
-            Everyone, side by side.
+            Compare features and prices
           </h2>
         </div>
         <CompareMatrix rivals={RIVALS} />
@@ -116,9 +106,8 @@ export default function CompareHubPage() {
       </section>
 
       {/* Who should pick which */}
-      <section className="mx-auto max-w-[900px] px-4 pt-24 md:pt-28" aria-labelledby="pick-heading">
+      <section className="mx-auto max-w-[900px] px-4 pt-16 md:pt-20" aria-labelledby="pick-heading">
         <div className="mb-10 text-center">
-          <Eyebrow>Who should pick which</Eyebrow>
           <h2 id="pick-heading" className={H2}>
             Pick the one that fits your search.
           </h2>
@@ -132,7 +121,7 @@ export default function CompareHubPage() {
               <Link
                 href={comparePath(rival)}
                 className="inline-flex min-h-[44px] flex-none items-center gap-1.5 text-sm font-bold underline decoration-secondary2 decoration-2 underline-offset-4 hover:decoration-primary">
-                vs {rival.name}
+                <BrandMark rival={rival} size={20} /> vs {rival.name}
               </Link>
             </li>
           ))}
@@ -151,11 +140,10 @@ export default function CompareHubPage() {
       </section>
 
       {/* Questions */}
-      <section className="mx-auto max-w-[820px] px-4 pt-24 md:pt-28" aria-labelledby="faq-heading">
+      <section className="mx-auto max-w-[820px] px-4 pt-16 md:pt-20" aria-labelledby="faq-heading">
         <div className="text-center">
-          <Eyebrow>FAQ</Eyebrow>
           <h2 id="faq-heading" className={H2}>
-            Comparisons, answered.
+            Frequently asked questions
           </h2>
         </div>
         <FaqList items={HUB_FAQ} />

@@ -9,7 +9,7 @@ const COMPANY = "Remote Worldwide";
 const CONTACT_EMAIL = "contact@remoteworldwide.net";
 const JURISDICTION = "the Federal Republic of Nigeria";
 const COURTS = "the courts of Lagos State, Nigeria";
-const LAST_UPDATED = "10 December 2026";
+const LAST_UPDATED = "17 December 2026";
 
 // The page title takes the root template ("%s | Remote Worldwide"); social cards don't, so they get the full name.
 const TITLE = "Terms and Conditions";
@@ -107,6 +107,12 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
     title: "Career tools and AI output",
     body: (
       <>
+        <p>
+          By using a free feature, you agree to these terms and acknowledge our <Link href="/privacy-policy">Privacy Policy</Link>.
+          Only submit your own resume. A guest gets one resume check per IP address. Signed-in users spend one credit per job checked,
+          including repeat checks. We may review your submission and use the email on your resume to follow up about your check or a demo.
+          Private review copies expire after 30 days. This does not subscribe you to marketing.
+        </p>
         <p>
           The dashboard includes tools such as resume building and ATS scoring, cover letters, interview preparation, application tracking
           and job-specific answers. Several of them produce output using artificial intelligence.
@@ -373,25 +379,7 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
 ];
 
 const Page = () => (
-  <div className="min-h-screen bg-white">
-    <header
-      className="relative overflow-hidden border-b-2 border-primary bg-primary2"
-      style={{ backgroundImage: "radial-gradient(#222325 0.9px, transparent 0.9px)", backgroundSize: "22px 22px" }}>
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,_#f9f8f1_40%,_rgba(249,248,241,0.55)_75%,_rgba(249,248,241,0.2)_100%)]" />
-      <div className="relative mx-auto max-w-[1120px] px-4 pb-10 pt-10 md:pb-14 md:pt-14">
-        <span className="inline-flex items-center gap-2 rounded-full border-2 bg-secondary px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-primary br-shadow">
-          Legal
-        </span>
-        <h1 className="mt-5 text-[2.25rem] font-extrabold leading-[1.05] tracking-[-0.025em] text-primary md:text-[3.25rem]">
-          Terms and Conditions
-        </h1>
-        <p className="mt-4 max-w-[62ch] text-base leading-relaxed text-primary/70 md:text-lg">
-          The rules for using {SITE_NAME}: the job board, the career tools and the emails we send. Written to be read, not to be endured.
-        </p>
-        <p className="mt-4 text-sm font-semibold text-primary/55">Last updated {LAST_UPDATED}</p>
-      </div>
-    </header>
-
+  <div className="rw-doc min-h-screen">
     <div className="mx-auto max-w-[1120px] px-4 py-10 md:py-14 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14">
       <nav aria-label="On this page" className="mb-10 lg:sticky lg:top-24 lg:mb-0 lg:self-start">
         <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-primary/55">On this page</p>
@@ -407,7 +395,13 @@ const Page = () => (
         </ol>
       </nav>
 
-      <main className="post-prose min-w-0">
+      <main className="min-w-0"><header className="mb-10"><h1 className="mt-5 text-[2.25rem] font-extrabold leading-[1.05] tracking-[-0.025em] text-primary md:text-[3.25rem]">
+          Terms and Conditions
+        </h1>
+        <p className="mt-4 max-w-[62ch] text-base leading-relaxed text-primary/70 md:text-lg">
+          The rules for using {SITE_NAME}: the job board, the career tools and the emails we send. Written to be read, not to be endured.
+        </p>
+        <p className="mt-4 text-sm font-semibold text-primary/55">Last updated {LAST_UPDATED}</p></header><div className="post-prose">
         {sections.map((section, i) => (
           <section key={section.id} aria-labelledby={section.id}>
             <h2 id={section.id} className="scroll-mt-24">
@@ -416,7 +410,7 @@ const Page = () => (
             {section.body}
           </section>
         ))}
-      </main>
+      </div></main>
     </div>
   </div>
 );

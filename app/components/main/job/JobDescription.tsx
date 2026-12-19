@@ -1,4 +1,5 @@
 "use client";
+import { countJobEvent } from "@/app/lib/jobs/countJobEvent";
 import React, { FC, Suspense, useEffect, useRef } from "react";
 import { Calendar, ChartNoAxesColumnIncreasing, MapPinned, Zap } from "lucide-react";
 import Link from "next/link";
@@ -35,21 +36,6 @@ const JobDescriptionSkeleton: FC = () => {
   );
 };
 
-/**
- * Counts one event for the admin's job page: a view of the page (`impression`) or a press of
- * "Apply Now" (`apply-click`), through the site's rewrite to the backend's POST /api/jobs/:id/<kind>.
- * A beacon outlives the tab switch the link causes and never holds anything up; anything that fails
- * here is dropped, because the visitor comes first.
- */
-const countJobEvent = (jobId: string, kind: "impression" | "apply-click") => {
-  const url = `/api/jobs/${encodeURIComponent(jobId)}/${kind}`;
-  try {
-    if (navigator.sendBeacon?.(url)) return;
-    void fetch(url, { method: "POST", keepalive: true }).catch(() => {});
-  } catch {
-    // Nothing to do: the page and its link work without it.
-  }
-};
 
 /** One impression per listing per tab, so a refresh or coming back to the page is not a second view. */
 const firstViewInTab = (jobId: string): boolean => {

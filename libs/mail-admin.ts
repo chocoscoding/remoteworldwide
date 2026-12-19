@@ -9,6 +9,7 @@
 // production build hides a thrown action's message (and the preview's 502 "The mail service is
 // not reachable" has to reach the screen). Only the admin check itself throws.
 
+import { threadDetail } from "@/app/lib/mail/thread-detail";
 import { requireAdminAction } from "@/app/lib/auth/action-guards";
 import { BackendError, backend, idSegment, isObjectId, type BackendInit } from "@/app/lib/backend";
 import type {
@@ -535,10 +536,7 @@ export const getThread = async (id: string) => {
   if (!okId(id)) return bad("Conversation not found");
   return run<ThreadDetail>(
     () => mail(`/inbox/${idSegment(id)}`),
-    (raw) => {
-      const r = (raw ?? {}) as Partial<ThreadDetail> & Record<string, unknown>;
-      return { thread: r.thread as ThreadDetail["thread"], messages: Array.isArray(r.messages) ? r.messages : [], person: (r.person ?? null) as ThreadDetail["person"] };
-    },
+    threadDetail,
   );
 };
 

@@ -30,6 +30,8 @@
 // is in (owner: the score "should always run once you update the job").
 
 import { FC, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useBilling } from "../settings/BillingProvider";
+import { tierAllows } from "@/app/lib/settings/types";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -120,6 +122,19 @@ const ApplyScreen: FC = () => {
   const open = useCallback((id: string) => router.push(`/dashboard/apply?session=${encodeURIComponent(id)}`), [router]);
   const leave = useCallback(() => router.push("/dashboard/apply"), [router]);
 
+  const { subscription } = useBilling();
+  if (!tierAllows(subscription.tier, "pro")) {
+    return <FrontFrame>
+      <section className="mx-auto max-w-xl rounded-2xl bg-white p-6 br-bold br-shadow">
+        <h2 className="text-xl font-bold">Apply with AI on Pro</h2>
+        <p className="my-3 text-sm leading-relaxed">Prepare tailored applications and review each one before it goes out. Any saved drafts stay in your account.</p>
+        <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
+          <a href="/dashboard/settings/billing" className="rounded-xl bg-[#222325] px-4 py-3 text-white">See plans</a>
+          <a href="/dashboard/tracker" className="underline">Track an application</a>
+        </div>
+      </section>
+    </FrontFrame>;
+  }
   if (!sessionId) return <FrontDoor onOpen={open} />;
   // Keyed on the session, so another one starts from a clean wizard.
   return <SessionLoader key={sessionId} id={sessionId} onLeave={leave} />;

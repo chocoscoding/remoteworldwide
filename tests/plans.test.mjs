@@ -62,7 +62,7 @@ describe("the four plans", () => {
     assert.deepEqual(
       FALLBACK_CATALOGUE.plans.map((p) => [p.key, p.name, p.priceCents, p.quarterlyPriceCents ?? null, p.yearlyPriceCents ?? null, p.monthlyCredits]),
       [
-        ["free", "Free", 0, null, null, 45],
+        ["free", "Free", 0, null, null, 15],
         ["basic", "Basic", 1700, 4500, 16300, 100],
         ["pro", "Pro", 3100, 8000, 29900, 200],
         ["ultra", "Ultra", 5700, 15000, 54900, 400],
@@ -120,13 +120,14 @@ describe("the comparison table's gates", () => {
     assert.deepEqual(row("Resume builder").values, { free: "1 resume", basic: "Unlimited", pro: "Unlimited", ultra: "Unlimited" });
   });
 
-  it("Pro: interview prep in full, one session a month below it", () => {
-    const prep = FEATURE_GROUPS.find((group) => group.title === "Interview prep").rows;
-    assert.ok(prep.some((r) => r.label === "Voice mock interviews"));
-    for (const r of prep.filter((r) => r.label !== "Salary negotiation prep")) assert.deepEqual(plansWith(r.label), ["free", "basic", "pro", "ultra"], r.label);
-    assert.deepEqual(plansWith("Salary negotiation prep"), ["pro", "ultra"]);
-    assert.deepEqual(row("Voice mock interviews").values, { free: "1 a month", basic: "1 a month" });
-    assert.deepEqual(ESTIMATOR_ITEMS.find((item) => item.key === "interviews").limits, { free: 1, basic: 1 });
+  it("offers a demo on Free, one Basic mock and full feedback on Pro", () => {
+    assert.deepEqual(plansWith("Likely interview questions"), ["basic","pro","ultra"]);
+    assert.deepEqual(row("Voice mock interviews").values, { free:"Demo", basic:"1 a month" });
+    for (const label of ["Delivery analysis", "Positioning, diction and grammar", "Salary negotiation prep"])
+      assert.deepEqual(plansWith(label), ["pro","ultra"]);
+    const interviews = ESTIMATOR_ITEMS.find(item => item.key === "interviews");
+    assert.deepEqual(interviews.plans, ["basic","pro","ultra"]);
+    assert.deepEqual(interviews.limits, {basic:1});
   });
 
   it("Ultra: recommendations to partner companies, the human CV review and priority support", () => {

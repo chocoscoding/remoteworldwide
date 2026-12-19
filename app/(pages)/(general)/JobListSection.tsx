@@ -1,54 +1,88 @@
 "use client";
-import React, { useState, useEffect, FC } from "react";
-import JobTileV2 from "@/app/components/main/JobTileV2";
-import { fetchLatestJobs } from "@/libs/query";
-import { JobTileType } from "@/types/main";
+import Link from "next/link";
+import { useState, useEffect } from "react";
+import { ArrowRight, Puzzle } from "lucide-react";
+import type { JobTileType } from "@/types/main";
+import JobTile from "@/app/components/main/JobTileV2";
+import { EXTENSION_URL } from "@/app/lib/extension/url";
+import PreviewScoreForm from "@/app/components/tools/PreviewScoreForm";
 import JobTileSkeletonList from "@/app/components/main/JobTileSkeletonList";
 
-const JobListSection: FC<{ latestJobs: JobTileType[] }> = ({ latestJobs }) => {
-  const [jobs, setJobs] = useState<JobTileType[]>(latestJobs);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string>("");
-
-  //function to fetch 10 jobs
-  const fetchJobs = async () => {
-    setLoading(true);
-    try {
-      const jobs = await fetchLatestJobs(10);
-      setJobs(jobs.data);
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        setError(error.message);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
+type Listing = { data: JobTileType[]; count: number };
+export default function JobListSection({ latestJobs, count }: { latestJobs: JobTileType[]; count: number | null }) {
+  const [feed, setFeed] = useState<Listing | null>();
+  const [retry, refresh] = useState(0);
   useEffect(() => {
-    //fetch jobs only if the data returned from serverside is empty
-    if (jobs.length < 1) {
-      fetchJobs();
-    }
-  }, []);
-
-  // loading skeleton
-  if (loading) {
-    return <JobTileSkeletonList amount={6} />;
-  }
-
-  // on error
-  if (error) {
-    return <p className="text-center font-bold my-3 text-red-500"> Error loading jobs</p>;
-  }
-
+    if (latestJobs.length) return;
+    const controller = new AbortController();
+    fetch("/api/jobs", { signal: controller.signal })
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const body = await r.json();
+        if (!Array.isArray(body.data)) throw Error();
+        if (!controller.signal.aborted) setFeed(body);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFeed(null);
+      });
+    return () => controller.abort();
+  }, [latestJobs.length, retry]);
+  const response = latestJobs.length ? { data: latestJobs, count } : feed;
+  const jobs = response?.data.slice(0, 10) || [];
   return (
-    <div>
-      {jobs.map((job, index) => (
-        <JobTileV2 key={index} {...job} />
-      ))}
-    </div>
+    <section className="rw-wrap rw-latest" aria-labelledby="latest">
+      <h2 id="latest" className="mb-6">
+        Latest vetted jobs
+      </h2>
+      <div className="rw-feed">
+        <div className="min-w-0">
+          {response === undefined ? (
+            <JobTileSkeletonList amount={5} />
+          ) : response === null ? (
+            <p role="alert">
+              Listings unavailable.{" "}
+              <button
+                className="underline"
+                onClick={() => {
+                  setFeed(undefined);
+                  refresh((x) => x + 1);
+                }}
+              >
+                Retry
+              </button>
+            </p>
+          ) : !jobs.length ? (
+            <p role="status">No open roles right now.</p>
+          ) : (
+            jobs.map((job) => <JobTile key={job.id || job.slug} {...job} />)
+          )}
+          <div className="mt-6 flex justify-center">
+            <Link className="rw-btn" href="/jobs">
+              View all {response?.count ? response.count.toLocaleString("en-US") + " " : ""}jobs <ArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+        <aside>
+          <div className="rw-box rw-fit-panel">
+            {jobs.length ? (
+              <PreviewScoreForm listings={jobs} fixHref="/dashboard/ats" />
+            ) : (
+              <Link href="/tools/ats-resume-checker" className="rw-btn">
+                Check my resume
+              </Link>
+            )}
+          </div>
+          <div className="rw-box rw-extension">
+            <h3 className="flex items-center gap-2">
+              <Puzzle size={21} /> Chrome extension
+            </h3>
+            <p>Fill applications on the employer’s site with your saved answers. Review before submitting.</p>
+            <a href={EXTENSION_URL} className="rw-btn" target="_blank" rel="noreferrer">
+              Add to Chrome
+            </a>
+          </div>
+        </aside>
+      </div>
+    </section>
   );
-};
-
-export default JobListSection;
+}

@@ -20,6 +20,7 @@
 // step 1 says what that costs (no warm-intro search). Reading a link that fails
 // falls through to the paste tab with the reason, as it always has.
 
+import { useSearchParams } from "next/navigation";
 import { useState, type FC, type FormEvent } from "react";
 import { ArrowRight, Briefcase, Clipboard, Link2, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -59,10 +60,11 @@ const unsavedBecause = (error: unknown) => `We couldn't save this job to your jo
 const withScheme = (input: string) => (/^https?:\/\//i.test(input) ? input : `https://${input}`);
 
 const StartApplication: FC<StartApplicationProps> = ({ onStart }) => {
-  const [mode, setMode] = useState<Mode>("link");
+  const boardQuery = useSearchParams().get("board")?.trim().slice(0,72) ?? "";
+  const [mode, setMode] = useState<Mode>(boardQuery ? "board" : "link");
   const [url, setUrl] = useState("");
   const [jd, setJd] = useState("");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(boardQuery);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);

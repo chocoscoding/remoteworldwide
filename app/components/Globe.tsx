@@ -49,47 +49,20 @@ function keepOldLook(canvas: HTMLCanvasElement) {
 
 export default function Globe() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const maxWidth = 700;
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    let phi = 0;
-    let width = 0;
-    let offset: [number, number] = [45, window.innerHeight];
-    let scaleFactor = 2;
-    const measure = () => {
-      if (window.innerWidth <= 1000 && canvas.offsetWidth == maxWidth) {
-        scaleFactor = 1.75;
-        offset = [45, window.innerHeight];
-      } else {
-        scaleFactor = 2;
-        offset = canvas.offsetWidth < maxWidth ? [0, window.innerHeight] : [45, window.innerHeight];
-      }
-      width = canvas.offsetWidth;
-    };
-    measure();
-
-    // cobe 0.6 drew into a buffer the canvas's own shape (its box is often not square, e.g.
-    // 700x650) but laid the globe out against a square "resolution" of width * scaleFactor.
-    // cobe 2 lays it out against the buffer itself. So the buffer stays the canvas's shape
-    // and the scale and offset are converted so every pixel lands where 0.6 put it.
-    // (cobe 2 takes CSS pixels and multiplies size and offset by the pixel ratio itself.)
-    const size = () => {
-      const w = canvas.clientWidth * DPR;
-      const h = canvas.clientHeight * DPR;
-      const r = width * scaleFactor;
-      const s = SCALE * (r / h);
-      const x = h * (1 / SCALE + offset[0] / r) - w / s;
-      const y = h * (offset[1] / r) - h * (1 / SCALE - 1 / s);
-      return { width: w / DPR, height: h / DPR, scale: s, offset: [x / DPR, y / DPR] as [number, number] };
-    };
+    let phi = -Math.PI / 2;
+    // The homepage gives the globe a square box. Keep the centre anchored
+    // to that box regardless of the browser window's height.
+    const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight, scale: SCALE });
 
     keepOldLook(canvas);
     const stylesBefore = new Set(document.head.querySelectorAll("style"));
     const globe = createGlobe(canvas, {
       devicePixelRatio: DPR,
       ...size(),
-      phi: 0,
+      phi,
       theta: 0.27,
       dark: 0,
       diffuse: 1,
@@ -133,6 +106,9 @@ export default function Globe() {
     canvas.style.opacity = "1";
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // The map texture loads asynchronously. Repaint the stationary globe
+    // after it decodes, even when the visitor has disabled animation.
+    const repaint = still ? window.setTimeout(() => globe.update({ phi }), 750) : undefined;
     let frame = 0;
     let onScreen = false;
     const tick = () => {
@@ -156,16 +132,17 @@ export default function Globe() {
     document.addEventListener("visibilitychange", sync);
 
     const onResize = () => {
-      measure();
       globe.update({ ...size(), phi });
     };
-    window.addEventListener("resize", onResize);
+    const resize = new ResizeObserver(onResize);
+    resize.observe(canvas);
 
     return () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(repaint);
       observer.disconnect();
       document.removeEventListener("visibilitychange", sync);
-      window.removeEventListener("resize", onResize);
+      resize.disconnect();
       globe.destroy();
     };
   }, []);
@@ -175,7 +152,6 @@ export default function Globe() {
         width: "100%",
         height: "100%",
         background: "transparent",
-        maxWidth: maxWidth,
         aspectRatio: 1,
         margin: "auto",
         position: "absolute",

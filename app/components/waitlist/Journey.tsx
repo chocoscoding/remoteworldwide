@@ -4,7 +4,6 @@ import { Fragment, useEffect, useRef, useState, type FC, type ReactNode } from "
 import { motion, useScroll, useSpring } from "motion/react";
 import { useLenis } from "lenis/react";
 import { cn } from "@/lib/utils";
-import Eyebrow from "@/app/components/marketing/Eyebrow";
 import JoinLink from "./JoinLink";
 import { ApplyVisual, FindVisual, RehearseVisual, ScoreVisual, TailorVisual, TrackVisual, type BoardJob } from "./JourneyVisuals";
 
@@ -36,7 +35,6 @@ const Journey: FC<{
   role: string;
   /** The chapters, in order; the six of the waitlist story when absent. */
   steps?: JourneyStep[];
-  eyebrow?: string;
   heading?: ReactNode;
   sub?: ReactNode;
   /** The calls to action (the pinned column's, the phone bar's); the waitlist's Join links when absent. */
@@ -45,7 +43,7 @@ const Journey: FC<{
   ctaNote?: string;
   /** The story's last beat, in place of the waitlist's ask. */
   closing?: ReactNode;
-}> = ({ jobs, role, steps, eyebrow = "How it works", heading, sub, cta = joinCta, ctaNote = "Free · No card needed", closing }) => {
+}> = ({ jobs, role, steps, heading, sub, cta = joinCta, ctaNote = "Free · No card needed", closing }) => {
   const sixChapters: Chapter[] = [
     {
       key: "find",
@@ -141,12 +139,11 @@ const Journey: FC<{
   };
 
   return (
-    <section className="mx-auto max-w-[1200px] px-4 pt-24 md:pt-32" aria-labelledby="journey-heading">
+    <section className="mx-auto max-w-[1200px] px-4 pt-8 md:pt-12" aria-labelledby="journey-heading">
       <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         {/* Pinned on desktop */}
         {/* 65px navbar + 32px; the whole column (about 630px) still fits a 768px-tall laptop. */}
         <div className="lg:sticky lg:top-[97px] lg:self-start">
-          <Eyebrow>{eyebrow}</Eyebrow>
           <h2
             id="journey-heading"
             className="mt-4 text-balance text-[2rem] font-extrabold leading-[1.06] tracking-tight sm:text-4xl md:text-5xl">

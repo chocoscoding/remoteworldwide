@@ -1,20 +1,5 @@
-// The sales story's words (sales plan, 2026-12-09), shared by /land-this-role and the home page.
-// Every claim here is real: the under-70 figure is from RemoteWorldwide's own first resume scores.
-
-import type { StoryLine } from "@/app/components/waitlist/ProblemStory";
 import type { JourneyStep } from "@/app/components/waitlist/Journey";
 
-/** Act one, inked in as it scrolls on /land-this-role and printed on the home page. */
-export const PROBLEM_LINES: StoryLine[] = [
-  { text: "A good remote role gets *hundreds* of applications." },
-  { text: "Screening software *ranks* most resumes low before a person reads them." },
-  { text: "More than half the people who score their resume on RemoteWorldwide get under 70 out of 100 the first time.", mark: true },
-];
-
-/** The line under the problem, before the way out. */
-export const PROBLEM_AFTER = "Sending more applications doesn't fix that. Sending better ones does.";
-
-/** Act two: the method, three steps. */
 export const METHOD_STEPS: JourneyStep[] = [
   {
     key: "match",
@@ -40,7 +25,7 @@ export const METHOD_STEPS: JourneyStep[] = [
 ];
 
 export const METHOD_HEADING = "Match. Apply. Rehearse.";
-export const METHOD_SUB = "Three steps that turn an application into an interview.";
+export const METHOD_SUB = "See how one job posting guides your resume, application and interview practice.";
 
 /** Ultra's referral, said once under the method. */
 export const REFERRAL_LINE = "On Ultra, we also recommend you directly to partner companies hiring on RemoteWorldwide.";

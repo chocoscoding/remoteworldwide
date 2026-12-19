@@ -332,7 +332,15 @@ const SavedReportBody: FC<SavedReportBodyProps> = ({ detail, track, backHref, ru
 
   const layout = layoutOf(detail);
   let body: ReactNode;
-  if (layout === "report") {
+  if(detail.status==="ready" && "basicReport" in detail && detail.basicReport) {
+    body=<section className="rounded-2xl border border-black/10 bg-white p-5">
+      <h2 className="text-xl font-semibold">Practice summary</h2>
+      <p className="my-2">{detail.overallScore==null?"No overall score available":"Overall score · "+detail.overallScore}</p>
+      <p>{detail.turns.filter(turn=>turn.who==="user").length} answers recorded</p>
+      <a className="mt-4 inline-block font-semibold underline" href="/dashboard/settings/billing">Unlock delivery analysis and detailed feedback on Pro</a>
+      {transcript}
+    </section>;
+  } else if (layout === "report") {
     body = (
       <PrepReport
         track={track}

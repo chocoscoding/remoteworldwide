@@ -3,7 +3,7 @@
 import { FC } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Chrome, CreditCard, Lock, MonitorSmartphone, SlidersHorizontal, User, UserCog } from "lucide-react";
+import { Bell, Chrome, CreditCard, KeyRound, Lock, MonitorSmartphone, SlidersHorizontal, User, UserCog } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +20,7 @@ export const SETTINGS_NAV: NavItem[] = [
   { href: "/dashboard/settings/notifications", label: "Notifications", hint: "Email and reminders", icon: Bell },
   { href: "/dashboard/settings/extension", label: "Browser extension", hint: "Autofill in Chrome", icon: Chrome },
   { href: "/dashboard/settings/billing", label: "Plan & billing", hint: "Credits, invoices, Pro", icon: CreditCard },
+  { href: "/dashboard/settings/api-keys", label: "API keys", hint: "Keys and connected apps", icon: KeyRound },
   { href: "/dashboard/settings/privacy", label: "Privacy", hint: "Who can find you", icon: Lock },
   { href: "/dashboard/settings/account", label: "Account", hint: "Email, password, sign-in", icon: UserCog },
   { href: "/dashboard/settings/sessions", label: "Sessions", hint: "Devices signed in", icon: MonitorSmartphone },

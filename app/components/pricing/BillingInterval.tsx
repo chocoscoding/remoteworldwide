@@ -63,18 +63,24 @@ export const BillingSwitch: FC<{
     0,
     OPTIONS.findIndex((option) => option.value === value),
   );
-  // The dashboard's sliding tab bar (components/dashboard/ui/SlidingTabs), owner 2026-10-27: a grey
-  // track with the hard br-shadow and a dark block that slides to the chosen billing. Equal-width
-  // cells keep the block's position pure arithmetic; each cell never shrinks below its own content.
+  // Keep the settings layout for the compact switch and its savings badges.
+  const pill = size === "md" && !savings;
   return (
     <div
       role="group"
       aria-label="Billing"
-      className={cn("br-shadow relative grid w-fit max-w-full rounded-xl bg-[#f0f0ea] p-1", className)}
+      className={cn(
+        "relative grid w-fit max-w-full p-1",
+        pill ? "rounded-full border border-primary/20 bg-[#f9f8f1]" : "br-shadow rounded-xl bg-[#f0f0ea]",
+        className,
+      )}
       style={{ gridTemplateColumns: `repeat(${OPTIONS.length}, minmax(max-content, 1fr))` }}>
       <span
         aria-hidden
-        className="pointer-events-none absolute bottom-1 left-1 top-1 rounded-lg bg-[#222325] transition-transform duration-200 ease-out motion-reduce:transition-none"
+        className={cn(
+          "pointer-events-none absolute bottom-1 left-1 top-1 bg-[#222325] transition-transform duration-200 ease-out motion-reduce:transition-none",
+          pill ? "rounded-full" : "rounded-lg",
+        )}
         style={{ width: `calc((100% - 0.5rem) / ${OPTIONS.length})`, transform: `translateX(${index * 100}%)` }}
       />
       {OPTIONS.map((option) => {
@@ -87,10 +93,13 @@ export const BillingSwitch: FC<{
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "relative z-10 flex cursor-pointer items-center justify-center whitespace-nowrap rounded-lg font-bold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
-              // On a phone the saving sits under the label, so three cells fit side by side.
-              size === "md" ? "min-h-11 flex-col gap-1 px-3 py-1.5 text-sm sm:flex-row sm:gap-2 sm:px-5" : "gap-1.5 px-3 py-1.5 text-xs",
-              active ? "text-white" : "text-black/55 hover:text-[#222325]",
+              "relative z-10 flex cursor-pointer items-center justify-center whitespace-nowrap font-bold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+              pill
+                ? "min-h-9 rounded-full px-2.5 text-[13px] sm:px-4 sm:text-sm"
+                : size === "md"
+                  ? "min-h-11 flex-col gap-1 rounded-lg px-3 py-1.5 text-sm sm:flex-row sm:gap-2 sm:px-5"
+                  : "gap-1.5 rounded-lg px-3 py-1.5 text-xs",
+              active ? "text-white" : "text-primary/75 hover:text-[#222325]",
             )}>
             {option.label}
             {saving ? (

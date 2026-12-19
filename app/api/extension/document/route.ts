@@ -35,7 +35,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { fileResponse, streamVaultFile } from "@/app/lib/extension/vault-file";
-import { builtResumeFile, letterFile, type DocumentFileResult, type DocumentFormat } from "@/app/lib/print/documents";
+import { draftResumeFile, builtResumeFile, letterFile, type DocumentFileResult, type DocumentFormat } from "@/app/lib/print/documents";
 
 export const runtime = "nodejs";
 // A PDF waits on the renderer's queue and one render (bounded at ~45s in
@@ -43,8 +43,8 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
-type Source = "vault" | "built" | "letter";
-const SOURCES: ReadonlySet<string> = new Set<Source>(["vault", "built", "letter"]);
+type Source = "draft" | "vault" | "built" | "letter";
+const SOURCES: ReadonlySet<string> = new Set<Source>(["draft", "vault", "built", "letter"]);
 
 /** A library (ai_documents) id. */
 const OBJECT_ID = /^[a-f\d]{24}$/i;
@@ -96,5 +96,6 @@ export async function POST(req: Request): Promise<Response> {
   if (!OBJECT_ID.test(id)) return fail(400, "A document is required.");
 
   const wanted = format as DocumentFormat;
+  if (source === "draft") return answer(await draftResumeFile(userId, id, wanted));
   return answer(source === "built" ? await builtResumeFile(userId, id, wanted) : await letterFile(userId, id, wanted));
 }

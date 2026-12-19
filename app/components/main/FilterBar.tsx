@@ -7,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useFilter, type DetailFilterKey } from "@/provider/FilterProvider";
 import { isDefaultRange, normalizeDateRange } from "@/lib/dateFilterUtils";
 import { FilterType } from "@/types/main";
+import JobDetailsFilters, { options as filterOptions } from "./JobDetailsFilters";
 import { cn } from "@/lib/utils";
 
 // The region and role chips that sat under this bar on /jobs, folded into its pills (owner,
@@ -28,8 +29,6 @@ const EXTRAS: Record<string, { heading: string; items: Extra[] }[]> = {
       ],
     },
   ],
-  // No country section under Region (owner, 2026-11-05): US, UK and Canada stay landing pages only
-  // (the navbar's Jobs menu and the footer).
 };
 /**
  * Visa sponsorship, its own pill (owner, 2026-11-05; it began as H1B under Roles). One choice at a
@@ -70,7 +69,8 @@ const FilterPill: FC<{
           "group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full pl-3.5 pr-2.5 text-sm font-semibold text-primary br-shadow-press transition-[transform,box-shadow,background-color] duration-100 ease-out data-[state=open]:translate-x-[2px] data-[state=open]:translate-y-[2px] data-[state=open]:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
           compact && "h-8 gap-1 pl-3 pr-2 text-xs sm:h-9 sm:gap-1.5 sm:pl-3.5 sm:pr-2.5 sm:text-sm",
           active ? "bg-secondary" : "bg-white",
-        )}>
+        )}
+      >
         {icon}
         {label}
         {count ? (
@@ -78,7 +78,12 @@ const FilterPill: FC<{
             {count}
           </span>
         ) : null}
-        <ChevronDown className={cn("h-4 w-4 opacity-50 transition-transform group-data-[state=open]:rotate-180", compact && "h-3.5 w-3.5 sm:h-4 sm:w-4")} />
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 opacity-50 transition-transform group-data-[state=open]:rotate-180",
+            compact && "h-3.5 w-3.5 sm:h-4 sm:w-4",
+          )}
+        />
       </button>
     </PopoverTrigger>
     <PopoverContent align="start" className={cn("w-64 border-primary/15 p-0", contentClassName)}>
@@ -141,7 +146,8 @@ const Chip: FC<{ label: string; onRemove: () => void }> = ({ label, onRemove }) 
       type="button"
       onClick={onRemove}
       aria-label={`Remove ${label}`}
-      className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30">
+      className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+    >
       <X className="h-3 w-3" />
     </button>
   </span>
@@ -177,7 +183,10 @@ const FilterBar: FC<{ className?: string; compact?: boolean }> = ({ className, c
   const visaOn = VISA_OPTIONS.filter(extraOn);
   const regions = [
     ...regionOptions,
-    ...EXTRA_REGIONS.filter((name) => !regionOptions.some((option) => option.label === name)).map((name) => ({ value: name, label: name })),
+    ...EXTRA_REGIONS.filter((name) => !regionOptions.some((option) => option.label === name)).map((name) => ({
+      value: name,
+      label: name,
+    })),
   ];
   // Two months side by side only where they fit; read when the popover opens.
   const [months, setMonths] = useState(2);
@@ -191,8 +200,18 @@ const FilterBar: FC<{ className?: string; compact?: boolean }> = ({ className, c
     { name: "Seniority", options: seniorityOptions, selected: selectedSeniority, set: setSelectedSeniority },
     { name: "Region", options: regions, selected: selectedRegions, set: setSelectedRegions },
   ];
+  // Include filters received from a home-page search, even when the role isn't a preset in this bar.
+  const additional = filterOptions.filter(
+    ({ key }) =>
+      detailFilters[key] && !["visaType", "visaSponsorship"].includes(key) && !(key === "roleCategory" && extrasOn("Roles").length),
+  );
+  const { salaryMin, salaryCurrency, salaryPeriod } = detailFilters;
+  const moreCount = additional.length + Number(Boolean(salaryMin));
   const hasChips =
-    dateLabel !== null || visaOn.length > 0 || groups.some((group) => group.selected.length + extrasOn(group.name).length > 0);
+    moreCount > 0 ||
+    dateLabel !== null ||
+    visaOn.length > 0 ||
+    groups.some((group) => group.selected.length + extrasOn(group.name).length > 0);
 
   return (
     // Compact, up to 415px wide the four pills take two rows in Manrope, but the fallback font shown
@@ -202,7 +221,8 @@ const FilterBar: FC<{ className?: string; compact?: boolean }> = ({ className, c
     <div
       role="group"
       aria-label="Filters"
-      className={cn("flex flex-wrap items-center gap-2", compact && "max-[415px]:min-h-[72px] max-[415px]:content-start", className)}>
+      className={cn("flex flex-wrap items-center gap-2", compact && "max-[415px]:min-h-[72px] max-[415px]:content-start", className)}
+    >
       <FilterPill
         label="Date range"
         active={dateLabel !== null}
@@ -211,7 +231,8 @@ const FilterBar: FC<{ className?: string; compact?: boolean }> = ({ className, c
         contentClassName="w-auto"
         onOpenChange={(open) => {
           if (open) setMonths(window.matchMedia("(min-width: 640px)").matches ? 2 : 1);
-        }}>
+        }}
+      >
         <Calendar
           buttonVariant="brutalist"
           mode="range"
@@ -258,9 +279,35 @@ const FilterBar: FC<{ className?: string; compact?: boolean }> = ({ className, c
         </ul>
       </FilterPill>
 
+      <FilterPill
+        label="More filters"
+        active={moreCount > 0}
+        count={moreCount}
+        compact={compact}
+        contentClassName="max-h-[min(70vh,var(--radix-popover-content-available-height))] overflow-y-auto w-72"
+      >
+        <JobDetailsFilters supplementary />
+      </FilterPill>
+
       {hasChips ? (
         <>
           <span aria-hidden className="mx-1 hidden h-5 w-px bg-primary/15 sm:block" />
+          {additional.map(({ key, label, values }) => {
+            const value = values.find(([code]) => code === detailFilters[key])?.[1] || detailFilters[key];
+            return (
+              <Chip
+                key={key}
+                label={key === "minHiringScore" ? label + " " + value : value}
+                onRemove={() => setDetailFilters({ [key]: "" })}
+              />
+            );
+          })}
+          {salaryMin && (
+            <Chip
+              label={salaryCurrency + " " + salaryMin + "+/" + salaryPeriod}
+              onRemove={() => setDetailFilters({ salaryMin: "", salaryCurrency: "", salaryPeriod: "" })}
+            />
+          )}
           {dateLabel ? <Chip label={dateLabel} onRemove={() => setDateRange(undefined)} /> : null}
           {groups.map((group) =>
             group.selected.map((label) => (
@@ -278,7 +325,8 @@ const FilterBar: FC<{ className?: string; compact?: boolean }> = ({ className, c
           <button
             type="button"
             onClick={clearFilters}
-            className="ml-1 text-xs font-semibold text-primary/60 underline-offset-2 hover:text-primary hover:underline">
+            className="ml-1 text-xs font-semibold text-primary/60 underline-offset-2 hover:text-primary hover:underline"
+          >
             Clear all
           </button>
         </>

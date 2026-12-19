@@ -1,11 +1,18 @@
 "use client";
+import { useFeatureAccess } from "@/app/lib/settings/useFeatureAccess";
+import { countries } from "@/app/lib/jobs/locationChoice";
 import { useFilter, type DetailFilterKey } from "@/provider/FilterProvider";
 import { ROLES } from "@/app/lib/landing/catalogue";
-const options: {
+export const options: {
   key: DetailFilterKey;
   label: string;
   values: [string, string][];
 }[] = [
+  {
+    key: "minHiringScore",
+    label: "Company hiring score",
+    values: Array.from({ length: 100 }, (_, i) => [String(100 - i), i === 0 ? "100" : 100 - i + "+"]),
+  },
   {
     key: "roleCategory",
     label: "Specialism",
@@ -48,17 +55,7 @@ const options: {
   {
     key: "countries",
     label: "Eligible country",
-    values: [
-      ["US", "United States"],
-      ["GB", "United Kingdom"],
-      ["CA", "Canada"],
-      ["DE", "Germany"],
-      ["FR", "France"],
-      ["NG", "Nigeria"],
-      ["IN", "India"],
-      ["BR", "Brazil"],
-      ["AU", "Australia"],
-    ],
+    values: countries,
   },
   {
     key: "worldwide",
@@ -71,31 +68,33 @@ const options: {
     values: [["archived", "Archived listings"]],
   },
 ];
-export default function JobDetailsFilters() {
+export default function JobDetailsFilters({ supplementary = false }: { supplementary?: boolean }) {
+  const {paid}=useFeatureAccess();
   const { detailFilters, setDetailFilter, setDetailFilters } = useFilter();
   return (
-    <div className="space-y-3 border-t pt-4 mt-3">
-      {options.map(({ key, label, values }) => (
-        <label key={key} className="block text-sm font-medium">
-          {label}
-          <select
-            aria-label={label}
-            className="mt-1 w-full rounded-md border p-2 bg-white text-primary"
-            value={detailFilters[key]}
-            onChange={(e) => setDetailFilter(key, e.target.value)}
-          >
-            <option value="">
-              {key === "status" ? "Open listings" : "Any"}
-            </option>
-            {values.map(([value, name]) => (
-              <option key={value} value={value}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-      ))}
-      <form
+    <div className={supplementary ? "space-y-3 p-4" : "space-y-3 border-t pt-4 mt-3"}>
+      {options
+        .filter(o=>paid||o.key!=="minHiringScore")
+        .filter((option) => !supplementary || !["visaType", "visaSponsorship"].includes(option.key))
+        .map(({ key, label, values }) => (
+          <label key={key} className="block text-sm font-medium">
+            {label}
+            <select
+              aria-label={label}
+              className="mt-1 w-full rounded-md border p-2 bg-white text-primary"
+              value={detailFilters[key]}
+              onChange={(e) => setDetailFilter(key, e.target.value)}
+            >
+              <option value="">{key === "status" ? "Open listings" : "Any"}</option>
+              {values.map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      {!paid ? <a className="block rounded-xl border border-black/10 p-3 text-sm font-semibold" href="/pricing">Salary and hiring score filters · Basic ↗</a> : <form
         key={`${detailFilters.salaryMin}:${detailFilters.salaryCurrency}:${detailFilters.salaryPeriod}`}
         onSubmit={(event) => {
           event.preventDefault();
@@ -127,11 +126,9 @@ export default function JobDetailsFilters() {
             defaultValue={detailFilters.salaryCurrency}
           >
             <option value="">Choose currency</option>
-            {["USD", "GBP", "EUR", "CAD", "AUD", "NGN", "INR"].map(
-              (currency) => (
-                <option key={currency}>{currency}</option>
-              ),
-            )}
+            {["USD", "GBP", "EUR", "CAD", "AUD", "NGN", "INR"].map((currency) => (
+              <option key={currency}>{currency}</option>
+            ))}
           </select>
           <select
             name="salaryPeriod"
@@ -148,14 +145,10 @@ export default function JobDetailsFilters() {
             ))}
           </select>
           <p className="text-xs text-gray-500">
-            Choose both currency and period. Only supported base-pay ranges are
-            compared; bonuses and estimates are excluded.
+            Choose both currency and period. Only supported base-pay ranges are compared; bonuses and estimates are excluded.
           </p>
           <div className="flex gap-3">
-            <button
-              type="submit"
-              className="rounded-md bg-primary text-white px-3 py-2 text-sm"
-            >
+            <button type="submit" className="rounded-md bg-primary text-white px-3 py-2 text-sm">
               Apply salary
             </button>
             {detailFilters.salaryMin && (
@@ -175,7 +168,7 @@ export default function JobDetailsFilters() {
             )}
           </div>
         </fieldset>
-      </form>
+      </form>}
     </div>
   );
 }

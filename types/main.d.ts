@@ -23,6 +23,8 @@ export interface Job {
 }
 
 export interface Company {
+  hiringScore?:number;
+  scoreExplanation?:string|null;
   sponsorshipHistory?: {periodStart:string;periodEnd:string;certifiedCases:number;medianWage:number|null;topTitles:string[];lastFilingDate:string|null;sourceUrl:string;sourceUrls?:string[];matchStatus:"reviewed"|"unreviewed";updatedAt:string;wageCurrency:"USD";wagePeriod:"year";wageSampleCount?:number;wageBasis?:string} | null;
   hiringProfile?: CompanyHiringProfile | null;
   hiringRegions?: string[];
@@ -43,6 +45,7 @@ export interface Company {
 
 /** How a listing is doing, on the admin's job page. */
 export interface JobStats {
+  applyCountries?: { country: string; count: number }[];
   applyClicks: number;
   lastApplyClickAt: string | null;
   impressions: number;
@@ -83,7 +86,7 @@ export interface FilterData2 {
   regions: Option[];
 }
 
-export interface CompanyList extends Pick<Company, "slug" | "name" | "about" | "logo"> {
+export interface CompanyList extends Pick<Company, "hiringScore" | "slug" | "name" | "about" | "logo"> {
   _count: {
     jobs: number;
   };
@@ -136,6 +139,7 @@ export interface JobTileType {
   title: string;
   id: string;
   company: {
+    hiringScore?:number;
     logo: string;
     name: string;
     slug: string;
@@ -150,6 +154,7 @@ export interface OneJobListType {
   title: string;
   id: string;
   company: {
+    hiringScore?:number;
     logo: string;
     name: string;
     slug: string;

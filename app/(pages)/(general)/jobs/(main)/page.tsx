@@ -68,7 +68,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const [{ data: filters }, ads, initialJobs] = await Promise.all([getFilters(), showsAds(), firstJobs(queryOf(params))]);
   if (initialJobs && page > Math.max(1, Math.ceil(initialJobs.count / 50))) notFound();
   return (
-    <main className="p-3 md:p-6 w-full max-w-[1300px] m-auto min-h-screen">
+    <main className="p-3 md:p-6 w-full max-w-[1560px] m-auto min-h-screen">
       <h1 className="text-2xl md:text-3xl font-bold text-center">
         {params.status === "archived" ? "Archived remote jobs" : "Remote jobs worldwide"}
         {page > 1 ? `, page ${page}` : ""}

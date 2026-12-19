@@ -29,6 +29,7 @@ export const DETAIL_FILTER_KEYS = [
   "employmentType",
   "visaSponsorship",
   "visaType",
+  "minHiringScore",
   "salaryMin",
   "salaryCurrency",
   "salaryPeriod",

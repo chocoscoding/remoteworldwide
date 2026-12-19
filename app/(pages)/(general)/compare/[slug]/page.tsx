@@ -5,7 +5,6 @@ import { ArrowRight } from "lucide-react";
 import { absoluteUrl, breadcrumbJsonLd, jsonLd } from "@/app/lib/seo";
 import {
   RIVALS,
-  RWW_ABOUT,
   RWW_NAME,
   checkedLabel,
   compareFaq,
@@ -15,8 +14,8 @@ import {
 } from "@/app/lib/compare/rivals";
 import FaqList from "@/app/components/pricing/FaqList";
 import CheckChip from "@/app/components/marketing/CheckChip";
-import Eyebrow from "@/app/components/marketing/Eyebrow";
 import { ToolCta } from "@/app/components/tools/ToolCta";
+import { BrandMark } from "@/app/components/compare/BrandMark";
 import { CheckedOn, CompareCtaBand, CompareTable } from "@/app/components/compare/CompareTable";
 
 // "Remote Worldwide vs <rival>": one static page per entry in app/lib/compare/rivals.ts, where every
@@ -44,7 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-const H2 = "mt-4 text-balance text-[2rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl";
+const H2 = "text-balance text-[1.75rem] font-extrabold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl";
 
 export default async function CompareRivalPage({ params }: { params: Promise<{ slug: string }> }) {
   const rival = rivalBySlug((await params).slug);
@@ -64,12 +63,12 @@ export default async function CompareRivalPage({ params }: { params: Promise<{ s
   ]);
 
   return (
-    <div className="bg-[#f9f8f1] text-primary">
+    <div className="bg-white text-primary rw-compare">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbs) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqLd) }} />
 
       {/* Hero: what each one is, in their words and ours */}
-      <section className="mx-auto max-w-[1200px] px-4 pb-14 pt-8 md:pb-20 md:pt-14">
+      <section className="mx-auto max-w-[1200px] px-4 pb-8 pt-8 md:pb-12 md:pt-14">
         <nav aria-label="Breadcrumb" className="mb-8 text-xs font-semibold text-primary/55">
           <Link href="/compare" className="hover:text-primary">
             Compare
@@ -80,26 +79,21 @@ export default async function CompareRivalPage({ params }: { params: Promise<{ s
           <span className="text-primary/80">{vs}</span>
         </nav>
         <div className="mx-auto max-w-[860px] text-center">
-          <Eyebrow>Comparison</Eyebrow>
-          <h1 className="isolate mt-6 text-balance text-[2.25rem] font-extrabold leading-[1.05] tracking-tight xs:text-5xl sm:text-6xl">
+          <div className="mb-5 inline-flex items-center gap-4 rounded-2xl bg-primary2 px-5 py-3 text-sm font-bold text-primary/65" aria-hidden>
+            <BrandMark size={40} />
+            vs
+            <BrandMark rival={rival} size={40} />
+          </div>
+          <h1 className="isolate text-balance text-[2.25rem] font-extrabold leading-[1.05] tracking-tight xs:text-5xl sm:text-6xl">
             {RWW_NAME}{" "}
             <span className="relative inline-block whitespace-nowrap">
               <span className="absolute inset-x-[-0.1em] bottom-[0.05em] top-[0.52em] -z-10 -rotate-1 rounded-md bg-secondary" aria-hidden />
               vs {rival.name}
             </span>
           </h1>
-          <p className="mx-auto mt-6 max-w-[680px] text-base leading-relaxed text-primary/75 md:text-lg">{rival.about}</p>
-          <p className="mx-auto mt-3 max-w-[680px] text-base leading-relaxed text-primary/75 md:text-lg">{RWW_ABOUT}</p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <ToolCta href="/dashboard" openLabel="Open your dashboard">
-              Start free
-            </ToolCta>
-            <a
-              href="#side-by-side"
-              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold underline decoration-secondary2 decoration-2 underline-offset-4 hover:decoration-primary">
-              See the comparison
-            </a>
-          </div>
+          <p className="mx-auto mt-5 max-w-[660px] text-base leading-relaxed text-primary/75 md:text-lg">
+            Consider {rival.name} if {rival.bestFor} Remote Worldwide brings remote listings, application tools and interview practice together.
+          </p>
           <CheckedOn className="mt-6" date={checked} source={`Every fact about ${rival.name} comes from its own public pages.`} />
         </div>
       </section>
@@ -107,9 +101,8 @@ export default async function CompareRivalPage({ params }: { params: Promise<{ s
       {/* The table */}
       <section id="side-by-side" className="mx-auto max-w-[1100px] scroll-mt-24 px-4" aria-labelledby="table-heading">
         <div className="mb-10 text-center">
-          <Eyebrow>Side by side</Eyebrow>
           <h2 id="table-heading" className={H2}>
-            Feature by feature.
+            Features and pricing
           </h2>
         </div>
         <CompareTable rival={rival} />
@@ -120,10 +113,9 @@ export default async function CompareRivalPage({ params }: { params: Promise<{ s
       </section>
 
       {/* Where they are strong */}
-      <section className="mx-auto max-w-[1100px] px-4 pt-24 md:pt-28" aria-labelledby="strengths-heading">
+      <section className="mx-auto max-w-[1100px] px-4 pt-16 md:pt-20" aria-labelledby="strengths-heading">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
           <div className="lg:sticky lg:top-[97px] lg:self-start">
-            <Eyebrow>Fair is fair</Eyebrow>
             <h2 id="strengths-heading" className={H2}>
               Where {rival.name} is strong.
             </h2>
@@ -143,9 +135,8 @@ export default async function CompareRivalPage({ params }: { params: Promise<{ s
       </section>
 
       {/* Who should pick which */}
-      <section className="mx-auto max-w-[1100px] px-4 pt-24 md:pt-28" aria-labelledby="pick-heading">
+      <section className="mx-auto max-w-[1100px] px-4 pt-16 md:pt-20" aria-labelledby="pick-heading">
         <div className="mx-auto mb-10 max-w-[680px] text-center">
-          <Eyebrow>Who should pick which</Eyebrow>
           <h2 id="pick-heading" className={H2}>
             Pick the one that fits your search.
           </h2>
@@ -180,23 +171,21 @@ export default async function CompareRivalPage({ params }: { params: Promise<{ s
       </section>
 
       {/* Questions */}
-      <section className="mx-auto max-w-[820px] px-4 pt-24 md:pt-28" aria-labelledby="faq-heading">
+      <section className="mx-auto max-w-[820px] px-4 pt-16 md:pt-20" aria-labelledby="faq-heading">
         <div className="text-center">
-          <Eyebrow>FAQ</Eyebrow>
           <h2 id="faq-heading" className={H2}>
-            {vs}, answered.
+            Frequently asked questions
           </h2>
         </div>
         <FaqList items={faq} />
       </section>
 
       {/* The other comparisons */}
-      <section className="mx-auto max-w-[1100px] px-4 pt-24 md:pt-28" aria-labelledby="more-heading">
+      <section className="mx-auto max-w-[1100px] px-4 pt-16 md:pt-20" aria-labelledby="more-heading">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <Eyebrow>More comparisons</Eyebrow>
             <h2 id="more-heading" className="mt-4 text-balance text-[1.75rem] font-extrabold leading-[1.1] tracking-tight md:text-4xl">
-              Weighing up others too?
+              More comparisons
             </h2>
           </div>
           <Link

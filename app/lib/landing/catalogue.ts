@@ -194,7 +194,7 @@ const company = (
   metaTitle: `${name} | Remote Worldwide`,
   metaDescription: `Explore ${name.toLowerCase()}, their open roles and supported hiring information.`,
   intro: [
-    `Explore ${name.toLowerCase()}, ordered by current openings. Counts include only jobs still open under the eight-week listing policy.`,
+    `Employers are ranked by current openings. We count only roles still open under our eight-week listing policy.`,
   ],
   query: { sort: "jobs", ...query },
   ...extra,
@@ -204,7 +204,7 @@ export const COMPANY_LANDINGS: CompanyLanding[] = [
   ...REGIONS.map((region) =>
     company(
       `hiring-in-${region.slug}`,
-      `Companies hiring remotely in ${region.name}`,
+      region.slug === "worldwide" ? "Companies hiring worldwide" : `Companies hiring remotely in ${region.name}`,
       region.query,
       { region: region.slug },
     ),

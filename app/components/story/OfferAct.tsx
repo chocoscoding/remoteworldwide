@@ -5,7 +5,6 @@
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
-import Eyebrow from "@/app/components/marketing/Eyebrow";
 import CheckChip from "@/app/components/marketing/CheckChip";
 import PlanCta from "@/app/components/pricing/PlanCta";
 import { BillingIntervalProvider, PlanCardPrice } from "@/app/components/pricing/BillingInterval";
@@ -25,9 +24,8 @@ export default function OfferAct({ plans }: { plans: PricingPlan[] }) {
   return (
     <section className="mx-auto max-w-[1200px] px-4 pt-24 md:pt-32" aria-labelledby="offer-heading">
       <div className="mx-auto mb-10 max-w-[720px] text-center">
-        <Eyebrow>The offer</Eyebrow>
         <h2 id="offer-heading" className={H2}>
-          Start free. Go Pro when you&apos;re ready to land it.
+          Choose a plan
         </h2>
       </div>
       {/* Quarterly: one quarter covers most searches. */}

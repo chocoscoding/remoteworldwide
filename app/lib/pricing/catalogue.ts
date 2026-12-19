@@ -169,7 +169,7 @@ export const FALLBACK_CATALOGUE: PricingCatalogue = {
       interval: "month",
       monthlyCredits: 15,
       prioritySupport: false,
-      features: ["Job board, autofill and saved answers", "Application tracking and drafts", "1 resume and 1 cover letter", "15 AI credits a month"],
+      features: ["Search and save jobs worldwide","Autofill from your profile and track applications","1 resume, 1 cover letter and 3 monthly fit checks","Connect your AI assistant with MCP","15 AI credits a month"],
     },
     {
       key: "basic",
@@ -181,14 +181,7 @@ export const FALLBACK_CATALOGUE: PricingCatalogue = {
       interval: "month",
       monthlyCredits: 100,
       prioritySupport: false,
-      features: [
-        "A tailored resume and cover letter for every job",
-        "Unlimited resumes and no ads",
-        "AI help in the resume builder",
-        "Career coach and daily plan",
-        "Job-search pod",
-        "100 AI credits a month",
-      ],
+      features: ["Everything in Free, without ads","Unlimited resumes and cover letters","AI form answers and detailed ATS feedback","Daily matches and 1 Agent project","1 mock interview a month","100 AI credits a month"],
     },
     {
       key: "pro",
@@ -200,13 +193,7 @@ export const FALLBACK_CATALOGUE: PricingCatalogue = {
       interval: "month",
       monthlyCredits: 200,
       prioritySupport: false,
-      features: [
-        "Everything in Basic",
-        "Mock interviews with your likely interviewer, with a delivery report and follow-ups",
-        "Likely questions for each role",
-        "Salary negotiation prep",
-        "200 AI credits a month",
-      ],
+      features: ["Everything in Basic","Referral contacts and hiring intelligence","AI applications with your approval","5 Agent projects and 3 active routines","Full interview reports and salary practice","200 AI credits a month"],
     },
     {
       key: "ultra",
@@ -218,13 +205,7 @@ export const FALLBACK_CATALOGUE: PricingCatalogue = {
       interval: "month",
       monthlyCredits: 400,
       prioritySupport: true,
-      features: [
-        "Everything in Pro",
-        "We recommend you directly to partner companies hiring on Remote Worldwide",
-        "A human review of your CV every month, back within 48 hours",
-        "Priority support",
-        "400 AI credits a month",
-      ],
+      features: ["Everything in Pro","Optional hands-free applications on supported sites","Unlimited projects and 10 active routines","Opportunity Radar and weekly strategy reports","Monthly human CV review within 48 hours","Partner recommendations and priority support","400 AI credits a month"],
     },
   ],
   creditPacks: [
@@ -251,7 +232,6 @@ export const CREDIT_COSTS: CreditCost[] = [
   { action: "Resume suggestion", detail: "Tailor to a posting or add missing keywords. Grammar, rewrite, quantify and shorten use no credits within your plan allowance.", credits: 1 },
   { action: "Ask about a job", detail: "An answer grounded in the posting and your profile.", credits: 1 },
   { action: "Likely interview questions", detail: "A tailored question set for the role you're prepping.", credits: 1 },
-  // Referral search (1 credit) is hidden from the public pages for now.
   { action: "Draft new AI answers", detail: "Draft up to eight new answers per batch. Profile and approved saved-answer autofill are free.", credits: 1 },
   { action: "Cover letter revision", detail: "Rework a letter you've drafted, to your own note.", credits: 1 },
   { action: "Cover letter", detail: "A first draft from the posting and your resume.", credits: 2 },
@@ -289,9 +269,9 @@ export interface EstimatorItem {
  * It asks in jobs, not credits (owner, 2026-10-26): a job is a tailored resume (3) and an ATS scan (1).
  */
 export const ESTIMATOR_ITEMS: EstimatorItem[] = [
-  { key: "applications", label: "Jobs you apply to", unit: "job", credits: 4, max: 80, initial: 10, limits: { free: 1 } },
+  { key: "applications", label: "AI-assisted applications", unit: "job", credits: 4, max: 80, initial: 10, plans: ["pro","ultra"] },
   { key: "letters", label: "Cover letters", unit: "letter", credits: 2, max: 40, initial: 10, limits: { free: 1 } },
-  { key: "interviews", label: "Voice mock interviews", unit: "interview", credits: 5, max: 30, initial: 6, limits: { free: 1, basic: 1 } },
+  { key: "interviews", label: "Voice mock interviews", unit: "interview", credits: 5, max: 30, initial: 6, plans: PAID_PLANS, limits: { basic: 1 } },
 ];
 
 export interface FeatureRow {
@@ -323,12 +303,14 @@ export const CREDIT_ROWS: FeatureRow[] = [
  * AI tool a month: services/planService.ts FREE_MONTHLY) and interview prep on Pro (one session a
  * month below it) are enforced by the AI service, the coaching tools on Basic by the AI service,
  * the pod on Basic and recommendations on Ultra by the backend, and ads by app/lib/ads.ts; the
- * human CV review and priority support are the Ultra plan's promise. Referral search is left out.
+ * human CV review and priority support are the Ultra plan's promise.
  */
 export const FEATURE_GROUPS: { title: string; rows: FeatureRow[] }[] = [
   {
     title: "Find and track jobs",
     rows: [
+      { label:"Company hiring records",note:"Hiring scores, proof, country history, openings and reposts",plans:"all",href:"/tools/company-hiring-score" },
+      { label:"Company watchlist",note:"Get notified of score changes",plans:"all",href:"/tools/company-hiring-watchlist" },
       { label: "Remote job board", note: "Search, save and apply to vetted remote roles", plans: "all" },
       { label: "No ads", note: "Browse the job board without them", plans: PAID_PLANS },
       { label: "Import jobs", note: "From a link or a pasted posting", plans: "all" },
@@ -337,13 +319,45 @@ export const FEATURE_GROUPS: { title: string; rows: FeatureRow[] }[] = [
     ],
   },
   {
+    title: "Job matching and hiring intelligence",
+    rows: [
+      { label: "Company hiring score and public explanation", plans: "all" },
+      { label: "Advanced filters, including hiring score", plans: PAID_PLANS },
+      { label: "Matching job alerts", plans: PAID_PLANS, values: {basic:"Daily",pro:"Instant",ultra:"Instant"} },
+      { label: "Hiring proof, momentum and hiring by country", plans: ["pro","ultra"] },
+      { label: "Ghost job signals and listing changes", plans: ["pro","ultra"] },
+      { label: "Hiring score watchlist", plans: ["pro","ultra"] },
+      { label: "Opportunity Radar, external monitoring and automatic contact research", plans: ["ultra"] },
+    ],
+  },
+  {
+    title: "Agent, MCP and Autopilot",
+    rows: [
+      { label: "Agent replies", plans: "all", values: freeMonthly("5") },
+      { label: "Agent projects", plans: PAID_PLANS, values: {basic:"1",pro:"5",ultra:"Unlimited"} },
+      { label: "MCP search, widgets and tracker viewing", plans: "all" },
+      { label: "Create documents through MCP", plans: PAID_PLANS },
+      { label: "Shared projects and application management through MCP", plans: ["pro","ultra"] },
+      { label: "Active routines", plans: ["pro","ultra"], values:{pro:"3",ultra:"10"} },
+      { label: "Batch applications with approval", plans: ["pro","ultra"] },
+      { label: "Autonomous submissions on supported sites", plans: ["ultra"] },
+      { label: "Spending limits and connection controls", plans: "all" },
+    ]
+  },
+  {
     title: "Resumes & cover letters",
     rows: [
       { label: "Resume builder", plans: "all", values: { free: "1 resume", basic: "Unlimited", pro: "Unlimited", ultra: "Unlimited" } },
       { label: "Import your resume", note: "Upload a PDF, Word or text file", plans: "all" },
       { label: "Build a resume with AI", note: "A full resume around a target role", plans: "all", values: freeMonthly("1") },
       { label: "AI help in the resume builder", note: "Tailor, add keywords, quantify, shorten", plans: "all", values: freeMonthly("3") },
-      { label: "ATS scans", note: "Keyword-by-keyword score against a posting", plans: "all" },
+      { label: "Basic ATS score", plans: "all" },
+      { label: "Resume fit checks", plans: "all", values:freeMonthly("3") },
+      { label: "Detailed ATS advice and job comparisons", plans: PAID_PLANS },
+      { label: "GitHub contributions", plans: "all", values:{free:"Preview"} },
+      { label: "Career Evidence Library", plans: ["pro","ultra"] },
+      { label: "Automatic CV selection", plans: PAID_PLANS },
+      { label: "Bulk CV tailoring", plans: ["ultra"] },
       { label: "Cover letters", note: "From the posting and your resume, revised to your note", plans: "all", values: { free: "1 letter", basic: "Unlimited", pro: "Unlimited", ultra: "Unlimited" } },
       { label: "Document vault", note: "Your files in one place, with a master resume", plans: "all" },
     ],
@@ -351,12 +365,16 @@ export const FEATURE_GROUPS: { title: string; rows: FeatureRow[] }[] = [
   {
     title: "Applying",
     rows: [
+      { label:"RemoteWorldwide Agent",note:"Paid actions use your shared balance",plans:"all",href:"/tools/ai-job-search-agent" },
+      { label:"MCP connections",note:"Connect a compatible assistant and choose permissions",plans:"all",href:"/mcp" },
+      { label:"Referral finder",note:"Contact searches can use credits",plans:["pro","ultra"],href:"/tools/job-referral-finder" },
+      { label:"Apply with AI",note:"Prepare and review an application for a job",plans:["pro","ultra"],href:"/tools/ai-job-application" },
       { label: "Ask about a job", note: "Answers from the posting and your profile", plans: "all" },
       { label: "Saved application answers", note: "Write an answer once, reuse it anywhere", plans: "all" },
       { label: "Chrome extension", note: "Save and track jobs from the application page", plans: "all", href: EXTENSION_URL },
       { label: "Autofill from your profile", note: "Your details and saved answers", plans: "all" },
-      { label: "AI answers in the extension", note: "New questions answered from your resume", plans: "all" },
-      { label: "Application drafts", note: "Pick an application back up later", plans: "all" },
+      { label: "AI answers in the extension", note: "New questions answered from your resume", plans: PAID_PLANS },
+      { label: "AI application drafts", note: "Pick an application back up later", plans: ["pro","ultra"] },
       { label: "Recommended to partner companies", note: "We recommend you directly to partner companies hiring on Remote Worldwide", plans: ["ultra"] },
     ],
   },
@@ -364,11 +382,11 @@ export const FEATURE_GROUPS: { title: string; rows: FeatureRow[] }[] = [
     title: "Interview prep",
     rows: [
       { label: "Prep tracks for each role", note: "Built on the real posting, synced with your tracker", plans: "all" },
-      { label: "Likely interview questions", note: "A tailored set for the role", plans: "all", values: freeMonthly("1 set", ["free", "basic"]) },
-      { label: "Voice mock interviews", note: "Practise out loud with your likely interviewer", plans: "all", values: freeMonthly("1", ["free", "basic"]) },
-      { label: "Interview reports", note: "Scores, transcript and recording playback", plans: "all" },
-      { label: "Delivery analysis", note: "Long pauses, filler words and pitch", plans: "all" },
-      { label: "Positioning, diction and grammar", note: "Every point backed by a quote from your answers", plans: "all" },
+      { label: "Likely interview questions", note: "A tailored set for the role", plans: PAID_PLANS, values: { basic: "1 set a month" } },
+      { label: "Voice mock interviews", note: "Practise out loud with your likely interviewer", plans: "all", values: {free:"Demo",basic:"1 a month"} },
+      { label: "Interview reports", plans: "all", values: { free:"Preview",basic:"Basic",pro:"Full",ultra:"Full" } },
+      { label: "Delivery analysis", note: "Long pauses, filler words and pitch", plans: ["pro","ultra"] },
+      { label: "Positioning, diction and grammar", note: "Every point backed by a quote from your answers", plans: ["pro","ultra"] },
       { label: "Salary negotiation prep", note: "Rehearse the offer conversation for the role", plans: ["pro", "ultra"] },
     ],
   },
@@ -377,11 +395,22 @@ export const FEATURE_GROUPS: { title: string; rows: FeatureRow[] }[] = [
     rows: [
       { label: "AI career coach", note: "Ask anything about your job search", plans: "all", values: freeMonthly("5 replies") },
       { label: "Talk it through by voice", note: "With the coach and Ask about a job", plans: "all", values: freeMonthly("1 talk") },
-      { label: "Daily plan", note: "Today's tasks, picked for your search", plans: "all" },
-      { label: "Coach plans on your daily plan", note: "The coach's suggested tasks, added in one go", plans: "all", values: freeMonthly("1") },
+      { label: "Daily plan", note: "Today's tasks, picked for your search", plans: PAID_PLANS },
+      { label: "Coach plans on your daily plan", note: "The coach's suggested tasks, added in one go", plans: PAID_PLANS },
       { label: "Job-search pod", note: "Weekly goals and wins with a small group", plans: PAID_PLANS },
       { label: "Streaks", note: "A streak to keep, from the work you do", plans: "all" },
     ],
+  },
+  {
+    title: "Reports and follow-ups",
+    rows: [
+      {label:"Weekly activity summary", plans:PAID_PLANS},
+      {label:"Conversion and resume performance reports", plans:["pro","ultra"]},
+      {label:"Review unsuccessful applications", plans:["pro","ultra"]},
+      {label:"Hiring Manager Radar and contact research", plans:["pro","ultra"]},
+      {label:"Application Rescue and weekly strategy", plans:["ultra"]},
+      {label:"Interview guarantee", note:"Eligibility conditions apply", plans:["pro","ultra"], href:"/terms#pro-interview-guarantee"}
+    ]
   },
   {
     title: "Support",

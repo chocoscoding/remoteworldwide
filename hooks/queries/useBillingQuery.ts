@@ -21,6 +21,7 @@ export function useBillingQuery(initial: BillingOverview) {
     queryKey: qk.billing.overview(),
     queryFn: ({ signal }) => fetchBilling(signal),
     staleTime: STALE_TIME.billing,
+    refetchOnWindowFocus: "always",
     initialData: initial,
   });
 }

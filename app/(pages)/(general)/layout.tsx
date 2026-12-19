@@ -1,3 +1,4 @@
+import "./redesign.css";
 import { NavbarProvider } from "@/provider/NavbarContext";
 import { AuthModalProvider } from "@/app/components/auth/AuthModalProvider";
 import Navbar from "@/app/components/navigation/Navbar";
@@ -12,7 +13,7 @@ export default async function RootLayout({
       <NavbarProvider>
         <AuthModalProvider>
           <Navbar />
-          <div className="w-full max-w-[1680px] overflow-clip m-auto">{children}</div>
+          <div className="rw-public-frame w-full max-w-[1680px] overflow-clip m-auto">{children}</div>
           <Footer />
         </AuthModalProvider>
       </NavbarProvider>

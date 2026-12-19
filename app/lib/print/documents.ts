@@ -113,10 +113,10 @@ export async function letterPresentation(letter: LetterView): Promise<{ letterhe
 // ---------------------------------------------------------------------------
 
 /** A built resume (an `ai_documents` resume) as a PDF or a Word file. */
-export async function builtResumeFile(userId: string, id: string, format: DocumentFormat): Promise<DocumentFileResult> {
+export async function builtResumeFile(userId: string, id: string, format: DocumentFormat, source?: StoredResumeDocument): Promise<DocumentFileResult> {
   let doc: StoredResumeDocument | null;
   try {
-    doc = await loadBuiltResume(userId, id);
+    doc = source ?? await loadBuiltResume(userId, id);
   } catch (error) {
     return unavailable(error);
   }

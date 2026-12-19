@@ -1,5 +1,6 @@
 import Link from "next/link";
 import React from "react";
+import FooterGroup from "./FooterGroup";
 import LogoMini from "../svg/LogoMini";
 import { FaTelegram } from "react-icons/fa6";
 import { InstagramIcon, LinkedInIcon, TwitterIcon, socialLink } from "./SocialIcons";
@@ -74,9 +75,9 @@ const FooterLinkItem = ({ link }: { link: FooterLink }) =>
 const Footer = () => {
   return (
     <footer className="relative z-10 bg-primary text-white">
-      <div className="mx-auto max-w-[1200px] px-4 pb-8 pt-14 sm:px-6 md:pt-16">
+      <div className="mx-auto max-w-[1200px] px-4 pb-8 pt-9 sm:px-6 md:pt-16">
         {/* Brand row: who we are in a line, and the way in. */}
-        <div className="flex flex-col gap-6 border-b border-white/15 pb-10 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col gap-6 border-b border-white/15 pb-7 md:flex-row md:pb-10 md:items-end md:justify-between">
           <div className="max-w-[420px]">
             <Link href="/" aria-label="Remote Worldwide, home page" className={`inline-flex items-center gap-2.5 rounded-md ${FOCUS}`}>
               <LogoMini width={30} height={30} className="h-[30px] w-[30px]" />
@@ -93,13 +94,10 @@ const Footer = () => {
           </Link>
         </div>
 
-        {/* The five columns. Two across on a phone (Features taking the full first row), three on a
-            tablet, all five from lg up. */}
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 py-10 sm:grid-cols-3 lg:grid-cols-5">
-          {COLUMNS.map((column, i) => (
-            <nav key={column.heading} aria-label={column.heading} className={i === 0 ? "col-span-2 sm:col-span-1" : undefined}>
-              <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-secondary">{column.heading}</h2>
-              <ul className={`mt-4 grid gap-y-0.5 ${i === 0 ? "grid-cols-2 gap-x-6 sm:grid-cols-1" : ""}`}>
+        <div className="py-4 sm:grid sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 sm:py-10 lg:grid-cols-5">
+          {COLUMNS.map((column) => (
+            <FooterGroup key={column.heading} heading={column.heading}>
+              <ul className="mt-3 grid gap-y-1 sm:mt-4 sm:gap-y-0.5">
                 {column.links.map((link) => (
                   <li key={link.title}>
                     <FooterLinkItem link={link} />
@@ -123,7 +121,7 @@ const Footer = () => {
                   </ul>
                 </>
               ) : null}
-            </nav>
+            </FooterGroup>
           ))}
         </div>
 

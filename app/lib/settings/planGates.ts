@@ -30,7 +30,7 @@ export interface PlanGateSpec {
 export const BASIC_GATES = {
   coach: { plan: "basic", message: "The AI career coach is on Basic and up.", freeMonthly: 5 },
   voice: { plan: "basic", message: "Talking it through by voice is on Basic and up.", freeMonthly: 1 },
-  dailyPlan: { plan: "basic", message: "The daily plan is on Basic and up.", freeMonthly: 1 },
+  dailyPlan: { plan: "basic", message: "The daily plan is on Basic and up.", freeMonthly: 0 },
   pod: { plan: "basic", message: "The job-search pod is on Basic and up.", freeMonthly: 0 },
   coverLetters: {
     plan: "basic",

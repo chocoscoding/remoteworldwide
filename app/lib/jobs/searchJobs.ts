@@ -1,7 +1,8 @@
-import { backendWithCount } from "@/app/lib/backend";
+import { backendWithCount, backendCachedWithCount, BOARD_TAGS } from "@/app/lib/backend";
 import type { JobAndCompany } from "@/types/main";
 export const JOBS_PER_PAGE = 50;
 export const PARAMS = [
+  "minHiringScore",
   "page",
   "roles",
   "regions",
@@ -34,7 +35,7 @@ export type BoardJobItem = Pick<
   | "seniority"
 > &
   Pick<Partial<JobAndCompany>, "facts" | "lifecycle"> & {
-    company: { name: string; logo: string; slug: string };
+    company: { hiringScore?:number; name: string; logo: string; slug: string };
   };
 export async function searchJobs(searchParams: URLSearchParams) {
   const query = new URLSearchParams();
@@ -42,7 +43,6 @@ export async function searchJobs(searchParams: URLSearchParams) {
     const value = searchParams.get(key);
     if (value) query.set(key, value);
   }
-  return backendWithCount<BoardJobItem[]>(
-    `/jobs${query.size ? `?${query}` : ""}`,
-  );
+  if (!query.size) return backendCachedWithCount<BoardJobItem[]>("/jobs", { revalidate: 60, tags: [BOARD_TAGS.jobs, BOARD_TAGS.companies] });
+  return backendWithCount<BoardJobItem[]>(`/jobs?${query}`);
 }

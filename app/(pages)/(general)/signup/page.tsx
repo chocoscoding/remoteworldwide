@@ -1,3 +1,4 @@
+import AccountLayout from "@/app/components/auth/AccountLayout";
 import SignupForm from "@/app/components/auth/SignupForm";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
@@ -18,11 +19,11 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   // unconfirmed account to /verify-email on the way in.
   const next = safeNext(asked);
   return (
-    <div className="flex min-h-dvh items-center justify-center px-4 py-10">
+    <AccountLayout signup>
       <div className="w-full max-w-md">
         {/* ?error= is where the backend sends a Google or GitHub signup it refused (a disposable address). */}
         <SignupForm initialError={providerSignupError(error)} oauthCallbackUrl={next} />
       </div>
-    </div>
+    </AccountLayout>
   );
 }

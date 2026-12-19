@@ -1,4 +1,4 @@
-import { backend } from "@/app/lib/backend";
+import { backendCached, BOARD_TAGS } from "@/app/lib/backend";
 import { SITE_URL } from "@/app/lib/seo";
 import {
   getCategoriesWithCounts,
@@ -37,6 +37,9 @@ export async function sitemapSection(
       "/companies",
       "/pricing",
       "/tools",
+      "/mcp",
+      "/sprint",
+      "/land-this-role",
       "/terms",
       "/privacy-policy",
       "/how-we-list-jobs",
@@ -45,8 +48,9 @@ export async function sitemapSection(
       ...RIVALS.map(comparePath),
     ].map((path) => url(path));
   if (section === "jobs" || section === "archives") {
-    const rows = await backend<Entry[]>(
+    const rows = await backendCached<Entry[]>(
       `/jobs/sitemap${section === "archives" ? "?status=archived" : ""}`,
+      { revalidate: 300, tags: [BOARD_TAGS.jobs] },
     );
     // A live listing's page carries JobPosting markup, so it changed when the markup did, even
     // if the listing itself did not. Archived pages have no markup and keep their own date.
@@ -61,7 +65,7 @@ export async function sitemapSection(
     );
   }
   if (section === "companies") {
-    const rows = await backend<Entry[]>("/companies/sitemap");
+    const rows = await backendCached<Entry[]>("/companies/sitemap", { revalidate: 300, tags: [BOARD_TAGS.companies, BOARD_TAGS.jobs] });
     return rows.map((row) =>
       url(`/companies/${encodeURIComponent(row.slug)}`, row.updatedAt),
     );

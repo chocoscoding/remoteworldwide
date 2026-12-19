@@ -81,7 +81,7 @@ export const StoryCta: FC<{ look?: keyof typeof JOIN_LOOKS; className?: string; 
 /** The hero's headline: about the job when there is one. */
 export const LandHeadline: FC = () => {
   const job = useLandJob();
-  return <>{job ? "Get this job, not just apply to it" : "Stop sending applications nobody reads"}</>;
+  return <>{job ? "Prepare for this role" : "Get your application ready"}</>;
 };
 
 /** The hero's one line under the headline. */
@@ -96,7 +96,7 @@ export const LandSub: FC = () => {
         {job.title}
         {job.company ? ` at ${job.company}` : ""}
       </strong>
-      : see how well you match, send a resume and cover letter written for it, and rehearse the interview before it happens.
+      {" "}· Check your fit, tailor your resume and practise for the interview.
     </>
   );
 };
@@ -124,7 +124,6 @@ export const MethodJourney: FC<{ jobs: BoardJob[]; role: string; closing?: React
     jobs={jobs}
     role={role}
     steps={METHOD_STEPS}
-    eyebrow="The method"
     heading={METHOD_HEADING}
     sub={METHOD_SUB}
     ctaNote="Free to start · No card needed"
@@ -136,41 +135,3 @@ export const MethodJourney: FC<{ jobs: BoardJob[]; role: string; closing?: React
     closing={closing}
   />
 );
-
-/**
- * The floating call to action: a pill at the bottom of the screen once the hero has scrolled away
- * (`after` pixels), gone again near the page's end, where the ask is.
- */
-export const FloatingCta: FC<{ after?: number }> = ({ after = 560 }) => {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const nearEnd = window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 700;
-        setShown(window.scrollY > after && !nearEnd);
-      });
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, [after]);
-  return (
-    <div
-      className={cn(
-        "pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 transition-[opacity,transform] duration-200",
-        shown ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
-      )}
-      inert={!shown}>
-      <div className={cn("rounded-2xl bg-white p-1.5 br-bold", shown && "pointer-events-auto")}>
-        <StoryCta look="ink" className="h-11" />
-      </div>
-    </div>
-  );
-};

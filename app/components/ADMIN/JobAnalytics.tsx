@@ -1,3 +1,4 @@
+import ApplyCountries from "./analytics/ApplyCountries";
 import { Eye, MousePointerClick, type LucideIcon } from "lucide-react";
 import { FC } from "react";
 import type { JobStats } from "@/types/main";
@@ -51,6 +52,10 @@ const JobAnalytics: FC<{ stats: JobStats }> = ({ stats }) => (
         lastLabel="Last view"
         none="No views yet"
       />
+    </div>
+    <div className="mt-3 border-t border-primary/10 pt-4">
+      <h3 className="mb-1 text-sm font-bold">Apply clicks by country</h3>
+      <ApplyCountries rows={stats.applyCountries} />
     </div>
   </section>
 );

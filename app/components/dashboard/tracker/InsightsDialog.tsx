@@ -15,9 +15,10 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import LogoMini from "@/app/components/svg/LogoMini";
-import { useTracker } from "@/app/components/dashboard/tracker/TrackerProvider";
+import { useApplicationSummary } from "@/hooks/queries/useApplicationsQuery";
+import { useFeatureAccess } from "@/app/lib/settings/useFeatureAccess";
 import { CLOSED_META, COLUMN_LABELS, COLUMN_META } from "@/app/components/dashboard/tracker/tracker-meta";
-import { buildFunnel, diagnose } from "@/app/lib/dashboard/funnel";
+
 
 const pct = (n: number | null) => (n === null ? "-" : `${Math.round(n * 100)}%`);
 
@@ -27,10 +28,11 @@ export interface InsightsDialogProps {
 }
 
 const InsightsDialog: FC<InsightsDialogProps> = ({ open, onOpenChange }) => {
-  const { placed, closed } = useTracker();
-  const funnel = buildFunnel(placed, closed);
-  const diagnosis = diagnose(funnel);
-  const widest = Math.max(...funnel.stages.map((s) => s.reached), 1);
+  const { pro, tier } = useFeatureAccess();
+  const {data, isError} = useApplicationSummary();
+  const funnel = data?.funnel;
+  const diagnosis = data?.diagnosis;
+  const widest = !funnel ? 1 : Math.max(...funnel.stages.map((s) => s.reached), 1);
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -50,7 +52,12 @@ const InsightsDialog: FC<InsightsDialogProps> = ({ open, onOpenChange }) => {
             </DialogPrimitive.Close>
           </div>
 
-          <div className="px-6 py-5">
+          {!pro || !funnel ? <div className="space-y-3 px-6 py-5">
+            {tier && !pro ? <>
+              <p>See which applications turn into interviews and how each source performs.</p>
+              <a href="/dashboard/settings/billing" className="inline-block rounded-xl bg-[#222325] px-4 py-3 font-semibold text-white">Unlock insights with Pro</a>
+            </> : isError ? "Insights unavailable. Try again." : "Loading insights…"}
+          </div> : <div className="px-6 py-5">
             {/* The read, before the numbers. */}
             <div className="rounded-xl border-2 border-[#222325] bg-white p-5">
               <div className="flex items-start gap-3">
@@ -163,6 +170,7 @@ const InsightsDialog: FC<InsightsDialogProps> = ({ open, onOpenChange }) => {
               </div>
             </div>
           </div>
+          }
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

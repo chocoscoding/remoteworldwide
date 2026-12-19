@@ -24,6 +24,7 @@ import { BillingSwitch, PERIOD_SUFFIX, PERIOD_WORDS } from "@/app/components/pri
 import { BILLING_ORDER, RECOMMENDED_PLAN, aboutMoney, perCredit, perMonthCents, periodCents, savingLabels } from "@/app/lib/pricing/catalogue";
 import { boostEndsAt, proUntilLabel } from "@/app/lib/settings/boost";
 import type { BillingInterval, Plan } from "@/app/lib/settings/types";
+import { useFeatureAccess } from "@/app/lib/settings/useFeatureAccess";
 import { useBilling } from "../BillingProvider";
 import { creditMeter } from "@/app/lib/settings/creditMeter";
 import GuaranteeCard from "@/app/components/dashboard/billing/GuaranteeCard";
@@ -76,6 +77,7 @@ const BillingClient: FC<{
   sessionId,
   offerToken: offerParam,
 }) => {
+  const { remaining } = useFeatureAccess();
   const { subscription, plan, plans, creditPacks, invoices, busy, buyPlan, buyCredits, cancelPlan, openPortal, payments = false, manageBilling = false } = useBilling();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -274,6 +276,11 @@ const BillingClient: FC<{
           <p className="py-1 text-sm text-black/50">No credits yet. Subscribe or buy a top-up pack to start using the AI tools.</p>
         )}
 
+        {remaining !== null && <p className="mt-4 text-sm">
+          {remaining} of 3 resume fit checks left this month. Each successful check uses one credit.
+          {" "}<a href="#plans" className="font-semibold underline">Remove the monthly limit with Basic</a>
+        </p>}
+
         {pendingPlanKey && !payments ? (
           <div className={cn(CARD, "mt-4 bg-[#fbfbf7] px-4 py-3 text-xs leading-relaxed text-black/60")}>
             {planLabel(plans.find((p) => p.key === pendingPlanKey)?.name ?? pendingPlanKey, pendingInterval)} is reserved for you. Card payments aren&apos;t connected yet. We&apos;ll be
@@ -380,7 +387,7 @@ const BillingClient: FC<{
       <SettingsSection
         id="credits"
         title="Buy more credits"
-        description={`Top-ups never expire. They are spent only after your monthly allowance runs out.${cheapestPlanLine ? ` ${cheapestPlanLine}` : ""}`}>
+        description={`Top-ups add credits and keep your current plan’s feature limits. They never expire. They are spent only after your monthly allowance runs out.${cheapestPlanLine ? ` ${cheapestPlanLine}` : ""}`}>
         <div className="grid gap-3 py-1 sm:grid-cols-3">
           {creditPacks.map((pack) => (
             <div key={pack.key} className={cn(CARD, "flex flex-col p-4")}>

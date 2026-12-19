@@ -1,0 +1,284 @@
+.rww-agent {
+  --ink: #113b30;
+  --line: #dce6e0;
+  --pale: #f3f7f4;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  height: calc(100dvh - 105px);
+  min-height: 450px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  margin: 12px;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 14px;
+  position: relative;
+}
+.rww-agent.expanded {
+  grid-template-columns: 180px minmax(0, 1fr) minmax(350px, 1.12fr);
+}
+.rww-agent :is(aside, .ag-chat, .ag-pane) {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rww-agent [hidden] {
+  display: none !important;
+}
+.rww-agent aside {
+  background: var(--pale);
+  padding: 16px 12px;
+  overflow: auto;
+  gap: 5px;
+  border-right: 1px solid var(--line);
+}
+.rww-agent aside small {
+  margin: 12px 7px 4px;
+}
+.rww-agent small {
+  color: #51695e;
+  font-size: 12px;
+}
+.rww-agent button,
+.rww-agent a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.rww-agent button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.rww-agent button:hover,
+.rww-agent a:hover,
+.rww-agent button[aria-current="true"] {
+  background: #e2eddf;
+}
+.rww-agent .solid {
+  background: var(--ink);
+  color: white;
+  justify-content: center;
+}
+.rww-agent .solid:hover {
+  background: #295b4e;
+}
+.ag-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ag-top {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.ag-recent {
+  flex: 1;
+  min-height: 75px;
+  overflow: auto;
+}
+.ag-recent button {
+  width: 100%;
+}
+.ag-flow {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.ag-welcome {
+  margin: clamp(20px, 9vh, 110px) auto 0;
+  max-width: 570px;
+  text-align: center;
+}
+.ag-welcome span {
+  display: inline-grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  background: #c9f779;
+  font-size: 29px;
+}
+.ag-welcome h1 {
+  font-size: clamp(24px, 3vw, 38px);
+  font-weight: 680;
+  letter-spacing: -1.2px;
+  line-height: 1.15;
+  margin: 16px auto;
+}
+.ag-welcome > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin: 24px auto;
+  max-width: 420px;
+}
+.ag-welcome button,
+.ag-action,
+.ag-compose,
+.ag-output details {
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 14px;
+}
+.ag-compose {
+  margin: 10px auto 17px;
+  width: min(740px, 94%);
+  box-shadow: 0 6px 22px #1039270c;
+}
+.rww-agent .ag-compose textarea {
+  border: none;
+  resize: none;
+  margin: 0;
+  padding: 6px;
+  min-height: 52px;
+}
+.ag-chat article {
+  max-width: 750px;
+  margin: 0 auto 28px;
+}
+.ag-chat article > p {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  margin-bottom: 12px;
+}
+.ag-question {
+  background: #eaf7d6;
+  padding: 10px 16px;
+  border-radius: 18px 18px 4px 18px;
+  max-width: 85%;
+  margin-left: auto;
+  width: fit-content;
+}
+.ag-output {
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.rww-agent pre {
+  font: 13px/1.6 system-ui;
+  white-space: pre-wrap;
+  background: var(--pale);
+  border-radius: 12px;
+  padding: 12px;
+  word-break: break-word;
+}
+.rww-agent summary {
+  cursor: pointer;
+}
+.ag-pane {
+  border-left: 1px solid var(--line);
+  background: #fafcfb;
+}
+.ag-pane > .ag-line {
+  padding: 8px 15px;
+}
+.ag-tabs,
+.ag-tabs > div {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+}
+.ag-tabs {
+  overflow: auto;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.rww-agent dialog {
+  margin: auto;
+  width: min(92vw, 560px);
+  max-height: 85dvh;
+  border: 1px solid var(--line);
+  padding: 23px;
+  border-radius: 19px;
+  color: var(--ink);
+}
+.rww-agent dialog::backdrop {
+  background: #092c2370;
+}
+.rww-agent h2 {
+  font-size: 20px;
+  font-weight: 650;
+  margin: 16px 0;
+}
+.rww-agent dialog form {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.rww-agent label {
+  display: block;
+  margin: 12px 0;
+  font-weight: 550;
+}
+.rww-agent :is(textarea, select, input:not([type="checkbox"])) {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #a2b7ac;
+  border-radius: 9px;
+  margin: 6px 0;
+  font-weight: 400;
+}
+.rww-agent .ag-tool {
+  width: 100%;
+  justify-content: space-between;
+}
+.rww-agent [role="alert"] {
+  color: #942713;
+  background: #fff0ea;
+  padding: 10px;
+}
+.rww-agent .ag-mobile {
+  display: none;
+}
+@media (max-width: 980px) {
+  .rww-agent.expanded {
+    grid-template-columns: 1fr;
+  }
+  .rww-agent.expanded > .ag-chat,
+  .rww-agent.expanded > aside {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .rww-agent {
+    grid-template-columns: 1fr;
+    margin: 4px;
+    height: calc(100dvh - 86px);
+  }
+  .rww-agent aside:not(.shown) {
+    display: none;
+  }
+  .rww-agent aside.shown {
+    display: flex;
+    position: absolute;
+    inset: 0 18% 0 0;
+    z-index: 3;
+    box-shadow: 10px 0 30px #15201924;
+  }
+  .rww-agent .ag-mobile {
+    display: inline-flex;
+  }
+  .ag-flow {
+    padding: 10px;
+  }
+  .ag-compose small {
+    max-width: 135px;
+  }
+  .ag-welcome > div {
+    gap: 5px;
+  }
+  .ag-welcome button {
+    padding: 10px;
+  }
+}

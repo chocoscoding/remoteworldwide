@@ -1,3 +1,4 @@
+import ApplyCountries from "@/app/components/ADMIN/analytics/ApplyCountries";
 import Link from "next/link";
 import { BackendError } from "@/app/lib/backend";
 import { getActivityOverview } from "@/libs/analytics-admin";
@@ -101,6 +102,10 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ days?: string }>
               />
             </Panel>
           </div>
+
+          <Panel title="Apply clicks by country" aside={<span className="text-xs text-gray-500">Last {days} days</span>}>
+            <ApplyCountries rows={data.applyCountries} />
+          </Panel>
 
           <Panel
             title="Page views (everyone, last 30 days)"

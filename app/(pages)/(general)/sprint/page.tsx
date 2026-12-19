@@ -1,3 +1,4 @@
+import FeatureTerms from "@/app/components/tools/FeatureTerms";
 import type { Metadata } from "next";
 import { absoluteUrl } from "@/app/lib/seo";
 import SprintJoin from "@/app/components/sprint/SprintJoin";
@@ -31,20 +32,21 @@ const DAYS: { day: string; date: string; title: string; body: string; live?: boo
 
 export default function SprintPage() {
   return (
-    <div className="bg-[#f9f8f1] text-primary">
+    <div className="bg-[#f9f8f1] text-primary rw-sprint">
       <section className="mx-auto max-w-[1000px] px-4 pb-12 pt-12 md:pb-16 md:pt-20">
         <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-primary/55">Free · 7 days · starts Monday 4 January 2027</p>
-        <h1 className="mt-4 max-w-[760px] text-balance text-[2.25rem] font-extrabold leading-[1.05] tracking-tight sm:text-6xl">The Remote Job Sprint</h1>
+        <h1 className="mt-4 max-w-[760px] text-balance text-[2.25rem] font-extrabold leading-[1.05] tracking-tight sm:text-6xl">The Remote Job <span className="rw-mark">Sprint</span></h1>
         <p className="mt-5 max-w-[640px] text-base leading-relaxed text-primary/70 md:text-lg">
           One week to go from &ldquo;I should start applying&rdquo; to five strong applications sent. About 20 minutes a day, one small step each morning in your inbox.
         </p>
         <SprintJoin className="mt-8" />
+        <FeatureTerms />
       </section>
 
       <section className="mx-auto max-w-[1000px] px-4 pb-16" aria-label="The seven days">
-        <ol className="border-t border-primary/15">
+        <ol className="rw-timeline">
           {DAYS.map((d, i) => (
-            <li key={d.day} className="grid grid-cols-[64px_1fr] gap-4 border-b border-primary/15 py-5 sm:grid-cols-[120px_1fr] sm:py-6">
+            <li key={d.day} className="grid grid-cols-[64px_1fr] gap-5 items-center py-2 sm:grid-cols-[120px_1fr]">
               <div>
                 <p className="text-sm font-extrabold">Day {i + 1}</p>
                 <p className="text-xs text-primary/50">

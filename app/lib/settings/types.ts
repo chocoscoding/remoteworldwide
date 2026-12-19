@@ -275,7 +275,7 @@ export const leadTierFor = (tier: PlanTier, offered: PlanTier | null): { lead: P
 export const PLANS_HREF = "/dashboard/settings/billing#plans";
 
 /** A feature the AI service counts free monthly uses of (planService FREE_MONTHLY). */
-export type FreeFeature = "resumeBuild" | "resumeHelp" | "prep" | "likelyQuestions" | "coach" | "voiceTalk" | "planAccept";
+export type FreeFeature = "resumeBuild" | "resumeHelp" | "prep" | "likelyQuestions" | "coach" | "voiceTalk" | "planAccept" | "cover";
 
 export interface FreeAllowance {
   feature: FreeFeature;

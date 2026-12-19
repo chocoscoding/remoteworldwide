@@ -1,8 +1,10 @@
 "use client";
+import { countJobEvent } from "@/app/lib/jobs/countJobEvent";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import "@/app/(pages)/(general)/redesign.css";
+import CompanyLogo from "@/app/components/main/CompanyLogo";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -12,7 +14,6 @@ import {
   ChartNoAxesColumnIncreasing,
   ChevronDown,
   ChevronUp,
-  ChevronRight,
   Columns3,
   FilePlus2,
   Gauge,
@@ -21,8 +22,6 @@ import {
   ListPlus,
   Mail,
   MapPin,
-  Maximize2,
-  Minimize2,
   Target,
   Users,
 } from "lucide-react";
@@ -42,29 +41,27 @@ import { jobFactChips, jobLocations, workArrangementLabel } from "@/app/lib/jobs
 import { qk } from "@/app/lib/query/keys";
 import { useApplyWithExtension } from "./ApplyWithExtension";
 import { useApplyNudge } from "./ApplyNudge";
+import PreviewScoreForm from "@/app/components/tools/PreviewScoreForm";
 import styles from "./JobPage.module.css";
 // The description is Quill HTML drawn with Quill's own classes (ql-editor, data-list bullets).
 import "react-quill-new/dist/quill.core.css";
 
 const actions = [
   { id: "apply", label: "Apply to job with AI", icon: Target, color: "#e1f073" },
-  { id: "ats", label: "ATS score", icon: Gauge, color: "#ffffff" },
+  { id: "ats", label: "Check my fit", icon: Gauge, color: "#ffffff" },
   { id: "cover", label: "Cover letter", icon: Mail, color: "#fde3d8" },
   { id: "referrals", label: "Find referrals", icon: Users, color: "#e2ebf8" },
   { id: "resume", label: "Build a resume", icon: FilePlus2, color: "#fcf0c7" },
   { id: "tracker", label: "Add to application tracker", icon: ListPlus, color: "#ffffff" },
 ] as const;
 type Action = (typeof actions)[number]["id"];
-
-function countEvent(id: string, kind: "impression" | "apply-click") {
-  const url = `/api/jobs/${encodeURIComponent(id)}/${kind}`;
-  try {
-    if (navigator.sendBeacon?.(url)) return;
-    void fetch(url, { method: "POST", keepalive: true }).catch(() => {});
-  } catch {
-    /* Analytics must not interrupt the action. */
-  }
-}
+const toolDescriptions: Record<Exclude<Action, "ats">, string> = {
+  apply: "Open this application with your profile and review your answers before submitting.",
+  cover: "Draft a cover letter based on your experience and this job description.",
+  referrals: "Look for people at this company who could introduce you to the hiring team.",
+  resume: "Tailor your resume to the requirements in this listing.",
+  tracker: "Save this role so you can track your application and follow up.",
+};
 
 export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany; hasUserBookmarked?: boolean }) {
   const { status, data: session } = useSession();
@@ -72,7 +69,7 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
-  const [compact, setCompact] = useState(false);
+  const fitDialog = useRef<HTMLDialogElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [pending, setPending] = useState<Action | null>(null);
   const busy = useRef(false);
@@ -144,7 +141,7 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
     } catch {
       /* Storage can be disabled. */
     }
-    countEvent(job.id, "impression");
+    countJobEvent(job.id, "impression");
   }, [job.id]);
 
   async function runAction(action: Action) {
@@ -173,7 +170,8 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
         router.push(tailorResumeHref(context, "jdqa"));
       } else if (action === "apply") {
         const existing = await matchApplySession(job.applicationUrl);
-        const application = existing ?? (await createApplySession({ job: fromSavedJob(saved, "board"), clientId: newClientId("app") }));
+        const application =
+          existing ?? (await createApplySession({ job: fromSavedJob(saved, "board"), clientId: newClientId("app") }));
         void queryClient.invalidateQueries({ queryKey: qk.apply.resumable() });
         router.push(`/dashboard/apply?session=${encodeURIComponent(application.id)}`);
       } else if (action === "tracker") {
@@ -224,18 +222,22 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
         </div>
       )
     ) : (
-      <div ref={mobile ? bar : undefined} className={mobile ? `${styles.mobileApply} ${docked ? styles.docked : ""}` : styles.applyRow}>
+      <div
+        ref={mobile ? bar : undefined}
+        className={mobile ? `${styles.mobileApply} ${docked ? styles.docked : ""}` : styles.applyRow}
+      >
         <a
           href={job.applicationUrl}
           target="_blank"
           rel="noopener noreferrer"
           className={styles.apply}
           onClick={(event) => {
-            countEvent(job.id, "apply-click");
+            countJobEvent(job.id, "apply-click");
             // The nudge first; when it shows, the extension prompt waits for another press.
             if (onApplyNudge(event)) return;
             onApplyClick(event);
-          }}>
+          }}
+        >
           Apply now
           <ArrowUpRight size={17} />
         </a>
@@ -245,88 +247,63 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
             className={styles.trackButton}
             aria-label="Add to application tracker"
             disabled={pending !== null || status === "loading"}
-            onClick={() => void runAction("tracker")}>
+            onClick={() => void runAction("tracker")}
+          >
             <Columns3 size={18} />
           </button>
         ) : null}
       </div>
     );
 
-  const tools = (mobile = false) => (
-    <section
-      aria-label="Tools for this Job"
-      className={`${styles.tools} ${!mobile && compact ? styles.compact : ""} ${mobile && expanded ? styles.expanded : ""}`}>
-      <div className={styles.toolsHeading}>
-        <h2>Tools for this Job</h2>
-        <button
-          className={styles.desktopToggle}
-          type="button"
-          aria-label={compact ? "Show as tiles" : "Show as a list"}
-          onClick={() => setCompact(!compact)}>
-          {compact ? <Maximize2 size={14} /> : <Minimize2 size={14} />}
-        </button>
-      </div>
-      <div
-        ref={mobile ? pills : undefined}
-        className={`${styles.actions} ${mobile && fadeLeft ? styles.fadeLeft : ""} ${mobile && fadeRight ? styles.fadeRight : ""}`}>
+  const mobileTools = (
+    <section aria-label="Tools for this job" className={`${styles.tools} ${expanded ? styles.expanded : ""}`}>
+      <div ref={pills} className={`${styles.actions} ${fadeLeft ? styles.fadeLeft : ""} ${fadeRight ? styles.fadeRight : ""}`}>
         {actions
-          .filter((action) => !mobile || action.id !== "tracker")
+          .filter((a) => a.id !== "tracker")
           .map(({ id, label, icon: Icon, color }) => (
             <button
               key={id}
               type="button"
-              style={{ backgroundColor: (mobile && !expanded) || (!mobile && compact) ? undefined : color }}
-              disabled={pending !== null || status === "loading"}
+              style={{ backgroundColor: expanded ? color : undefined }}
+              disabled={!!pending || status === "loading"}
               aria-busy={pending === id}
-              onClick={() => void runAction(id)}>
-              <span
-                className={styles.actionIcon}
-                style={
-                  (mobile && !expanded) || (!mobile && compact)
-                    ? { backgroundColor: id === "tracker" ? "#222325" : color, color: id === "tracker" ? "white" : undefined }
-                    : undefined
-                }>
+              onClick={() => (id === "ats" ? fitDialog.current?.showModal() : void runAction(id))}
+            >
+              <span className={styles.actionIcon} style={expanded ? undefined : { backgroundColor: color }}>
                 <Icon size={17} />
               </span>
               <span>{pending === id ? "Opening…" : label}</span>
-              {!mobile && compact ? (
-                <ChevronRight className={styles.actionArrow} size={16} />
-              ) : (
-                <ArrowUpRight className={styles.actionArrow} size={14} />
-              )}
+              <ArrowUpRight className={styles.actionArrow} size={14} />
             </button>
           ))}
       </div>
-      {mobile && (
-        <button
-          className={styles.mobileToggle}
-          type="button"
-          aria-label={expanded ? "Collapse tools" : "Expand tools"}
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}>
-          {expanded ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
-        </button>
-      )}
+      <button
+        className={styles.mobileToggle}
+        type="button"
+        aria-label={expanded ? "Collapse tools" : "Expand tools"}
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        {expanded ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+      </button>
     </section>
   );
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-job-page>
       {!pathname.startsWith("/dashboard") && (
-        <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-          <Link href="/jobs">Jobs</Link>
-          <span>/</span>
-          <span>{job.title}</span>
-        </nav>
+        <div className={styles.breadcrumbBand}>
+          <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
+            <Link href="/jobs">Jobs</Link>
+            <span>/</span>
+            <span>{job.title}</span>
+          </nav>
+        </div>
       )}
       <div className={styles.layout}>
         <article className={styles.description}>
           <Link href={`/companies/${company.slug}`} className={styles.mobileCompany}>
-            {company.logo ? (
-              <Image src={company.logo} alt="" width={42} height={42} />
-            ) : (
-              <span className={styles.initial}>{company.name.slice(0, 1)}</span>
-            )}
+            <CompanyLogo trustScore={company.hiringScore ?? 100} name={company.name} logo={company.logo} size={42} className="size-[42px]" />
             <span>
               <small>Job by</small>
               <strong>
@@ -382,7 +359,29 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
             ))}
           </div>
           {apply()}
-          {applyOpen && <div className={styles.mobileTools}>{tools(true)}</div>}
+          {applyOpen && (
+            <div className={styles.mobileTools}>
+              {mobileTools}
+              <dialog ref={fitDialog} className="rw-dialog" aria-label="Check my fit">
+                <button className="float-right underline" onClick={() => fitDialog.current?.close()}>
+                  Close
+                </button>
+                <h3>Check my fit</h3>
+                <PreviewScoreForm slug={job.slug} fixHref={"/jobs/" + job.slug} />
+                {status === "authenticated" && (
+                  <button
+                    className="underline"
+                    onClick={() => {
+                      fitDialog.current?.close();
+                      void runAction("ats");
+                    }}
+                  >
+                    Open this job in the full checker
+                  </button>
+                )}
+              </dialog>
+            </div>
+          )}
           {job.facts && (
             <dl className="my-6 grid gap-3 text-sm empty:hidden">
               {job.facts.timezoneOverlap && (
@@ -422,11 +421,7 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
         </article>
         <aside className={styles.sidebar}>
           <Link href={`/companies/${company.slug}`} className={styles.company}>
-            {company.logo ? (
-              <Image src={company.logo} alt="" width={48} height={48} />
-            ) : (
-              <span className={styles.initial}>{company.name.slice(0, 1)}</span>
-            )}
+            <CompanyLogo trustScore={company.hiringScore ?? 100} name={company.name} logo={company.logo} size={48} className="size-12" />
             <div>
               <small>Job by</small>
               <h2>
@@ -436,7 +431,43 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
               <p>{company.about}</p>
             </div>
           </Link>
-          {applyOpen && <div className={styles.desktopTools}>{tools()}</div>}
+          {applyOpen && (
+            <div className={styles.desktopTools}>
+              <section className="rw-box rw-jobfit">
+                <details name="job-tools" open>
+                  <summary>
+                    <Gauge size={18} /> Check my fit <ChevronDown size={16} />
+                  </summary>
+                  <PreviewScoreForm slug={job.slug} fixHref={"/jobs/" + job.slug} />
+                  {status === "authenticated" && (
+                    <button onClick={() => void runAction("ats")} disabled={!!pending} className="underline text-sm mb-3">
+                      Open this job in the full checker
+                    </button>
+                  )}
+                </details>
+                {actions
+                  .filter((a) => a.id !== "ats")
+                  .map(({ id, label, icon: Icon, color }) => (
+                    <details key={id} name="job-tools">
+                      <summary>
+                        <Icon style={{ backgroundColor: color }} size={26} />
+                        {label}
+                        <ChevronDown size={16} />
+                      </summary>
+                      <p className={styles.toolDescription}>{toolDescriptions[id]}</p>
+                      <button
+                        className="rw-btn w-full mb-4"
+                        type="button"
+                        disabled={!!pending || status === "loading"}
+                        onClick={() => void runAction(id)}
+                      >
+                        {pending === id ? "Opening…" : status === "authenticated" ? label : "Sign in to continue"}
+                      </button>
+                    </details>
+                  ))}
+              </section>
+            </div>
+          )}
           {/* The backend sends ads only to signed-out visitors and Free accounts. */}
           <AdSlot slot="job-sidebar" only="desktop" />
         </aside>

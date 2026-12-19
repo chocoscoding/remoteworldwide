@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import { BrandMark } from "./BrandMark";
 import Link from "next/link";
 import { CalendarCheck, Sparkle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -63,10 +64,10 @@ export const CompareTable: FC<{ rival: Rival }> = ({ rival }) => (
               Feature
             </th>
             <th scope="col" className={cn(FEATURED, "border-b border-primary/10 bg-secondary px-5 py-5 text-left text-base font-bold")}>
-              {RWW_NAME}
+              <span className="flex items-center gap-2"><BrandMark /> {RWW_NAME}</span>
             </th>
             <th scope="col" className="border-b border-primary/10 bg-primary2 px-5 py-5 text-left text-base font-bold">
-              {rival.name}
+              <span className="flex items-center gap-2"><BrandMark rival={rival} /> {rival.name}</span>
             </th>
           </tr>
         </thead>
@@ -94,11 +95,11 @@ export const CompareTable: FC<{ rival: Rival }> = ({ rival }) => (
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary/65">{feature.label}</p>
           <div className="mt-3 grid gap-2.5">
             <div className="rounded-xl border border-primary bg-secondary/[0.14] p-3.5">
-              <p className="mb-2 text-xs font-bold">{RWW_NAME}</p>
+              <p className="mb-2 flex items-center gap-2 text-xs font-bold"><BrandMark size={18} /> {RWW_NAME}</p>
               <CellBody cell={RWW_CELLS[feature.key]} />
             </div>
             <div className="rounded-xl border border-primary/10 p-3.5">
-              <p className="mb-2 text-xs font-bold text-primary/65">{rival.name}</p>
+              <p className="mb-2 flex items-center gap-2 text-xs font-bold text-primary/65"><BrandMark rival={rival} size={18} /> {rival.name}</p>
               <CellBody cell={rival.cells[feature.key]} />
             </div>
           </div>
@@ -135,11 +136,12 @@ export const CompareMatrix: FC<{ rivals: Rival[] }> = ({ rivals }) => (
               Feature
             </th>
             <th scope="col" className={cn(FEATURED, "border-b border-primary/10 bg-secondary px-3 py-5 text-center text-sm font-bold")}>
-              {RWW_NAME}
+              <span className="flex flex-col items-center gap-2"><BrandMark /> {RWW_NAME}</span>
             </th>
             {rivals.map((rival) => (
               <th key={rival.slug} scope="col" className="border-b border-primary/10 bg-primary2 px-3 py-5 text-center text-sm font-bold">
-                <Link href={comparePath(rival)} className="underline decoration-primary/25 decoration-2 underline-offset-4 hover:decoration-primary">
+                <Link href={comparePath(rival)} className="flex flex-col items-center gap-2 underline decoration-primary/25 decoration-2 underline-offset-4 hover:decoration-primary">
+                  <BrandMark rival={rival} />
                   {rival.name}
                 </Link>
               </th>
