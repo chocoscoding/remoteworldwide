@@ -10,7 +10,7 @@ import { Key } from "../charts/parts";
 import { formatValue } from "../charts/scale";
 import { HEADLINES, HEADLINE_KEYS, changeOf, headlineValue, seriesFor, type Change, type HeadlineKey } from "./metrics";
 
-// The overview's top: four headline tiles (sent, click rate, upgrades and revenue from mail), each
+// The overview's top: four headline tiles (sent, click rate, goals reached and revenue from mail), each
 // with its change against the previous window when the backend sends one, and one chart below. The
 // tile you press picks the chart's series: a 2px line for this window and the previous window as a
 // dashed gray line, one tooltip for both with each line's own date, the table view behind a toggle.
@@ -21,11 +21,11 @@ const TONE_ICON: Record<Change["tone"], typeof Minus> = { better: ArrowUpRight, 
 const EMPTY: Record<HeadlineKey, string> = {
   sent: "No mail in this range yet.",
   clickRate: "No clicks in this range yet.",
-  upgrades: "No upgrades credited to mail in this range yet.",
+  upgrades: "No goals reached from mail in this range yet.",
   revenue: "No revenue credited to mail in this range yet.",
 };
 
-const SHORT: Record<HeadlineKey, string> = { sent: "Sent", clickRate: "Click rate", upgrades: "Upgrades", revenue: "Revenue" };
+const SHORT: Record<HeadlineKey, string> = { sent: "Sent", clickRate: "Click rate", upgrades: "Goals reached", revenue: "Revenue" };
 
 const num = (value: unknown) => {
   const v = Number(value);

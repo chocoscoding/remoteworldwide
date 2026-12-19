@@ -14,7 +14,7 @@ import PauseSwitch from "./PauseSwitch";
 
 // Outreach overview: what needs looking at now, and the rest folded away. Four headlines with their
 // change against the previous window, one chart the headline you press picks, what's working
-// (mails, playbook steps or campaigns ranked by upgrades), what needs the admin, then offers,
+// (mails, playbook steps or campaigns ranked by goals reached), what needs the admin, then offers,
 // feedback, sources and triggers one at a time. Read through libs/mail-admin.ts; the (fulladmin)
 // layout and the backend's isAdmin both require an ADMIN.
 export const dynamic = "force-dynamic";

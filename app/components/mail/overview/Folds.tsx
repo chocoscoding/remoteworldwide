@@ -114,7 +114,7 @@ const SourceSplit: FC<{ bySource: Overview["bySource"] | undefined }> = ({ bySou
             <div className="h-full rounded-r-full" style={{ width: `${ratio(t.sent, all) * 100}%`, minWidth: t.sent > 0 ? 2 : 0, background: SOURCE[key] }} />
           </div>
           <p className="mt-1.5 text-xs text-gray-500">
-            Delivered {pct(ratio(t.delivered, t.sent), 0)} · clicked {pct(ratio(t.clicked, t.delivered), 0)} · {plural(t.converted, "upgrade", "upgrades")}
+            Delivered {pct(ratio(t.delivered, t.sent), 0)} · clicked {pct(ratio(t.clicked, t.delivered), 0)} · {plural(t.converted, "goal reached", "goals reached")}
           </p>
         </li>
       ))}

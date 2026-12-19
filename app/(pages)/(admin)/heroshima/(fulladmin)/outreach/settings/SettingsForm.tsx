@@ -263,10 +263,10 @@ const SettingsForm: FC<{ settings: MailSettings }> = ({ settings }) => {
             flag: flag("credit"),
             content: (
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Credit a click for, days" hint="An upgrade this soon after a click is credited to the mail.">
+                <Field label="Credit a click for, days" hint="A goal reached this soon after a click is credited to the mail.">
                   {num(form.attributionDays, (v) => set("attributionDays", v), { min: 1, max: 60, label: "Click credit days" })}
                 </Field>
-                <Field label="Credit a delivery for, days" hint="Without a click, an upgrade this soon after delivery counts as influenced.">
+                <Field label="Credit a delivery for, days" hint="Without a click, a goal reached this soon after delivery counts as influenced.">
                   {num(form.influenceDays, (v) => set("influenceDays", v), { min: 0, max: 30, label: "Delivery credit days" })}
                 </Field>
                 <Field label="Highest discount, %" hint="Offers and step overrides can't go above it.">

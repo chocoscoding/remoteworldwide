@@ -14,7 +14,7 @@ export const HEADLINE_KEYS: readonly HeadlineKey[] = ["sent", "clickRate", "upgr
 export const HEADLINES: Record<HeadlineKey, { label: string; chart: string; unit: Unit; color: string; change: "relative" | "points" }> = {
   sent: { label: "Sent", chart: "Mail sent a day", unit: "count", color: METRIC.sent, change: "relative" },
   clickRate: { label: "Click rate", chart: "Click rate a day, clicked of delivered", unit: "percent", color: METRIC.clicked, change: "points" },
-  upgrades: { label: "Upgrades from mail", chart: "Upgrades credited to mail a day", unit: "count", color: CONVERSION.credited, change: "relative" },
+  upgrades: { label: "Goals reached from mail", chart: "Goals reached and credited to mail a day", unit: "count", color: CONVERSION.credited, change: "relative" },
   revenue: { label: "Revenue from mail", chart: "Revenue credited to mail a day", unit: "cents", color: CONVERSION.credited, change: "relative" },
 };
 
@@ -106,11 +106,11 @@ export const hrefFor = (by: TableBy, id: string): string | null => {
   return null;
 };
 
-/** Upgrades credited first, clicks as the tiebreak, then sent. */
+/** Goals reached (credited) first, clicks as the tiebreak, then sent. */
 export const rankRows = (rows: TableRow[]) =>
   [...rows].sort((a, b) => num(b.converted) - num(a.converted) || num(b.clicked) - num(a.clicked) || num(b.sent) - num(a.sent));
 
-/** What the thin bar measures: upgrades when any row has one, else clicks. */
+/** What the thin bar measures: goals reached when any row has one, else clicks. */
 export const barMeasure = (rows: TableRow[]): "converted" | "clicked" => (rows.some((r) => num(r.converted) > 0) ? "converted" : "clicked");
 
 /* ----------------------------------------------------------------------------- health */

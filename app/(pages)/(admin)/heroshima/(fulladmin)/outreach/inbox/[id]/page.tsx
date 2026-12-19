@@ -4,6 +4,7 @@ import { getThread } from "@/libs/mail-admin";
 import { ENGAGEMENT_LABELS, type MailMessage } from "@/app/lib/mail/types";
 import { TierBadge } from "@/app/components/ADMIN/analytics/Charts";
 import MailShell from "@/app/components/mail/MailShell";
+import ReplyText from "@/app/components/mail/content/ReplyText";
 import { Chip, ErrorBox, StatusChip } from "@/app/components/mail/ui";
 import { dateTime, day } from "@/app/components/mail/format";
 import { cn } from "@/lib/utils";
@@ -97,6 +98,8 @@ const Message = ({ message: m }: { message: MailMessage }) => {
       </header>
       {m.status === "fetching" ? (
         <p className="text-sm text-gray-500">Fetching the message...</p>
+      ) : m.text && out ? (
+        <ReplyText text={m.text} />
       ) : m.text ? (
         <p className="whitespace-pre-wrap break-words text-sm">{m.text}</p>
       ) : m.html ? (

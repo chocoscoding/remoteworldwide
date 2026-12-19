@@ -11,7 +11,7 @@ import { Empty, ErrorBox, Segmented } from "../ui";
 import { money, n, pct, ratio } from "../format";
 import { WORKING_BYS, barMeasure, hrefFor, rankRows, type WorkingBy } from "./metrics";
 
-// "What's working": the mails, playbook steps or campaigns of the range, ranked by upgrades credited
+// "What's working": the mails, playbook steps or campaigns of the range, ranked by goals reached
 // with clicks as the tiebreak, each with a thin bar on one scale. The first view comes from the
 // server; the other two are asked for when picked and kept, so switching back is instant. While a
 // view loads, the last one stays on screen, faded, so nothing jumps.
@@ -71,7 +71,7 @@ const WhatsWorking: FC<{ days: number; initialBy: WorkingBy; initialRows: TableR
           <h2 id="whats-working" className="text-sm font-bold">
             What&apos;s working
           </h2>
-          <span className="text-xs text-gray-500">{measure === "converted" ? "By upgrades, then clicks" : "By clicks"}</span>
+          <span className="text-xs text-gray-500">{measure === "converted" ? "By goals reached, then clicks" : "By clicks"}</span>
           {loading ? <LoaderCircle className="h-3.5 w-3.5 animate-spin self-center text-gray-500" aria-label="Loading" /> : null}
         </div>
         <Segmented label="What to rank" value={by} options={WORKING_BYS} onChange={pick} />
@@ -88,7 +88,7 @@ const WhatsWorking: FC<{ days: number; initialBy: WorkingBy; initialRows: TableR
               const href = row.id ? hrefFor(shownBy, row.id) : null;
               const v = num(row[measure]);
               const name = row.label || row.id || "(none)";
-              const lead = measure === "converted" ? plural(num(row.converted), "upgrade", "upgrades") : plural(num(row.clicked), "click", "clicks");
+              const lead = measure === "converted" ? plural(num(row.converted), "goal reached", "goals reached") : plural(num(row.clicked), "click", "clicks");
               const rest =
                 measure === "converted"
                   ? [plural(num(row.clicked), "click", "clicks"), num(row.revenueCents) > 0 ? money(row.revenueCents) : null]
