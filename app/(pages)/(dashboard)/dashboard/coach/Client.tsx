@@ -291,7 +291,7 @@ const TurnRows: FC<TurnRowsProps> = ({ turn, userStored, onRetry, retryDisabled 
   );
 };
 
-const CoachScreen: FC = () => {
+const CoachScreen: FC<{ onBack?: () => void }> = ({ onBack }) => {
   const sessionsQuery = useCoachSessions();
   const { turns, send, retry } = useSendCoachMessage();
   // Below Basic, Send and Talk open the upgrade popup instead of a request the service would refuse.
@@ -588,6 +588,12 @@ const CoachScreen: FC = () => {
           </p>
         </div>
         <div className="flex flex-none items-center gap-2.5">
+          {onBack && (
+            <button type="button" onClick={onBack} className={OUTLINE_LINK}>
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+              Back to Agent
+            </button>
+          )}
           {backHref && (
             <Link href={backHref} className={OUTLINE_LINK}>
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
@@ -935,9 +941,10 @@ const CoachFallback: FC = () => (
 // useSearchParams needs a Suspense boundary for a prerendered page. This one
 // renders per request (the dashboard layout reads the session), so the fallback
 // should never show; the boundary keeps the screen correct if that changes.
-const CoachClient: FC = () => (
+// Inside Agent, onBack returns to the Agent chat (agent/Workspace.tsx opens coaching as this screen).
+const CoachClient: FC<{ onBack?: () => void }> = ({ onBack }) => (
   <Suspense fallback={<CoachFallback />}>
-    <CoachScreen />
+    <CoachScreen onBack={onBack} />
   </Suspense>
 );
 

@@ -1,8 +1,7 @@
 "use client";
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, type ReactNode } from "react";
 import Link from "next/link";
 import {
-  ArrowUp,
   Layers,
   PanelsTopLeft,
   Plus,
@@ -16,11 +15,41 @@ import {
   BriefcaseBusiness,
   FileText,
   ChartNoAxesColumn,
+  Loader2,
+  Send,
+  User,
 } from "lucide-react";
+import { Lottie } from "lottie-react";
+import { cn } from "@/lib/utils";
+import LogoMini from "@/app/components/svg/LogoMini";
+import { stickerButtonVariants } from "@/app/components/dashboard/ui/StickerButton";
+import NotificationBell from "@/app/components/dashboard/notifications/NotificationBell";
+import { useSettings } from "@/app/(pages)/(dashboard)/dashboard/settings/SettingsProvider";
 import { listCoachSessions, getCoachSession } from "@/app/lib/coach/api";
 import Coaching from "../coach/Client";
 import { api, ToolForm, Widget, CvOptions, label, type Values, type Tool } from "./tools";
 import "./agent.css";
+
+// The career coach's look (2026-12-19): its header, dark rail, white chat card, bubbles and composer.
+const OUTLINE = cn(stickerButtonVariants({ variant: "outline", size: "sm" }), "br-lime");
+const PRIMARY = cn(stickerButtonVariants({ variant: "primary", size: "sm" }), "br-lime");
+const CHIP =
+  "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-black/12 bg-white px-2.5 text-xs font-semibold text-primary/80 transition-colors hover:border-black/40 hover:text-primary";
+
+/** The account's photo, as the coach shows it, or a plain person icon without one. */
+function UserBadge() {
+  const { profile } = useSettings();
+  return (
+    <div className="mt-0.5 flex h-7 w-7 flex-none items-center justify-center overflow-hidden rounded-full bg-primary text-secondary">
+      {profile.avatarUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={profile.avatarUrl} alt="" className="h-full w-full object-cover" />
+      ) : (
+        <User className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+      )}
+    </div>
+  );
+}
 
 type Project = { _id: string; title: string; instructions: string; notes?: string; items: string[] };
 type Chat = { _id: string; title: string; project?: string; workspace?: Pane };
@@ -75,6 +104,16 @@ const tags: Record<string, string> = {
   items: "notification",
   activity: "activity",
 };
+/** One row of the dark rail; the selected one carries the hard shadow, as the coach's sessions do. */
+function RailRow({ current, onClick, icon: Icon, disabled, children }: { current?: boolean; onClick: () => void; icon?: typeof Search; disabled?: boolean; children: ReactNode }) {
+  return (
+    <button type="button" className="ag-row" aria-current={current ? "true" : undefined} onClick={onClick} disabled={disabled}>
+      {Icon && <Icon className="h-3.5 w-3.5" aria-hidden />}
+      <span>{children}</span>
+    </button>
+  );
+}
+
 export default function Workspace({ coaching, access = false }: { coaching: boolean; access?: boolean }) {
   const [setup, setSetup] = useState<Setup>(),
     [project, setProject] = useState(""),
@@ -263,8 +302,8 @@ export default function Workspace({ coaching, access = false }: { coaching: bool
     return (
       <div className="ag-output">
         {!wide && (
-          <button className="ag-open" onClick={() => expand(t, i)}>
-            <PanelsTopLeft size={15} />
+          <button type="button" className={cn(OUTLINE, "self-start")} onClick={() => expand(t, i)}>
+            <PanelsTopLeft className="h-3.5 w-3.5" aria-hidden />
             Open in workspace
           </button>
         )}
@@ -308,238 +347,307 @@ export default function Workspace({ coaching, access = false }: { coaching: bool
   const recent = setup?.chats.filter((c) => (c.project || "") === project);
   const modal = !!panel && panel !== "coaching";
   const active = pane.active && pane.tabs.length;
+  const header = (
+    <header className="sticky top-0 z-10 flex h-16 flex-none items-center justify-between gap-4 border-b border-black/10 bg-white/85 px-4 backdrop-blur-sm sm:px-8">
+      <div className="flex min-w-0 items-center gap-2">
+        {setup && (
+          <button type="button" aria-label="Navigation" className={cn(OUTLINE, "min-[861px]:hidden px-2")} onClick={() => setMenu(true)}>
+            <Menu className="h-4 w-4" aria-hidden />
+          </button>
+        )}
+        <div className="min-w-0">
+          <h1 className="truncate text-[17px] font-bold leading-tight text-primary">{current ? "Agent · " + current.title : "Agent"}</h1>
+          <p className="truncate text-xs text-black/45">{current?.instructions || "Finds roles, prepares applications and reviews your progress"}</p>
+        </div>
+      </div>
+      <div className="flex flex-none items-center gap-2.5">
+        {current && (
+          <button type="button" className={cn(OUTLINE, "max-sm:hidden")} onClick={() => show("edit")}>
+            <Settings2 className="h-3.5 w-3.5" aria-hidden />
+            Project settings
+          </button>
+        )}
+        {pane.tabs.length > 0 && (
+          <button
+            type="button"
+            className={OUTLINE}
+            aria-label="Workspace tabs"
+            onClick={() => changePane({ ...pane, active: pane.active ? "" : pane.tabs[0].key })}>
+            <PanelsTopLeft className="h-3.5 w-3.5" aria-hidden />
+            {pane.tabs.length}
+          </button>
+        )}
+        {setup?.access?.tier && (
+          <Link href="/dashboard/settings/billing" className={cn(OUTLINE, "capitalize max-sm:hidden")}>
+            {setup.access.tier}
+          </Link>
+        )}
+        <NotificationBell />
+      </div>
+    </header>
+  );
   if (!setup)
     return (
-      <div className="p-8" role="status">
-        {error || "Opening Agent…"}
+      <div className="flex h-screen flex-col overflow-hidden bg-[#f6f6f6]">
+        {header}
+        <div className="m-auto inline-flex items-center gap-2 text-sm text-black/50" role="status">
+          {error || (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              Opening Agent…
+            </>
+          )}
+        </div>
       </div>
     );
+  // Coaching is its own screen (the coach's rail and composer), with a way back here.
+  if (panel === "coaching") return <Coaching onBack={() => setPanel("")} />;
   return (
-    <main className={"rww-agent" + (active ? " expanded" : "")}>
-      <aside className={menu ? "shown" : ""}>
-        <div className="ag-line">
-          <strong>Agent</strong>
-          <Link className="text-xs font-semibold capitalize underline" href="/dashboard/settings/billing">{setup.access?.tier || "Plan"}</Link>
-          <button aria-label="Close navigation" className="ag-mobile" onClick={() => setMenu(false)}>
-            <X size={16} />
-          </button>
-        </div>
-        <button className="solid" disabled={busy} onClick={() => void select(undefined, project)}>
-          <SquarePen size={16} />
-          New chat
-        </button>
-        <button onClick={() => show("tools")}>
-          <Layers size={16} />
-          All tools
-        </button>
-        <button onClick={() => show("library")}>
-          <FileText size={16} />
-          Saved conversations
-        </button>
-        <button onClick={() => show("coaching")}>
-          <MessagesSquare size={16} />
-          Coaching & history
-        </button>
-        <button
-          onClick={() => {
-            void select();
-          }}
-          aria-current={!project && !panel}
-        >
-          <FileText size={16} />
-          Personal library
-        </button>
-        <div className="ag-line">
-          <small>Projects · {setup.projects.length}/{setup.access?.limits.projects ?? "∞"}</small>
-          {setup.access?.limits.projects != null && setup.projects.length >= setup.access.limits.projects
-            ? <Link href="/dashboard/settings/billing" aria-label="Upgrade for more projects">Upgrade ↗</Link>
-            : <button aria-label="Create project" onClick={() => show("create")}><Plus size={16} /></button>}
-        </div>
-        {setup.projects.map((p) => (
-          <button key={p._id} aria-current={p._id === project} onClick={() => void select(undefined, p._id)}>
-            {p.title}{setup.editable && !setup.editable.includes(p._id) ? " · Read only" : ""}
-          </button>
-        ))}
-        <small>Conversations</small>
-        <div className="ag-recent">
-          {recent?.map((c) => (
-            <button key={c._id} aria-current={c._id === chat?.chat._id} onClick={() => void select(c)}>
-              {c.title}
-            </button>
-          ))}
-        </div>
-        <button onClick={() => launch("assistant_activity")}>
-          <History size={16} />
-          Activity
-        </button>
-        <Link href="/dashboard/mcp">Applications & routines ↗</Link>
-        <button onClick={() => show("settings")}>
-          <Settings2 size={16} />
-          Access & spending
-        </button>
-      </aside>
-      <section className="ag-chat">
-        <div className="ag-line ag-top">
-          <button aria-label="Navigation" className="ag-mobile" onClick={() => setMenu(true)}>
-            <Menu size={18} />
-          </button>
-          <b>{current?.title || "Personal library"}</b>
-          {current && <button onClick={() => show("edit")}>Project settings</button>}
-          {pane.tabs.length > 0 && (
-            <button onClick={() => changePane({ ...pane, active: pane.active ? "" : pane.tabs[0].key })}>
-              <PanelsTopLeft size={16} />
-              {pane.tabs.length}
-            </button>
-          )}
-          {panel === "coaching" && <button onClick={() => setPanel("")}>Back to chat</button>}
-        </div>
-        {panel === "coaching" ? (
-          <div className="ag-flow">
-            <Coaching />
-          </div>
-        ) : (
-          <>
+    <div className="flex h-screen flex-col overflow-hidden bg-[#f6f6f6]">
+      {header}
+      <main className="min-h-0 flex-1 px-3 py-3 sm:px-6 sm:py-5">
+        <div className={"rww-agent" + (active ? " expanded" : "")}>
+          <aside className={cn("ag-rail", menu && "shown")} aria-label="Agent navigation">
+            <div className="ag-rail-scroll">
+              <div className="ag-rail-head">
+                <p className="ag-label">Agent</p>
+                <button aria-label="Close navigation" className="ag-mobile ag-plus" onClick={() => setMenu(false)}>
+                  <X className="h-3.5 w-3.5" strokeWidth={2.75} />
+                </button>
+              </div>
+              <button type="button" className="ag-new" disabled={busy} onClick={() => void select(undefined, project)}>
+                <SquarePen className="h-4 w-4" aria-hidden />
+                New chat
+              </button>
+
+              <div className="ag-rail-head">
+                <p className="ag-label">
+                  Projects · {setup.projects.length}/{setup.access?.limits.projects ?? "∞"}
+                </p>
+                {setup.access?.limits.projects != null && setup.projects.length >= setup.access.limits.projects ? (
+                  <Link href="/dashboard/settings/billing" className="ag-upgrade" aria-label="Upgrade for more projects">
+                    Upgrade
+                  </Link>
+                ) : (
+                  <button type="button" className="ag-plus" aria-label="Create project" title="New project" onClick={() => show("create")}>
+                    <Plus className="h-3.5 w-3.5" strokeWidth={2.75} />
+                  </button>
+                )}
+              </div>
+              {setup.projects.length === 0 && <p className="ag-rail-empty">No projects yet. A project keeps one search together.</p>}
+              {setup.projects.map((p) => (
+                <RailRow key={p._id} current={p._id === project} onClick={() => void select(undefined, p._id)}>
+                  {p.title + (setup.editable && !setup.editable.includes(p._id) ? " · Read only" : "")}
+                </RailRow>
+              ))}
+
+              <div className="ag-rail-head">
+                <p className="ag-label">Conversations</p>
+              </div>
+              {!recent?.length && <p className="ag-rail-empty">No conversations yet. Each chat is kept here.</p>}
+              {recent?.map((c) => (
+                <RailRow key={c._id} current={c._id === chat?.chat._id} onClick={() => void select(c)}>
+                  {c.title}
+                </RailRow>
+              ))}
+            </div>
+            <div className="ag-rail-foot">
+              <RailRow onClick={() => launch("assistant_activity")} icon={ChartNoAxesColumn}>Activity</RailRow>
+              <RailRow onClick={() => show("tools")} icon={Layers}>All tools</RailRow>
+              <RailRow onClick={() => show("coaching")} icon={MessagesSquare}>Coaching & history</RailRow>
+              <RailRow onClick={() => show("library")} icon={History}>Saved conversations</RailRow>
+              <RailRow onClick={() => void select()} current={!project && !panel} icon={FileText}>Personal library</RailRow>
+            </div>
+          </aside>
+
+          <section className="ag-card">
             <div className="ag-flow">
               {!chat?.turns.length && (
-                <div className="ag-welcome">
-                  <span>↗</span>
-                  <h1>{current ? "What’s next for " + current.title + "?" : "What can I help you do today?"}</h1>
-                  <p>{current?.instructions || "Find roles, prepare an application or review your progress."}</p>
-                  <div>
+                <div className="m-auto flex max-w-[440px] flex-col items-center text-center">
+                  <span aria-hidden className="flex items-center justify-center">
+                    <Lottie src="/Lottie/neobrutalism/Search_Browser_lottie.json" autoplay loop speed={0.63} style={{ width: 200, height: 200 }} />
+                  </span>
+                  <p className="text-[15px] font-bold text-primary">{current ? "What’s next for " + current.title + "?" : "What can I help you do today?"}</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-black/50">{current?.instructions || "Find roles, prepare an application or review your progress."}</p>
+                  <div className="mt-5 grid w-full max-w-[380px] grid-cols-2 gap-2">
                     {shortcuts.map(([name, title, Icon]) => (
-                      <button key={name} onClick={() => launch(name)}>
-                        <Icon size={17} />
+                      <button key={name} type="button" className={OUTLINE} onClick={() => launch(name)}>
+                        <Icon className="h-3.5 w-3.5" aria-hidden />
                         {title}
                       </button>
                     ))}
                   </div>
-                  <small>Open a result in the workspace to manage project links.</small>
                 </div>
               )}
               {chat?.turns.map((t) => {
                 const pending = t.actions.flatMap((_, i) => (t.results[i] ? [] : [i]));
                 return (
-                  <article key={t._id}>
-                    <p className="ag-question">{t.prompt}</p>
-                    <p>{t.text}</p>
-                    {t.actions.map((a, i) => (
-                      <div key={i}>
-                        {t.results[i] ? (
-                          output(t, i)
-                        ) : (
-                          <div className="ag-action">
-                            <b>{human(a.name)}</b>
-                            <p>{a.cost ? "Up to " + a.cost + " credits" : "No action credits"}</p>
-                            <details>
-                              <summary>Review details</summary>
-                              <pre>{JSON.stringify(a.args, null, 2)}</pre>
-                            </details>
-                            {t.state === "pending" && (
-                              <button disabled={busy} onClick={() => void run(t, [i])}>
-                                Approve action
-                              </button>
-                            )}
+                  <div key={t._id} className="flex flex-col gap-5">
+                    <div className="flex items-start justify-end gap-2.5">
+                      <div className="max-w-[78%] whitespace-pre-line break-words rounded-2xl rounded-tr-sm bg-primary px-4 py-3 text-sm leading-relaxed text-white">{t.prompt}</div>
+                      <UserBadge />
+                    </div>
+                    <div className="flex items-start gap-2.5">
+                      <LogoMini aria-hidden className="mt-0.5 h-7 w-7 flex-none" />
+                      <div className="flex min-w-0 max-w-[88%] flex-1 flex-col gap-2.5">
+                        {t.text && (
+                          <div className="w-fit max-w-full whitespace-pre-line break-words rounded-2xl rounded-tl-sm bg-[#f0f0ea] px-4 py-3 text-sm leading-relaxed text-black/80">
+                            {t.text}
                           </div>
                         )}
-                      </div>
-                    ))}
-                    {t.state === "pending" && pending.length > 0 && (
-                      <div>
-                        {pending.length > 1 && setup.plan?.mode !== "each" && (
-                          <button className="solid" disabled={busy} onClick={() => void run(t, pending)}>
-                            Approve task · up to {pending.reduce((n, i) => n + t.actions[i].cost, 0)} credits
-                          </button>
+                        {t.actions.map((a, i) => (
+                          <div key={i}>
+                            {t.results[i] ? (
+                              output(t, i)
+                            ) : (
+                              <div className="rounded-xl border border-black/12 bg-white px-4 py-3.5">
+                                <p className="text-sm font-bold text-primary">{human(a.name)}</p>
+                                <p className="mt-0.5 text-xs text-black/50">{a.cost ? "Up to " + a.cost + " credits" : "No action credits"}</p>
+                                <details className="mt-2">
+                                  <summary>Review details</summary>
+                                  <pre className="mt-2">{JSON.stringify(a.args, null, 2)}</pre>
+                                </details>
+                                {t.state === "pending" && (
+                                  <button type="button" className={cn(PRIMARY, "mt-3")} disabled={busy} onClick={() => void run(t, [i])}>
+                                    Approve action
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                        {t.state === "pending" && pending.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {pending.length > 1 && setup.plan?.mode !== "each" && (
+                              <button type="button" className={PRIMARY} disabled={busy} onClick={() => void run(t, pending)}>
+                                Approve task · up to {pending.reduce((n, i) => n + t.actions[i].cost, 0)} credits
+                              </button>
+                            )}
+                            <button type="button" className={OUTLINE} disabled={busy} onClick={() => void run(t, [], true)}>
+                              Cancel remaining
+                            </button>
+                          </div>
                         )}
-                        <button disabled={busy} onClick={() => void run(t, [], true)}>
-                          Cancel remaining
-                        </button>
+                        {t.state === "cancelled" && <p className="text-xs text-black/45">Remaining actions cancelled</p>}
                       </div>
-                    )}
-                    {t.state === "cancelled" && <small>Remaining actions cancelled</small>}
-                  </article>
+                    </div>
+                  </div>
                 );
               })}
-              {busy && <p role="status">Working…</p>}
+              {busy && (
+                <div className="flex items-start gap-2.5">
+                  <LogoMini aria-hidden className="mt-0.5 h-7 w-7 flex-none" />
+                  <div role="status" aria-label="Agent is working" className="flex items-center gap-1 rounded-2xl rounded-tl-sm bg-[#f0f0ea] px-4 py-3.5">
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-black/35" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-black/35 [animation-delay:120ms]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-black/35 [animation-delay:240ms]" />
+                  </div>
+                </div>
+              )}
               <div ref={end} />
             </div>
-            {readOnly && <p role="status">This project is read-only. <Link href="/dashboard/settings/billing" className="underline">View plans</Link></p>}
-            {error && !modal && <p role="alert">{error}</p>}
-            <form
-              className="ag-compose"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void ask(prompt);
-              }}
-            >
-              <textarea
-                disabled={readOnly}
-                placeholder="Ask Agent about your job search…"
-                aria-label="Message Agent"
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    e.currentTarget.form?.requestSubmit();
-                  }
-                }}
-              />
-              <div className="ag-line">
-                <button type="button" onClick={() => show("tools")}>
-                  <Plus size={16} />
-                  Tools
+
+            <div className="flex-none border-t border-black/10 bg-white px-4 pb-3 pt-4">
+              {readOnly && (
+                <p role="status" className="mb-3 text-xs text-black/55">
+                  This project is read-only.{" "}
+                  <Link href="/dashboard/settings/billing" className="font-semibold text-primary underline-offset-2 hover:underline">
+                    View plans
+                  </Link>
+                </p>
+              )}
+              {error && !modal && (
+                <p role="alert" className="mb-3">
+                  {error}
+                </p>
+              )}
+              <form
+                className="flex items-end gap-2.5"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void ask(prompt);
+                }}>
+                <div className="flex min-w-0 flex-1 flex-col rounded-lg border border-black/12 bg-[#f6f6f6] transition-colors focus-within:border-black/30">
+                  <textarea
+                    rows={1}
+                    autoComplete="off"
+                    disabled={readOnly}
+                    placeholder="Ask Agent about your job search…"
+                    aria-label="Message Agent"
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        e.currentTarget.form?.requestSubmit();
+                      }
+                    }}
+                    className="max-h-[7.5rem] min-h-[44px] w-full resize-none bg-transparent px-4 pb-1 pt-3 text-sm leading-5 text-primary [field-sizing:content] placeholder:text-black/40 focus:outline-none disabled:cursor-not-allowed"
+                  />
+                  <div className="flex items-center gap-1.5 px-2 pb-2">
+                    <button type="button" className={CHIP} onClick={() => show("tools")}>
+                      <Plus className="h-3.5 w-3.5" aria-hidden />
+                      Tools
+                    </button>
+                    <button type="button" className={CHIP} onClick={() => show("budget")}>
+                      {routine ? "Routine budget" : "Account budget"}
+                    </button>
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={readOnly || busy || !prompt.trim()}
+                  aria-label="Send"
+                  title="Send"
+                  className="inline-flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-lg bg-[#222325] text-white br-shadow-press br-lime disabled:pointer-events-none disabled:opacity-30">
+                  <Send className="h-4 w-4" />
                 </button>
-                <button type="button" onClick={() => show("budget")}>
-                  {routine ? "Routine budget" : "Account budget"}
-                </button>
-                <button disabled={readOnly || busy || !prompt.trim()} className="solid" aria-label="Send">
-                  <ArrowUp size={17} />
-                </button>
-              </div>
-            </form>
-          </>
-        )}
-      </section>
-      <section className="ag-pane" hidden={!active}>
-        <div className="ag-line">
-          <b>Workspace</b>
-          <button onClick={() => changePane({ ...pane, active: "" })}>Back to chat</button>
-        </div>
-        <div className="ag-tabs">
-          {pane.tabs.map((tab) => (
-            <div key={tab.key}>
-              <button aria-current={pane.active === tab.key} onClick={() => changePane({ ...pane, active: tab.key })}>
-                {tab.title}
-              </button>
-              <button
-                aria-label={"Close " + tab.title}
-                onClick={() => {
-                  const tabs = pane.tabs.filter((x) => x.key !== tab.key);
-                  changePane({ tabs, active: tab.key === pane.active ? tabs.at(-1)?.key || "" : pane.active });
-                }}
-              >
-                <X size={14} />
+              </form>
+            </div>
+          </section>
+
+          <section className="ag-card ag-pane" hidden={!active} aria-label="Workspace">
+            <div className="flex flex-none items-center justify-between gap-2 border-b border-black/10 px-4 py-2.5">
+              <p className="text-sm font-bold text-primary">Workspace</p>
+              <button type="button" className={OUTLINE} onClick={() => changePane({ ...pane, active: "" })}>
+                Back to chat
               </button>
             </div>
-          ))}
-        </div>
-        {pane.tabs.map((tab) => {
-          const t = chat?.turns.find((x) => x._id === tab.turn);
-          return (
-            <div className="ag-flow" key={tab.key} hidden={tab.key !== pane.active}>
-              {t ? output(t, tab.index, true) : "Open this result again from history."}
+            <div className="ag-tabs">
+              {pane.tabs.map((tab) => (
+                <div key={tab.key}>
+                  <button aria-current={pane.active === tab.key} onClick={() => changePane({ ...pane, active: tab.key })}>
+                    {tab.title}
+                  </button>
+                  <button
+                    aria-label={"Close " + tab.title}
+                    onClick={() => {
+                      const tabs = pane.tabs.filter((x) => x.key !== tab.key);
+                      changePane({ tabs, active: tab.key === pane.active ? tabs.at(-1)?.key || "" : pane.active });
+                    }}>
+                    <X size={13} />
+                  </button>
+                </div>
+              ))}
             </div>
-          );
-        })}
-      </section>
-      <dialog ref={dialog} onCancel={() => setPanel("")} aria-label="Agent controls">
-        <div className="ag-line">
-          <strong>RemoteWorldwide Agent</strong>
-          <button onClick={() => setPanel("")} aria-label="Close">
-            <X size={18} />
-          </button>
-        </div>
-        {error && <p role="alert">{error}</p>}
+            {pane.tabs.map((tab) => {
+              const t = chat?.turns.find((x) => x._id === tab.turn);
+              return (
+                <div className="ag-flow ag-pane-body" key={tab.key} hidden={tab.key !== pane.active}>
+                  {t ? output(t, tab.index, true) : <p className="text-sm text-black/50">Open this result again from history.</p>}
+                </div>
+              );
+            })}
+          </section>
+
+          <dialog ref={dialog} onCancel={() => setPanel("")} aria-label="Agent controls">
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-[15px]">RemoteWorldwide Agent</strong>
+              <button className="ag-close" onClick={() => setPanel("")} aria-label="Close">
+                <X size={18} />
+              </button>
+            </div>
+            {error && <p role="alert">{error}</p>}
         {panel === "library" && (
           <>
             <h2>Saved coaching conversations</h2>
@@ -739,7 +847,9 @@ export default function Workspace({ coaching, access = false }: { coaching: bool
             ))}
           </>
         )}
-      </dialog>
-    </main>
+          </dialog>
+        </div>
+      </main>
+    </div>
   );
 }

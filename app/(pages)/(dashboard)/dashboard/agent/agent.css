@@ -1,284 +1,449 @@
+/* Agent (2026-12-19): the career coach's look. A white header, then a dark rail beside a white chat
+   card on the #f6f6f6 page, coach bubbles, the coach's composer, and the site's hard shadows only on
+   the selected row and the main buttons. Layout and the dialog's forms live here; the header, the
+   bubbles and the composer carry Tailwind classes in Workspace.tsx. */
+
 .rww-agent {
-  --ink: #113b30;
-  --line: #dce6e0;
-  --pale: #f3f7f4;
+  --ink: #222325;
+  --lime: #e1f073;
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
-  height: calc(100dvh - 105px);
-  min-height: 450px;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  margin: 12px;
-  overflow: hidden;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 16px;
+  height: 100%;
+  min-height: 0;
   color: var(--ink);
   font-size: 14px;
-  position: relative;
 }
 .rww-agent.expanded {
-  grid-template-columns: 180px minmax(0, 1fr) minmax(350px, 1.12fr);
-}
-.rww-agent :is(aside, .ag-chat, .ag-pane) {
-  min-height: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: 220px minmax(0, 1fr) minmax(340px, 1.1fr);
 }
 .rww-agent [hidden] {
   display: none !important;
 }
-.rww-agent aside {
-  background: var(--pale);
-  padding: 16px 12px;
-  overflow: auto;
-  gap: 5px;
-  border-right: 1px solid var(--line);
-}
-.rww-agent aside small {
-  margin: 12px 7px 4px;
-}
-.rww-agent small {
-  color: #51695e;
-  font-size: 12px;
-}
-.rww-agent button,
-.rww-agent a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
-  padding: 8px 10px;
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 550;
-  overflow-wrap: anywhere;
-}
-.rww-agent button:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-.rww-agent button:hover,
-.rww-agent a:hover,
-.rww-agent button[aria-current="true"] {
-  background: #e2eddf;
-}
-.rww-agent .solid {
+
+/* ------------------------------------------------------------------ the dark rail */
+
+.ag-rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 16px;
   background: var(--ink);
   color: white;
-  justify-content: center;
 }
-.rww-agent .solid:hover {
-  background: #295b4e;
+.ag-rail-scroll {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  padding: 14px 12px 12px;
 }
-.ag-line {
+.ag-rail-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
+  padding: 0 8px;
+  margin: 12px 0 6px;
 }
-.ag-top {
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
+.ag-rail-head:first-child {
+  margin-top: 0;
 }
-.ag-recent {
-  flex: 1;
-  min-height: 75px;
-  overflow: auto;
+.ag-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.45);
 }
-.ag-recent button {
+.ag-plus {
+  display: inline-flex;
+  height: 24px;
+  width: 24px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1.5px solid var(--lime);
+  background: var(--lime);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 0 rgb(255 255 255 / 0.3);
+  transition:
+    transform 100ms ease-out,
+    box-shadow 100ms ease-out;
+}
+.ag-plus:hover {
+  box-shadow: 2.5px 2.5px 0 0 rgb(255 255 255 / 0.45);
+}
+.ag-plus:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+.ag-upgrade {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lime);
+}
+.ag-upgrade:hover {
+  text-decoration: underline;
+}
+.ag-row {
+  display: flex;
+  height: 28px;
   width: 100%;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  padding: 0 8px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.65);
+  cursor: pointer;
+  transition:
+    transform 100ms ease-out,
+    box-shadow 100ms ease-out,
+    background-color 100ms ease-out;
+}
+.ag-row > span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ag-row svg {
+  flex: none;
+}
+.ag-row:hover {
+  background: rgb(255 255 255 / 0.1);
+  color: white;
+}
+.ag-row:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+.ag-row:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+/* The hard shadow is the selected state only, as on the coach's sessions. */
+.ag-row[aria-current="true"] {
+  background: white;
+  border-color: var(--ink);
+  font-weight: 700;
+  color: var(--ink);
+  box-shadow: 2px 2px 0 0 var(--lime);
+}
+.ag-new {
+  margin-bottom: 8px;
+  display: flex;
+  height: 36px;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  border: 1.5px solid var(--lime);
+  background: var(--lime);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 0 rgb(255 255 255 / 0.3);
+  transition:
+    transform 100ms ease-out,
+    box-shadow 100ms ease-out;
+}
+.ag-new:hover {
+  box-shadow: 2.5px 2.5px 0 0 rgb(255 255 255 / 0.45);
+}
+.ag-new:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+.ag-new:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.ag-rail-empty {
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgb(255 255 255 / 0.45);
+}
+.ag-rail-foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+  padding: 10px 12px 12px;
+}
+
+/* ------------------------------------------------------------------ the chat card */
+
+.ag-card {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgb(0 0 0 / 0.1);
+  background: white;
 }
 .ag-flow {
+  display: flex;
   flex: 1;
-  overflow: auto;
   min-height: 0;
-  padding: 16px;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  padding: 24px;
   overflow-wrap: anywhere;
-}
-.ag-welcome {
-  margin: clamp(20px, 9vh, 110px) auto 0;
-  max-width: 570px;
-  text-align: center;
-}
-.ag-welcome span {
-  display: inline-grid;
-  place-items: center;
-  width: 50px;
-  height: 50px;
-  border-radius: 16px;
-  background: #c9f779;
-  font-size: 29px;
-}
-.ag-welcome h1 {
-  font-size: clamp(24px, 3vw, 38px);
-  font-weight: 680;
-  letter-spacing: -1.2px;
-  line-height: 1.15;
-  margin: 16px auto;
-}
-.ag-welcome > div {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-  margin: 24px auto;
-  max-width: 420px;
-}
-.ag-welcome button,
-.ag-action,
-.ag-compose,
-.ag-output details {
-  border: 1px solid var(--line);
-  padding: 14px;
-  border-radius: 14px;
-}
-.ag-compose {
-  margin: 10px auto 17px;
-  width: min(740px, 94%);
-  box-shadow: 0 6px 22px #1039270c;
-}
-.rww-agent .ag-compose textarea {
-  border: none;
-  resize: none;
-  margin: 0;
-  padding: 6px;
-  min-height: 52px;
-}
-.ag-chat article {
-  max-width: 750px;
-  margin: 0 auto 28px;
-}
-.ag-chat article > p {
-  white-space: pre-wrap;
-  line-height: 1.65;
-  margin-bottom: 12px;
-}
-.ag-question {
-  background: #eaf7d6;
-  padding: 10px 16px;
-  border-radius: 18px 18px 4px 18px;
-  max-width: 85%;
-  margin-left: auto;
-  width: fit-content;
 }
 .ag-output {
-  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   overflow-wrap: anywhere;
 }
+.ag-output details,
+.ag-pane-body details {
+  border: 1px solid rgb(34 35 37 / 0.12);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.ag-output details > button,
+.ag-pane-body details > button {
+  margin: 6px 6px 0 0;
+}
 .rww-agent pre {
-  font: 13px/1.6 system-ui;
+  font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
   white-space: pre-wrap;
-  background: var(--pale);
-  border-radius: 12px;
+  background: #f6f6f6;
+  border: 1px solid rgb(34 35 37 / 0.08);
+  border-radius: 10px;
   padding: 12px;
   word-break: break-word;
 }
 .rww-agent summary {
   cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
 }
-.ag-pane {
-  border-left: 1px solid var(--line);
-  background: #fafcfb;
+.rww-agent [role="alert"] {
+  border-radius: 10px;
+  border: 1px solid rgb(178 60 38 / 0.2);
+  background: #fdf4f2;
+  color: #b23c26;
+  padding: 10px 12px;
+  font-size: 13px;
 }
-.ag-pane > .ag-line {
-  padding: 8px 15px;
+
+/* ------------------------------------------------------------------ the workspace pane */
+
+.ag-tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  overflow-x: auto;
+  white-space: nowrap;
+  border-bottom: 1px solid rgb(0 0 0 / 0.1);
+  padding: 8px;
 }
-.ag-tabs,
 .ag-tabs > div {
   display: flex;
-  white-space: nowrap;
   align-items: center;
+  border-radius: 6px;
+  border: 1px solid rgb(34 35 37 / 0.12);
 }
-.ag-tabs {
-  overflow: auto;
-  padding: 6px;
-  border-bottom: 1px solid var(--line);
+.ag-tabs button {
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }
+.ag-tabs button[aria-current="true"] {
+  background: var(--ink);
+  color: white;
+  border-radius: 5px;
+}
+
+/* ------------------------------------------------------------------ the controls dialog */
+
 .rww-agent dialog {
   margin: auto;
   width: min(92vw, 560px);
   max-height: 85dvh;
-  border: 1px solid var(--line);
-  padding: 23px;
-  border-radius: 19px;
+  overflow-y: auto;
+  border: 1px solid var(--ink);
+  border-radius: 12px;
+  padding: 20px 22px 22px;
   color: var(--ink);
+  box-shadow: 4px 4px 0 0 var(--ink);
 }
 .rww-agent dialog::backdrop {
-  background: #092c2370;
+  background: rgb(34 35 37 / 0.45);
 }
-.rww-agent h2 {
-  font-size: 20px;
-  font-weight: 650;
-  margin: 16px 0;
+.rww-agent dialog h2 {
+  margin: 14px 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.rww-agent dialog p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgb(0 0 0 / 0.6);
+}
+.rww-agent dialog small {
+  font-size: 12px;
+  color: rgb(0 0 0 / 0.5);
 }
 .rww-agent dialog form {
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid rgb(0 0 0 / 0.08);
 }
-.rww-agent label {
+.rww-agent dialog label {
   display: block;
   margin: 12px 0;
-  font-weight: 550;
+  font-size: 13px;
+  font-weight: 600;
 }
-.rww-agent :is(textarea, select, input:not([type="checkbox"])) {
+.rww-agent dialog :is(textarea, select, input:not([type="checkbox"])) {
   display: block;
   width: 100%;
-  padding: 9px;
-  border: 1px solid #a2b7ac;
-  border-radius: 9px;
   margin: 6px 0;
+  border: 1px solid rgb(34 35 37 / 0.18);
+  border-radius: 8px;
+  background: white;
+  padding: 8px 10px;
+  font-size: 14px;
   font-weight: 400;
 }
+.rww-agent dialog :is(textarea, select, input):focus {
+  border-color: var(--ink);
+  outline: none;
+}
+.rww-agent dialog input[type="checkbox"] {
+  accent-color: var(--ink);
+}
+.rww-agent dialog button,
+.rww-agent dialog a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 6px 4px 0;
+  border-radius: 8px;
+  border: 1px solid rgb(34 35 37 / 0.18);
+  background: white;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 100ms ease-out,
+    box-shadow 100ms ease-out,
+    border-color 150ms ease-out;
+}
+.rww-agent dialog button:hover,
+.rww-agent dialog a:hover {
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 0 var(--ink);
+}
+.rww-agent dialog button:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+.rww-agent dialog .ag-close {
+  margin: 0;
+  border-color: transparent;
+  padding: 4px;
+}
+.rww-agent dialog .ag-close:hover {
+  border-color: rgb(34 35 37 / 0.18);
+  box-shadow: none;
+}
+.rww-agent .solid {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+.rww-agent dialog .solid:hover {
+  box-shadow: 2px 2px 0 0 var(--lime);
+}
 .rww-agent .ag-tool {
+  display: flex;
   width: 100%;
   justify-content: space-between;
+  margin: 4px 0;
 }
-.rww-agent [role="alert"] {
-  color: #942713;
-  background: #fff0ea;
-  padding: 10px;
+.rww-agent .ag-tool small {
+  font-weight: 600;
 }
+
+/* ------------------------------------------------------------------ small screens */
+
 .rww-agent .ag-mobile {
   display: none;
 }
-@media (max-width: 980px) {
+@media (max-width: 1100px) {
   .rww-agent.expanded {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
   }
-  .rww-agent.expanded > .ag-chat,
-  .rww-agent.expanded > aside {
+  .rww-agent.expanded > .ag-rail:not(.shown) {
     display: none;
   }
 }
-@media (max-width: 800px) {
-  .rww-agent {
-    grid-template-columns: 1fr;
-    margin: 4px;
-    height: calc(100dvh - 86px);
+@media (max-width: 860px) {
+  .rww-agent,
+  .rww-agent.expanded {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .rww-agent aside:not(.shown) {
+  .rww-agent.expanded > .ag-card:not(.ag-pane) {
     display: none;
   }
-  .rww-agent aside.shown {
+  .rww-agent .ag-rail:not(.shown) {
+    display: none;
+  }
+  .rww-agent .ag-rail.shown {
+    position: fixed;
+    inset: 8px 18% 8px 8px;
+    z-index: 40;
     display: flex;
-    position: absolute;
-    inset: 0 18% 0 0;
-    z-index: 3;
-    box-shadow: 10px 0 30px #15201924;
+    box-shadow: 4px 4px 0 0 var(--lime);
   }
   .rww-agent .ag-mobile {
     display: inline-flex;
   }
   .ag-flow {
-    padding: 10px;
+    padding: 14px;
   }
-  .ag-compose small {
-    max-width: 135px;
-  }
-  .ag-welcome > div {
-    gap: 5px;
-  }
-  .ag-welcome button {
-    padding: 10px;
-  }
+}
+
+/* The buttons inside an opened result (link to a project, CV options). */
+.ag-pane-body details button,
+.ag-output details button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  border: 1px solid rgb(34 35 37 / 0.18);
+  background: white;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ag-pane-body details button:hover,
+.ag-output details button:hover {
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 0 var(--ink);
 }
