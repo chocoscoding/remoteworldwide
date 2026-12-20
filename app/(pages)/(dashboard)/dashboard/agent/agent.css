@@ -141,6 +141,68 @@
   color: var(--ink);
   box-shadow: 2px 2px 0 0 var(--lime);
 }
+/* A conversation row: its three-dots button shows on hover, on focus and while its menu is open. */
+.ag-chat {
+  position: relative;
+  flex: none;
+}
+.ag-chat .ag-row {
+  padding-right: 30px;
+}
+.ag-dots {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: inline-flex;
+  height: 22px;
+  width: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: rgb(255 255 255 / 0.75);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition:
+    opacity 100ms ease-out,
+    background-color 100ms ease-out;
+}
+.ag-chat:hover .ag-dots,
+.ag-chat:focus-within .ag-dots,
+.ag-chat.open .ag-dots {
+  opacity: 1;
+}
+.ag-dots:hover,
+.ag-chat.open .ag-dots {
+  background: rgb(255 255 255 / 0.16);
+  color: white;
+}
+.ag-row[aria-current="true"] ~ .ag-dots {
+  color: var(--ink);
+}
+.ag-row[aria-current="true"] ~ .ag-dots:hover,
+.ag-chat.open .ag-row[aria-current="true"] ~ .ag-dots {
+  background: rgb(0 0 0 / 0.08);
+  color: var(--ink);
+}
+@media (hover: none) {
+  .ag-dots {
+    opacity: 1;
+  }
+}
+.ag-rename {
+  height: 28px;
+  width: 100%;
+  flex: none;
+  border-radius: 6px;
+  border: 1px solid var(--lime);
+  background: rgb(255 255 255 / 0.08);
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+  outline: none;
+}
 .ag-new {
   margin-bottom: 8px;
   display: flex;

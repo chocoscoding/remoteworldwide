@@ -18,7 +18,11 @@ import {
   Loader2,
   Send,
   User,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
 } from "lucide-react";
+import * as Pop from "@radix-ui/react-popover";
 import { Lottie } from "lottie-react";
 import { cn } from "@/lib/utils";
 import LogoMini from "@/app/components/svg/LogoMini";
@@ -111,6 +115,123 @@ function RailRow({ current, onClick, icon: Icon, disabled, children }: { current
       {Icon && <Icon className="h-3.5 w-3.5" aria-hidden />}
       <span>{children}</span>
     </button>
+  );
+}
+
+const MENU_ITEM = "flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-[13px] font-semibold transition-colors";
+
+/** A conversation in the rail. Hovering it shows a three-dots button whose menu renames or deletes it. */
+function ChatRow({
+  chat,
+  current,
+  locked,
+  onOpen,
+  onRename,
+  onDelete,
+}: {
+  chat: Chat;
+  current: boolean;
+  locked: boolean;
+  onOpen: () => void;
+  onRename: (title: string) => void;
+  onDelete: () => void;
+}) {
+  const [open, setOpen] = useState(false),
+    [confirm, setConfirm] = useState(false),
+    [editing, setEditing] = useState(false),
+    [title, setTitle] = useState(chat.title);
+  const cancelled = useRef(false);
+  const save = () => {
+    setEditing(false);
+    const next = title.trim().slice(0, 120);
+    if (cancelled.current || !next || next === chat.title) {
+      cancelled.current = false;
+      setTitle(chat.title);
+      return;
+    }
+    onRename(next);
+  };
+  if (editing)
+    return (
+      <input
+        className="ag-rename"
+        aria-label="Conversation name"
+        autoFocus
+        maxLength={120}
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        onFocus={(e) => e.currentTarget.select()}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            cancelled.current = true;
+            e.currentTarget.blur();
+          }
+        }}
+      />
+    );
+  return (
+    <div className={cn("ag-chat", open && "open")}>
+      <RailRow current={current} onClick={onOpen}>
+        {chat.title}
+      </RailRow>
+      {!locked && (
+        <Pop.Root
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) setConfirm(false);
+          }}>
+          <Pop.Trigger asChild>
+            <button type="button" className="ag-dots" aria-label={"Options for " + chat.title}>
+              <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </Pop.Trigger>
+          <Pop.Portal>
+            <Pop.Content side="right" align="start" sideOffset={8} collisionPadding={8} className="z-50 w-48 rounded-lg bg-white p-1 text-primary br-shadow">
+              {confirm ? (
+                <div className="space-y-2.5 p-1.5">
+                  <p className="text-[13px] font-semibold leading-snug">Delete this chat and its messages?</p>
+                  <div className="flex gap-2">
+                    <button type="button" className={cn(OUTLINE, "flex-1")} onClick={() => setOpen(false)}>
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="h-8 flex-1 cursor-pointer rounded-lg bg-[#b23c26] px-3 text-xs font-semibold text-white hover:bg-[#9a311e]"
+                      onClick={() => {
+                        setOpen(false);
+                        onDelete();
+                      }}>
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={cn(MENU_ITEM, "hover:bg-black/5")}
+                    onClick={() => {
+                      setOpen(false);
+                      setTitle(chat.title);
+                      setEditing(true);
+                    }}>
+                    <Pencil className="h-3.5 w-3.5" aria-hidden />
+                    Rename
+                  </button>
+                  <button type="button" className={cn(MENU_ITEM, "text-[#b23c26] hover:bg-[#fdf4f2]")} onClick={() => setConfirm(true)}>
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                    Delete
+                  </button>
+                </>
+              )}
+            </Pop.Content>
+          </Pop.Portal>
+        </Pop.Root>
+      )}
+    </div>
   );
 }
 
@@ -212,6 +333,23 @@ export default function Workspace({ coaching, access = false }: { coaching: bool
       fail(e);
     }
   };
+  // The new name shows at once; a refusal puts the saved one back.
+  function renameChat(c: Chat, title: string) {
+    setSetup((s) => s && { ...s, chats: s.chats.map((x) => (x._id === c._id ? { ...x, title } : x)) });
+    setChat((info) => (info && info.chat._id === c._id ? { ...info, chat: { ...info.chat, title } } : info));
+    void api("configure", { kind: "rename-chat", id: c._id, title })
+      .catch(fail)
+      .finally(() => void reload().catch(fail));
+  }
+  function deleteChat(c: Chat) {
+    setError("");
+    void api("configure", { kind: "delete-chat", id: c._id })
+      .then(async () => {
+        if (chat?.chat._id === c._id) await select(undefined, project);
+        await reload();
+      })
+      .catch(fail);
+  }
   function share(ref: string, remove = false, target = project) {
     void api("configure", { kind: "share", id: target, ref, remove }).then(reload).catch(fail);
   }
@@ -446,9 +584,15 @@ export default function Workspace({ coaching, access = false }: { coaching: bool
               </div>
               {!recent?.length && <p className="ag-rail-empty">No conversations yet. Each chat is kept here.</p>}
               {recent?.map((c) => (
-                <RailRow key={c._id} current={c._id === chat?.chat._id} onClick={() => void select(c)}>
-                  {c.title}
-                </RailRow>
+                <ChatRow
+                  key={c._id}
+                  chat={c}
+                  current={c._id === chat?.chat._id}
+                  locked={readOnly}
+                  onOpen={() => void select(c)}
+                  onRename={(title) => renameChat(c, title)}
+                  onDelete={() => deleteChat(c)}
+                />
               ))}
             </div>
             <div className="ag-rail-foot">
