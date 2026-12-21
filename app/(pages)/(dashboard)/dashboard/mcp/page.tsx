@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import * as Sheet from "@radix-ui/react-dialog";
-import { ChevronDown, Copy, KeyRound, Loader2, Minus, Plus, RefreshCw, Repeat, Upload, X } from "lucide-react";
+import { ChevronDown, Copy, Loader2, Minus, Plus, Repeat, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import { stickerButtonVariants } from "@/app/components/dashboard/ui/StickerButton";
@@ -52,20 +52,23 @@ type Status = {
     criteria: { titles: string[]; country: string; minScore: number };
     issue?: string;
   }[];
-  evidence: { _id: string; summary: string; source: string; confirmed: boolean }[];
-  activity: { _id: string; tool: string; status: string; at: string; cost: number }[];
+  sending: boolean;
+  activity: { _id: string; assistant?: string; tool: string; status: string; at: string }[];
 };
 type Resume = { id: string; label: string; updatedAt: string };
-type Tab = "review" | "auto" | "memory";
+type Tab = "review" | "auto";
 const permissions: Record<string, string> = {
   read: "Read your profile, documents, jobs, contacts and applications",
   save: "Save jobs, career notes and tracker updates",
   spend: "Run research and use credits within your allowance",
   apply: "Prepare applications for your dashboard approval",
 };
-// Direction A of the 2026-12-20 redesign canvas: summary tiles, one tabbed card and a side rail.
+// Direction A of the 2026-12-20 redesign canvas: summary tiles, one tabbed card, the server card and Activity.
 // The balance (owner): hairline cards and chips, one lime tile, one dark server card, and the
-// hard shadow kept for the connection waiting for approval.
+// hard shadow kept for the connection waiting for approval. Owner, 2026-12-20: only actions and
+// their impact, no explanatory notes. Owner, 2026-12-21: a Send switch instead of the "submission is off"
+// note, no Refresh, no Career memory, no API keys button (keys are made on Settings › API keys), and the
+// connected assistants as one small line on Activity, which stays.
 const OUTLINE = cn(stickerButtonVariants({ variant: "outline", size: "sm" }), "br-lime");
 const PRIMARY = cn(stickerButtonVariants({ variant: "primary", size: "sm" }), "br-lime");
 const card = "rounded-[14px] border border-black/10 bg-white";
@@ -94,6 +97,15 @@ const ACTIVITY: Record<string, [string, string]> = {
   started: ["Running", "bg-black/25"],
   check: ["Needs a look", "bg-[#b23c26]"],
 };
+function ago(at: string) {
+  const s = (Date.now() - Date.parse(at)) / 1000;
+  if (!(s >= 0)) return new Date(at).toLocaleDateString();
+  if (s < 60) return "Now";
+  if (s < 3600) return Math.floor(s / 60) + "m ago";
+  if (s < 86400) return Math.floor(s / 3600) + "h ago";
+  if (s < 172800) return "Yesterday";
+  return new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
 const sentence = (s: string) => {
   const t = s.replaceAll("_", " ");
   return t.charAt(0).toUpperCase() + t.slice(1);
@@ -104,15 +116,6 @@ const stateChip = (state: string) =>
     : ["ready", "preparing"].includes(state)
       ? "border border-black/10 bg-[#f3f3f3]"
       : "border border-black/12 bg-white text-black/65";
-function ago(at: string) {
-  const s = (Date.now() - Date.parse(at)) / 1000;
-  if (!(s >= 0)) return new Date(at).toLocaleDateString();
-  if (s < 60) return "Now";
-  if (s < 3600) return Math.floor(s / 60) + "m ago";
-  if (s < 86400) return Math.floor(s / 3600) + "h ago";
-  if (s < 172800) return "Yesterday";
-  return new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-}
 /** A pill switch in the brand's lime and ink. */
 function Switch({ on, label, onClick, disabled }: { on: boolean; label: string; onClick: () => void; disabled?: boolean }) {
   return (
@@ -124,7 +127,7 @@ function Switch({ on, label, onClick, disabled }: { on: boolean; label: string; 
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "flex h-6 w-10 flex-none cursor-pointer rounded-full border border-[#222325] p-[2px] transition-colors disabled:cursor-wait disabled:opacity-50",
+        "flex h-6 w-10 flex-none cursor-pointer rounded-full border border-[#222325] p-[2px] transition-colors disabled:cursor-default disabled:opacity-50",
         on ? "justify-end bg-[#e1f073]" : "justify-start bg-white",
       )}>
       <span className="block size-[18px] rounded-full bg-[#222325]" />
@@ -139,7 +142,7 @@ async function api<T>(route: string, body?: unknown): Promise<T> {
   if (!res.ok)
     throw Error(
       res.status === 409
-        ? "Some items changed. Refresh to see which approvals were saved."
+        ? "Some items changed. Reload the page to see which approvals were saved."
         : "Request failed. Check your connection and try again.",
     );
   return (await res.json()).data;
@@ -308,7 +311,7 @@ export default function MCPDashboard() {
       return data?.access?.tier === "ultra"
         ? setSheetError("All your routines are on. Pause one to start another.")
         : upgrade("All your routines are on. Ultra runs more, and submits for you.", "ultra");
-    if (!data?.enabled) return setSheetError("Submission is off for now. Try again later.");
+    if (!data?.enabled) return setSheetError("Autopilot isn't open yet. Try again later.");
     const roles = titleInput.trim() ? addTitles(titleInput) : titles;
     if (!roles.length) return setSheetError("Add at least one job title.");
     if (!/^[A-Z]{2}$/.test(country)) return setSheetError("Choose a country.");
@@ -340,7 +343,8 @@ export default function MCPDashboard() {
     setData((prev) => prev && { ...prev, attempts: prev.attempts.map((r) => (r === row ? { ...r, ...patch } : r)) });
   }
   const toReview = data ? data.attempts.filter((r) => ["review", "held"].includes(r.state)) : [];
-  const memoryLeft = data ? data.evidence.filter((a) => !a.confirmed).length : 0;
+  // Sending needs the server switch and the person's own Send switch.
+  const canSend = !!data?.enabled && !!data.sending;
   const expanded = open ?? toReview[0]?._id;
   const maxDaily = Math.max(1, Math.min(data?.limit || 1, 25));
   const newerCv =
@@ -350,32 +354,20 @@ export default function MCPDashboard() {
         ["ready", "held", "review"].includes(r.state) &&
         docs.some((d) => d.id === r.cvId && Date.parse(d.updatedAt) > Date.parse(r.version)),
     );
-  const tiles: { id?: Tab; label: string; value: string; sub: string; lime?: boolean }[] = [
-    { id: "review", label: "To review", value: String(toReview.length), sub: "Waiting on you", lime: true },
-    { id: "auto", label: "Autopilot", value: `${active} of ${allowed}`, sub: "Routines on" },
-    { id: "memory", label: "Career memory", value: String(memoryLeft), sub: "To approve" },
-    { label: "Assistants", value: String(setup?.grants.length ?? 0), sub: "Connected" },
+  const tiles: { id: Tab; label: string; value: number; lime?: boolean }[] = [
+    { id: "review", label: "To review", value: toReview.length, lime: true },
+    { id: "auto", label: "Routines on", value: active },
   ];
   const tabs: [Tab, string, number][] = [
     ["review", "Review", toReview.length],
     ["auto", "Autopilot", 0],
-    ["memory", "Career memory", memoryLeft],
   ];
+  const assistants = [...new Set(setup?.grants.map((g) => g.label))];
   return (
     <div className="min-h-screen bg-[#f6f6f6] text-primary">
       <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b border-black/10 bg-white/85 px-4 backdrop-blur-sm sm:px-8">
         <h1 className="truncate text-[17px] font-bold">MCP &amp; routines</h1>
-        <div className="flex flex-none items-center gap-2.5">
-          <Link href="/dashboard/settings/api-keys" className={cn(OUTLINE, "max-sm:hidden")}>
-            <KeyRound className="h-3.5 w-3.5" aria-hidden />
-            API keys
-          </Link>
-          <button disabled={busy} className={OUTLINE} onClick={() => void update()} aria-label="Refresh">
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden />
-            <span className="max-sm:hidden">Refresh</span>
-          </button>
-          <NotificationBell />
-        </div>
+        <NotificationBell />
       </header>
       <main className="mx-auto max-w-[1180px] space-y-5 px-4 py-6 md:px-7">
         {error && !sheet && (
@@ -397,11 +389,6 @@ export default function MCPDashboard() {
           )
         ) : (
           <>
-            {!data.enabled && (
-              <p role="status" className="rounded-[10px] border border-black/10 bg-white px-4 py-2.5 text-sm text-black/70">
-                Submission is off for now. You can still review drafts.
-              </p>
-            )}
             {setup.ticket && (
               <form className="space-y-4 rounded-[14px] bg-white p-5 br-bold br-lime" onSubmit={authorize}>
                 <h2 className="text-base font-bold">Connect {setup.ticket.label}?</h2>
@@ -431,12 +418,12 @@ export default function MCPDashboard() {
               </form>
             )}
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-3 gap-3">
               {tiles.map((t) => (
                 <button
-                  key={t.label}
+                  key={t.id}
                   type="button"
-                  onClick={() => (t.id ? setTab(t.id) : document.getElementById("assistants")?.scrollIntoView({ block: "center" }))}
+                  onClick={() => setTab(t.id)}
                   className={cn(
                     "flex cursor-pointer flex-col gap-1 rounded-xl px-4 py-3.5 text-left transition-colors",
                     t.lime ? "bg-[#e1f073]" : "border bg-white",
@@ -444,9 +431,20 @@ export default function MCPDashboard() {
                   )}>
                   <span className="text-xs font-bold">{t.label}</span>
                   <span className="text-[28px] font-extrabold leading-tight tracking-tight">{t.value}</span>
-                  <span className={cn("text-xs font-medium", t.lime ? "text-primary/75" : "text-[#66676b]")}>{t.sub}</span>
                 </button>
               ))}
+              <div className="flex flex-col gap-1 rounded-xl border border-black/10 bg-white px-4 py-3.5">
+                <span className="text-xs font-bold">Sending</span>
+                <span className="flex items-center justify-between gap-2">
+                  <span className="text-[28px] font-extrabold leading-tight tracking-tight">{canSend ? "On" : "Off"}</span>
+                  <Switch
+                    on={canSend}
+                    label="Send applications"
+                    disabled={busy || !data.enabled}
+                    onClick={() => void update({ action: "sending", on: !canSend })}
+                  />
+                </span>
+              </div>
             </div>
 
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -481,30 +479,26 @@ export default function MCPDashboard() {
                   <div role="tabpanel" aria-label="Review">
                     {data.attempts.length > 0 && (
                       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-black/[.06] px-5 py-3">
-                        <span className={muted}>{selected.length ? selected.length + " selected" : "Select applications to approve or update them together"}</span>
+                        <span className={muted}>{selected.length > 0 && selected.length + " selected"}</span>
                         <div className="flex flex-wrap items-center gap-2">
                           {newerCv && (
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[.08] bg-[#fbfbf0] px-2.5 py-1 text-xs font-semibold">
-                              <span className="size-1.5 rounded-full bg-[#9aab12]" />
-                              Newer CV available
-                            </span>
+                            <button
+                              className={OUTLINE}
+                              disabled={busy || !selected.length || selected.length > 25}
+                              onClick={() =>
+                                void update(
+                                  { items: data.attempts.filter((r) => selected.includes(r._id)).map(({ _id, token }) => ({ id: _id, token })) },
+                                  "replace",
+                                )
+                              }>
+                              Switch to newest CV
+                            </button>
                           )}
-                          <button
-                            className={OUTLINE}
-                            disabled={busy || !selected.length || selected.length > 25}
-                            onClick={() =>
-                              void update(
-                                { items: data.attempts.filter((r) => selected.includes(r._id)).map(({ _id, token }) => ({ id: _id, token })) },
-                                "replace",
-                              )
-                            }>
-                            Switch to newest CV
-                          </button>
                           <button
                             className={PRIMARY}
                             disabled={
                               busy ||
-                              !data.enabled ||
+                              !canSend ||
                               !selected.length ||
                               selected.length > 25 ||
                               data.attempts.some((r) => r.state === "ready" && selected.includes(r._id))
@@ -520,7 +514,7 @@ export default function MCPDashboard() {
                         </div>
                       </div>
                     )}
-                    {!data.attempts.length && <p className={cn(muted, "px-5 py-10 text-center")}>Nothing to review. Autopilot and your assistants put applications here.</p>}
+                    {!data.attempts.length && <p className={cn(muted, "px-5 py-10 text-center")}>Nothing to review.</p>}
                     {data.attempts.map((r) => {
                       const review = ["review", "held"].includes(r.state);
                       const isOpen = review && expanded === r._id;
@@ -613,7 +607,7 @@ export default function MCPDashboard() {
                                 <button disabled={busy} className={OUTLINE} onClick={() => decide([r], false)}>
                                   Skip
                                 </button>
-                                <button disabled={busy || !data.enabled} className={PRIMARY} onClick={() => decide([r], true)}>
+                                <button disabled={busy || !canSend} className={PRIMARY} onClick={() => decide([r], true)}>
                                   Approve and submit
                                 </button>
                               </div>
@@ -634,8 +628,7 @@ export default function MCPDashboard() {
 
                 {tab === "auto" && (
                   <div role="tabpanel" aria-label="Autopilot">
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-black/[.06] px-5 py-4">
-                      <span className={muted}>Finds matching jobs every day and drafts the applications.</span>
+                    <div className="flex justify-end border-b border-black/[.06] px-5 py-4">
                       <button type="button" className={PRIMARY} onClick={newRoutine}>
                         <Plus className="h-3.5 w-3.5" aria-hidden />
                         New routine
@@ -674,36 +667,6 @@ export default function MCPDashboard() {
                     ))}
                   </div>
                 )}
-
-                {tab === "memory" && (
-                  <div role="tabpanel" aria-label="Career memory">
-                    <p className={cn(muted, "border-b border-black/[.06] px-5 py-4")}>Things your assistants learned about you. Only approved notes are used.</p>
-                    {!data.evidence.length && <p className={cn(muted, "px-5 py-10 text-center")}>Nothing to approve.</p>}
-                    {data.evidence.map((a) => (
-                      <div key={a._id} className="flex flex-wrap items-start gap-3.5 border-b border-black/[.06] px-5 py-4 last:border-b-0 sm:flex-nowrap">
-                        <div className="flex min-w-0 flex-1 flex-col gap-1">
-                          <span className="text-xs font-bold text-[#66676b]">{a.source}</span>
-                          <p className="text-sm leading-relaxed">{a.summary}</p>
-                        </div>
-                        <div className="flex flex-none items-center gap-1.5">
-                          {a.confirmed ? (
-                            <span className={cn(pill, "bg-[#f4f7d4]")}>Approved</span>
-                          ) : (
-                            <button className={OUTLINE} disabled={busy} onClick={() => void update({ action: "evidence", id: a._id, confirmed: true })}>
-                              Approve
-                            </button>
-                          )}
-                          <button
-                            className="h-8 rounded-lg px-2.5 text-xs font-bold text-[#66676b] hover:text-primary disabled:opacity-50"
-                            disabled={busy}
-                            onClick={() => void update({ action: "evidence", id: a._id, confirmed: false })}>
-                            Remove
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </section>
 
               <aside className="space-y-4">
@@ -728,42 +691,18 @@ export default function MCPDashboard() {
                       Copy
                     </button>
                   </div>
-                  <p className="text-xs text-white/70">Paste it into Claude, Cursor or any MCP app.</p>
-                </section>
-
-                <section id="assistants" className={cn(card, "py-1.5")}>
-                  <h2 className="px-[18px] pb-1.5 pt-3 text-[15px] font-extrabold">Assistants</h2>
-                  {!setup.grants.length && <p className={cn(muted, "px-[18px] pb-3")}>None connected yet.</p>}
-                  {setup.grants.map((g) => (
-                    <div key={g._id} className="flex items-center gap-2.5 border-t border-black/[.06] px-[18px] py-2.5 first-of-type:border-t-0">
-                      <span className={cn("grid size-8 flex-none place-items-center rounded-lg font-extrabold", g.keyHint ? "bg-[#f1f1f1]" : "bg-[#f4f7d4]")}>
-                        {g.label.charAt(0).toUpperCase()}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <b className="block truncate text-sm">
-                          {g.label}
-                          {g.keyHint ? " · key " + g.keyHint : ""}
-                        </b>
-                        <span className="text-xs text-[#66676b]">
-                          {g.scopes.map(sentence).join(", ")}
-                          {g.scopes.includes("spend") ? " · " + g.budget + " left" : ""}
-                        </span>
-                      </div>
-                      {g.keyHint ? (
-                        <Link className={OUTLINE} href="/dashboard/settings/api-keys">
-                          Manage key
-                        </Link>
-                      ) : (
-                        <button className={OUTLINE} disabled={busy} onClick={() => void update({ id: g._id }, "revoke")}>
-                          Revoke
-                        </button>
-                      )}
-                    </div>
-                  ))}
                 </section>
 
                 <section className={cn(card, "pb-2.5 pt-1.5")}>
-                  <h2 className="px-[18px] pb-1.5 pt-3 text-[15px] font-extrabold">Activity</h2>
+                  <div className="flex items-baseline justify-between gap-3 px-[18px] pt-3">
+                    <h2 className="text-[15px] font-extrabold">Activity</h2>
+                    <Link href="/dashboard/settings/api-keys" className="text-xs font-bold text-[#66676b] underline-offset-2 hover:text-primary hover:underline">
+                      Manage
+                    </Link>
+                  </div>
+                  <p className="truncate px-[18px] pb-1.5 text-xs text-[#66676b]" title={assistants.join(", ")}>
+                    {assistants.length ? "Connected: " + assistants.join(", ") : "No assistants connected"}
+                  </p>
                   {!data.activity.length && <p className={cn(muted, "px-[18px] pb-1")}>Nothing yet.</p>}
                   {data.activity.slice(0, allActivity ? undefined : 6).map((a) => {
                     const [state, dot] = ACTIVITY[a.status] || [sentence(a.status), "bg-black/25"];
@@ -772,6 +711,7 @@ export default function MCPDashboard() {
                         <span className={cn("size-2 flex-none rounded-full", dot)} aria-hidden />
                         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
                           {sentence(a.tool)}
+                          {a.assistant && <span className="font-medium text-[#77787c]"> · {a.assistant}</span>}
                           <span className="sr-only">, {state}</span>
                         </span>
                         <time className="flex-none text-xs text-[#77787c]" dateTime={a.at}>
@@ -897,10 +837,7 @@ export default function MCPDashboard() {
                       dragging ? "border-[#222325] bg-[#fbfcef]" : "border-black/25 bg-[#fafafa] hover:border-black/45",
                     )}>
                     {importing ? <Loader2 className="h-[18px] w-[18px] flex-none animate-spin" aria-hidden /> : <Upload className="h-[18px] w-[18px] flex-none" aria-hidden />}
-                    <span>
-                      <b className="block text-[13px]">{importing ? "Reading your CV…" : "Drop a CV here, or upload"}</b>
-                      <span className="text-xs text-[#66676b]">PDF or Word. It&apos;s added to Resume creator too.</span>
-                    </span>
+                    <b className="text-[13px]">{importing ? "Reading your CV…" : "Drop a CV here, or upload"}</b>
                   </button>
                   <input ref={fileRef} type="file" accept={RESUME_ACCEPT} hidden onChange={(e) => void addCv(e.target.files?.[0])} />
                 </div>
@@ -938,13 +875,10 @@ export default function MCPDashboard() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-black/[.08] bg-[#fbfbf0] p-3.5">
-                  <span>
-                    <b className="flex items-center gap-2 text-[13px]">
-                      Submit without asking
-                      <span className="rounded-full bg-[#222325] px-1.5 py-px text-[11px] font-extrabold text-[#e1f073]">Ultra</span>
-                    </b>
-                    <span className="text-xs text-[#66676b]">Off means you approve each one first.</span>
-                  </span>
+                  <b className="flex items-center gap-2 text-[13px]">
+                    Submit without asking
+                    <span className="rounded-full bg-[#222325] px-1.5 py-px text-[11px] font-extrabold text-[#e1f073]">Ultra</span>
+                  </b>
                   <Switch
                     on={autonomous && data?.access?.tier === "ultra"}
                     label="Submit without asking"
