@@ -74,7 +74,6 @@ type Setup = {
   chats: Chat[];
   tools: Tool[];
   plan?: { mode: string; limit: number; spent: number; limits?: Record<string, number> };
-  grants: { _id: string; label: string; keyHint?: string; projects: string[]; history: boolean; futureFrom?: string; createProjects: boolean }[];
 };
 type Info = { chat: Chat; turns: Turn[] };
 type Item = {
@@ -235,11 +234,11 @@ function ChatRow({
   );
 }
 
-export default function Workspace({ coaching, access = false }: { coaching: boolean; access?: boolean }) {
+export default function Workspace({ coaching }: { coaching: boolean }) {
   const [setup, setSetup] = useState<Setup>(),
     [project, setProject] = useState(""),
     [chat, setChat] = useState<Info>(),
-    [panel, setPanel] = useState(coaching ? "coaching" : access ? "access" : ""),
+    [panel, setPanel] = useState(coaching ? "coaching" : ""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [pane, setPane] = useState<Pane>(blank),
@@ -935,60 +934,6 @@ export default function Workspace({ coaching, access = false }: { coaching: bool
               ))}
               <button className="solid">Save limits</button>
             </form>
-          </>
-        )}
-        {(panel === "settings" || panel === "access") && (
-          <>
-            <h2>Assistant access</h2>
-            <Link href="/dashboard/settings/api-keys">Manage API keys and connections ↗</Link>
-            {!setup.grants.length && <p>No active keys or connected apps.</p>}
-            {setup.grants.map((g) => (
-              <form
-                key={g._id}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const d = new FormData(e.currentTarget);
-                  void configure({
-                    kind: "access",
-                    grant: g._id,
-                    settings: {
-                      ids: d.getAll("project"),
-                      future: d.has("future"),
-                      history: d.has("history"),
-                      create: d.has("create"),
-                    },
-                  });
-                }}
-              >
-                <h2>{g.label}{g.keyHint && <small> · API key {g.keyHint}</small>}</h2>
-                <small>{g.history ? "Full history" : "Summary only"}</small>
-                <button
-                  type="button"
-                  onClick={(e) =>
-                    e.currentTarget.form?.querySelectorAll<HTMLInputElement>('input[name="project"]').forEach((i) => {
-                      i.checked = true;
-                    })
-                  }
-                >
-                  Select all current projects
-                </button>
-                {setup.projects.map((p) => (
-                  <label key={p._id}>
-                    <input type="checkbox" name="project" value={p._id} defaultChecked={g.projects?.includes(p._id)} /> {p.title}
-                  </label>
-                ))}
-                <label>
-                  <input type="checkbox" name="future" defaultChecked={!!g.futureFrom} /> Include future projects
-                </label>
-                <label>
-                  <input type="checkbox" name="create" defaultChecked={g.createProjects} /> Allow creating projects
-                </label>
-                <label>
-                  <input type="checkbox" name="history" defaultChecked={g.history} /> Allow complete project conversations
-                </label>
-                <button className="solid">Save access</button>
-              </form>
-            ))}
           </>
         )}
           </dialog>

@@ -673,7 +673,7 @@ export default function MCPDashboard() {
                 <section className="space-y-3 rounded-[14px] bg-[#222325] p-[18px] text-white">
                   <div className="flex items-center justify-between gap-3">
                     <h2 className="text-[15px] font-extrabold">Your MCP server</h2>
-                    <Link href="/mcp" className="text-xs font-bold text-[#e1f073] underline-offset-2 hover:underline">
+                    <Link href="/dashboard/settings/api-keys" className="text-xs font-bold text-[#e1f073] underline-offset-2 hover:underline">
                       Setup guide
                     </Link>
                   </div>

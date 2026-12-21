@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Check, Copy, Eye, EyeOff, KeyRound, Plus, RefreshCw, RotateCw, Unplug } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, FolderOpen, KeyRound, Plus, RefreshCw, RotateCw, Unplug } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { SettingsSection, BUTTON_SOLID, BUTTON_OUTLINE, BUTTON_DANGER, INPUT } from "@/app/components/dashboard/settings/settings-ui";
 import { apiGet, apiPost } from "@/app/lib/api/client";
@@ -18,9 +18,15 @@ type Grant = {
   keyHint?: string;
   keyVersion?: number;
   lastUsedAt?: string;
+  projects?: string[];
+  futureFrom?: string | null;
 };
 type Setup = { endpoint: string; grants: Grant[] };
-type Panel = { kind: "create" } | { kind: "rotate" | "revoke"; grant: Grant } | { kind: "secret"; value: string };
+type Panel = { kind: "create" } | { kind: "rotate" | "revoke" | "projects"; grant: Grant } | { kind: "secret"; value: string };
+type Shared = {
+  projects: { _id: string; title: string }[];
+  grants: { _id: string; projects: string[]; futureFrom?: string | null; history: boolean; createProjects: boolean }[];
+};
 const scopeLabels: Record<string, string> = { read: "Read", save: "Save changes", spend: "Paid tools", apply: "Prepare applications" };
 const date = (value: string) => new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 const keyPath = "/api/agent/api-keys";
@@ -109,6 +115,108 @@ function Secret({ value, close }: { value: string; close: () => void }) {
   );
 }
 
+// Which Agent projects one key or app can see. Lives here, with the key, so access is managed in one place.
+function ProjectAccess({ grant, close, saved }: { grant: Grant; close: () => void; saved: () => void }) {
+  const [shared, setShared] = useState<Shared>();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    apiGet<Shared>("/api/agent/workspace", controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setShared(data);
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(apiMessage(e));
+      });
+    return () => controller.abort();
+  }, []);
+  const current = shared?.grants.find((g) => g._id === grant._id);
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      await apiPost("/api/agent/configure", {
+        kind: "access",
+        grant: grant._id,
+        settings: { ids: form.getAll("project"), future: form.has("future"), history: form.has("history"), create: form.has("create") },
+      });
+      saved();
+      close();
+    } catch (e) {
+      setError(apiMessage(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle className="break-words pr-6">Projects for {grant.label}</DialogTitle>
+        <DialogDescription>Choose which Agent projects it can see.</DialogDescription>
+      </DialogHeader>
+      {!shared ? (
+        !error && (
+          <p role="status" className="text-sm text-black/60">
+            Loading projects…
+          </p>
+        )
+      ) : (
+        <form onSubmit={save} className="space-y-4 text-sm [&_input]:accent-[#222325]">
+          <fieldset className="space-y-2 rounded-xl border border-black/10 p-4">
+            <legend className="px-1 text-xs font-bold">Projects</legend>
+            {!shared.projects.length && <p className="text-black/60">No projects yet.</p>}
+            {shared.projects.map((p) => (
+              <label key={p._id} className="flex items-center gap-2">
+                <input type="checkbox" name="project" value={p._id} defaultChecked={current?.projects.includes(p._id)} />
+                <span className="min-w-0 break-words">{p.title}</span>
+              </label>
+            ))}
+            {shared.projects.length > 1 && (
+              <button
+                type="button"
+                className="text-xs font-bold underline underline-offset-4"
+                onClick={(e) =>
+                  e.currentTarget.form?.querySelectorAll<HTMLInputElement>('input[name="project"]').forEach((i) => {
+                    i.checked = true;
+                  })
+                }
+              >
+                Select all
+              </button>
+            )}
+          </fieldset>
+          <div className="space-y-2">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="future" defaultChecked={!!current?.futureFrom} /> Include future projects
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="create" defaultChecked={current?.createProjects} /> Allow creating projects
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="history" defaultChecked={current?.history} /> Allow complete project conversations
+            </label>
+          </div>
+          <DialogFooter>
+            <button disabled={busy} className={BUTTON_OUTLINE} type="button" onClick={close}>
+              Cancel
+            </button>
+            <button type="submit" className={BUTTON_SOLID} disabled={busy}>
+              {busy ? "Saving…" : "Save access"}
+            </button>
+          </DialogFooter>
+        </form>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
 function KeyForm({ submit, busy, close }: { submit: (data: object) => void; busy: boolean; close: () => void }) {
   const [save, setSave] = useState(false);
   const [spend, setSpend] = useState(false);
@@ -160,7 +268,7 @@ function KeyForm({ submit, busy, close }: { submit: (data: object) => void; busy
             <span>
               Read account data{" "}
               <small className="block text-black/60">
-                Includes your profile, CVs, contacts and tracker. Projects require separate access in Agent.
+                Includes your profile, CVs, contacts and tracker. Choose its Agent projects here once it’s created.
               </small>
             </span>
           </label>
@@ -293,6 +401,9 @@ export default function ApiKeys() {
                 {g.keyHint && <code className="text-xs text-black/60">{g.keyHint}</code>}
               </div>
               <div className="flex flex-wrap gap-2">
+                <button type="button" className={BUTTON_OUTLINE} onClick={() => setPanel({ kind: "projects", grant: g })}>
+                  <FolderOpen size={13} /> Projects
+                </button>
                 {keys && (
                   <button type="button" className={BUTTON_OUTLINE} onClick={() => setPanel({ kind: "rotate", grant: g })}>
                     <RotateCw size={13} /> Rotate
@@ -311,6 +422,13 @@ export default function ApiKeys() {
               ))}
               {g.scopes.includes("spend") && (
                 <span className="rounded-md bg-[#f1f6be] px-2 py-1 text-xs">{g.budget} credits left</span>
+              )}
+              {(!!g.projects?.length || g.futureFrom) && (
+                <span className="rounded-md bg-black/5 px-2 py-1 text-xs">
+                  {g.projects?.length
+                    ? g.projects.length + (g.projects.length === 1 ? " project" : " projects") + (g.futureFrom ? " + new ones" : "")
+                    : "New projects"}
+                </span>
               )}
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-black/60">
@@ -373,9 +491,6 @@ export default function ApiKeys() {
               For a custom HTTP header, replace the placeholder with your key.
             </p>
             <code className="mt-1 block break-all text-xs">Authorization: Bearer &lt;YOUR_API_KEY&gt;</code>
-            <Link href="/dashboard/agent?view=access" className="mt-4 inline-block text-xs font-bold underline underline-offset-4">
-              Manage project access in Agent
-            </Link>
           </SettingsSection>
           <SettingsSection title="Connected apps" description="These assistants use OAuth to sign in to your account.">
             {entries(false)}
@@ -400,6 +515,8 @@ export default function ApiKeys() {
           >
             {panel.kind === "secret" ? (
               <Secret value={panel.value} close={close} />
+            ) : panel.kind === "projects" ? (
+              <ProjectAccess grant={panel.grant} close={close} saved={reload} />
             ) : panel.kind === "create" ? (
               <KeyForm busy={pending} close={close} submit={update} />
             ) : (
