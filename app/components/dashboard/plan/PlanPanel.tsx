@@ -23,11 +23,9 @@ import { ArrowUpRight, Loader2, Plus, RotateCw, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import DashCard from "@/app/components/dashboard/ui/DashCard";
-import { PlanLockNote, usePlanLock } from "@/app/components/dashboard/billing/PlanLock";
 import NeoCheckbox from "@/app/components/dashboard/ui/NeoCheckbox";
 import { stickerButtonVariants } from "@/app/components/dashboard/ui/StickerButton";
 import { apiMessage } from "@/app/lib/api/core";
-import { BASIC_GATES } from "@/app/lib/settings/planGates";
 import { comparePlanRows, isOnPlan, planProgress, taskHref } from "@/app/lib/tasks/api";
 import { TASK_LIMITS, type TaskItem } from "@/app/lib/tasks/types";
 import { useTasks } from "@/hooks/queries/useTasksQuery";
@@ -473,32 +471,8 @@ const LivePlanPanel: FC<PlanPanelProps> = ({ period, variant, title = "This mont
   );
 };
 
-const LOCKED_TITLE = "Your daily plan comes with Basic";
-const LOCKED_BODY = "Tasks picked for your search, added by you or by your coach.";
-
-/** Below Basic: the same frame, nothing fetched, and the way to the plan. */
-const LockedPlanPanel: FC<PlanPanelProps> = ({ variant, title = "This month's plan", className }) => {
-  const headingId = useId();
-  return variant === "dark-rail" ? (
-    <section aria-labelledby={headingId} className={cn("flex min-h-0 flex-[1_1_37%] flex-col px-3 pb-3.5 pt-3", className)}>
-      <p id={headingId} className="mb-1.5 flex-none px-2 text-[10.5px] font-bold uppercase tracking-[0.08em] text-white/45">
-        {title}
-      </p>
-      <PlanLockNote gate={BASIC_GATES.dailyPlan} tone="dark" title={LOCKED_TITLE} body={LOCKED_BODY} />
-    </section>
-  ) : (
-    <DashCard role="region" aria-labelledby={headingId} className={cn("p-6", className)}>
-      <p id={headingId} className="mb-4 text-[15px] font-bold text-primary">
-        {title}
-      </p>
-      <PlanLockNote gate={BASIC_GATES.dailyPlan} title={LOCKED_TITLE} body={LOCKED_BODY} />
-    </DashCard>
-  );
-};
-
-const PlanPanel: FC<PlanPanelProps> = (props) => {
-  const { locked } = usePlanLock(BASIC_GATES.dailyPlan);
-  return locked ? <LockedPlanPanel {...props} /> : <LivePlanPanel {...props} />;
-};
+// Every plan has it (owner, 2026-12-21): Free keeps five open next best actions, and adding a sixth
+// opens the short "Upgrade to Basic" popup from the service's refusal.
+const PlanPanel: FC<PlanPanelProps> = (props) => <LivePlanPanel {...props} />;
 
 export default PlanPanel;

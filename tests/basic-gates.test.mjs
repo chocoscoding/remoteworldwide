@@ -4,7 +4,9 @@
 // keeps one cover letter. Streaks stay on Free. Since 2026-10-15 Free gets every
 // one of them a little each month (`freeMonthly`) except the pod, and the daily
 // plan itself is open to all. Being recommended to partner companies moved to
-// Ultra on 2026-10-26 (ULTRA_GATES), with no free one below it.
+// Ultra on 2026-10-26 (ULTRA_GATES), with no free one below it. Since
+// 2026-12-21 Free keeps five open next best actions, the coach's included, and
+// the sixth gets the short "Upgrade to Basic" popup, with no lock up front.
 //
 // Checked here: each lock on the site names the same plan, in the same words,
 // as the refusal behind it (app/lib/settings/planGates.ts against the AI
@@ -65,7 +67,7 @@ describe("the Basic gates", () => {
 
   it("allow monthly previews except planning, the pod and saved letter limits", () => {
     for (const [name, gate] of Object.entries(BASIC_GATES)) {
-      if (["pod","coverLetters","dailyPlan"].includes(name)) assert.equal(gate.freeMonthly, 0, name);
+      if (["pod","coverLetters"].includes(name)) assert.equal(gate.freeMonthly, 0, name);
       else assert.ok(gate.freeMonthly > 0, name);
     }
   });
@@ -74,10 +76,6 @@ describe("the Basic gates", () => {
     for (const [file, gates] of [
       ["app/(pages)/(dashboard)/dashboard/coach/Client.tsx", ["coach", "voice"]],
       ["app/(pages)/(dashboard)/dashboard/jdqa/Client.tsx", ["voice"]],
-      ["app/components/dashboard/plan/PlanPanel.tsx", ["dailyPlan"]],
-      ["app/(pages)/(dashboard)/dashboard/Client.tsx", ["dailyPlan"]],
-      ["app/components/dashboard/plan/AddToPlanButton.tsx", ["dailyPlan"]],
-      ["app/components/dashboard/coach/ProposalCard.tsx", ["dailyPlan"]],
       ["app/components/dashboard/pod/PodLocked.tsx", ["pod"]],
       ["app/components/dashboard/modals/ShareWinModal.tsx", ["pod"]],
       ["app/components/dashboard/tracker/JobTimelineDialog.tsx", ["pod"]],
@@ -92,6 +90,23 @@ describe("the Basic gates", () => {
     }
   });
 
+  it("never lock next best actions up front: Free adds five, the service refuses the sixth briefly", () => {
+    assert.equal(BASIC_GATES.dailyPlan, undefined);
+    for (const file of [
+      "app/components/dashboard/plan/PlanPanel.tsx",
+      "app/(pages)/(dashboard)/dashboard/Client.tsx",
+      "app/components/dashboard/plan/AddToPlanButton.tsx",
+      "app/components/dashboard/coach/ProposalCard.tsx",
+      "app/components/dashboard/prep/report/FixChecklist.tsx",
+    ]) {
+      assert.doesNotMatch(site(file), /usePlanLock|PlanLockNote|comes with Basic/, file);
+    }
+    assert.match(site("app/lib/api/core.ts"), /reason\?\.brief === true/);
+    assert.match(site("app/components/dashboard/billing/UpgradeModal.tsx"), /detail\.brief === true/);
+    assert.match(site("app/components/dashboard/DashboardShell.tsx"), /<PlanLimitToast \/>/);
+    assert.match(site("app/components/dashboard/billing/PlanLimitToast.tsx"), /item\.kind === "plan\.limit"/);
+  });
+
   it("put recommendations on Ultra, locked up front with no free one below it", () => {
     assert.deepEqual(ULTRA_GATES.recommendations, { plan: "ultra", message: "Being recommended to partner companies is on Ultra.", freeMonthly: 0 });
     assert.equal(BASIC_GATES.recommendations, undefined);
@@ -103,9 +118,10 @@ describe("the Basic gates", () => {
     }
   });
 
-  it("read nothing they would be refused: the plan, the pod and the list are only fetched at Basic", () => {
-    assert.ok(site("app/(pages)/(dashboard)/dashboard/Client.tsx").includes("useTasks(planPeriod, undefined, { enabled: !planLock.locked })"));
-    assert.ok(site("app/components/dashboard/plan/AddToPlanButton.tsx").includes("useTasks(period, undefined, { enabled: !lock.locked })"));
+  it("read nothing they would be refused: the pod and the list are only fetched at their plan", () => {
+    // The plan is read on every tier (Free keeps five next best actions).
+    assert.ok(site("app/(pages)/(dashboard)/dashboard/Client.tsx").includes("useTasks(planPeriod)"));
+    assert.ok(site("app/components/dashboard/plan/AddToPlanButton.tsx").includes("useTasks(period)"));
     assert.ok(site("app/components/dashboard/modals/ShareWinModal.tsx").includes("usePodOverview({ enabled: open && !podLock.locked })"));
     // Below Ultra only for someone holding a redeemed priority intro (a streak gift), which the backend admits.
     const recommend = site("app/(pages)/(dashboard)/dashboard/recommend/Client.tsx");
@@ -119,10 +135,10 @@ describe("the Basic gates", () => {
     // A win is still logged and celebrated on Free; only the pod post is left out.
     assert.ok(site("app/components/dashboard/win/WinProvider.tsx").includes("if (!podLock.locked) recordJobWin.mutate("));
     assert.ok(site("app/components/dashboard/win/WinLogDialog.tsx").includes("usePlanLock(BASIC_GATES.pod)"));
-    // A report adds nothing to the plan by itself (owner, 2026-10-04: an explicit "Add all to my plan" only),
-    // and on Free that button asks to upgrade instead of adding.
+    // A report adds nothing to the plan by itself (owner, 2026-10-04: an explicit "Add all to my plan" only).
+    // On Free it adds while there is room among the five; past them the refusal opens the popup.
     assert.ok(!/autoPlan|AUTO_PLAN/.test(site("app/components/dashboard/prep/PrepReport.tsx")));
-    assert.match(site("app/components/dashboard/prep/report/FixChecklist.tsx"), /if \(lock\.locked\) \{\s*lock\.upgrade\(\);\s*return;\s*\}/);
+    assert.match(site("app/components/dashboard/prep/report/FixChecklist.tsx"), /isPlanRefusal\(error\) \? null/);
   });
 });
 
@@ -164,8 +180,9 @@ describe("the AI service's refusals (remoteworldwideai)", { skip: !existsSync(AI
     assert.ok(feature, "coachService.ts no longer names COACH_FEATURE");
     assert.equal(sentence(feature), BASIC_GATES.coach.message);
     assert.equal((coach.match(/requireTierOrFree\(uid, "basic", COACH_FEATURE, "coach"\)/g) ?? []).length, 2, "the coach is gated at a new session and at a turn");
-    assert.match(coach, /requireTierOrFree\(uid, "basic", "The daily plan", "planAccept"\)/);
-    assert.equal(sentence("The daily plan"), BASIC_GATES.dailyPlan.message);
+    // The coach's plan has no gate of its own: the backend's "plan-limit" answer is the refusal.
+    assert.doesNotMatch(coach, /planAccept/);
+    assert.match(coach, /rejection\.reason === "plan-limit"/);
     assert.match(ai("voiceConversationService.ts"), /requireTierOrFree\(userId, "basic", "Talking it through by voice", "voiceTalk"\)/);
     assert.equal(sentence("Talking it through by voice"), BASIC_GATES.voice.message);
   });
@@ -175,7 +192,7 @@ describe("the AI service's refusals (remoteworldwideai)", { skip: !existsSync(AI
     const free = (key) => Number(new RegExp(`\\n  ${key}: (\\d+),`).exec(plan)?.[1]);
     assert.equal(free("coach"), BASIC_GATES.coach.freeMonthly);
     assert.equal(free("voiceTalk"), BASIC_GATES.voice.freeMonthly);
-    assert.equal(free("planAccept"), BASIC_GATES.dailyPlan.freeMonthly);
+    assert.ok(Number.isNaN(free("planAccept")), "planAccept is no longer a monthly allowance");
     for (const [key, gate] of Object.entries({ resumeBuild: "resumeBuild", resumeHelp: "resumeAi", prep: "prep", likelyQuestions: "likelyQuestions" })) {
       assert.equal(free(key), FREE_ALLOWANCE_GATES[gate].freeMonthly, key);
     }
@@ -194,11 +211,14 @@ describe("the AI service's refusals (remoteworldwideai)", { skip: !existsSync(AI
 });
 
 describe("the backend's refusals (remoteworldwidebackend)", { skip: !existsSync(BACKEND) }, () => {
-  it("gate the pod and daily plan edits on Basic and recommendations through eligibility", () => {
+  it("gate the pod on Basic, Free's sixth next best action briefly, and recommendations through eligibility", () => {
     assert.ok(backend("services/planGate.ts").includes("`${feature} is on ${PLAN_NAMES[min]} and up.`"));
     assert.ok(backend("routes/pod.routes.ts").includes(`requirePlan("basic", "The job-search pod")`));
     assert.equal(sentence("The job-search pod"), BASIC_GATES.pod.message);
-    assert.match(backend("routes/task.routes.ts"), /requirePlan\("basic", "Daily planning"\)/);
+    assert.doesNotMatch(backend("routes/task.routes.ts"), /requirePlan/);
+    assert.match(backend("types/tasks.ts"), /freeOpenPerPeriodMax: 5,/);
+    assert.ok(backend("services/taskService.ts").includes("`Free keeps ${TASK_LIMITS.freeOpenPerPeriodMax} next best actions. Upgrade to Basic to add more.`"));
+    assert.match(backend("services/taskService.ts"), /brief: true/);
     assert.doesNotMatch(backend("routes/recommendation.routes.ts"), /requirePlan/);
     const eligibility = backend("services/recommendationEligibility.ts");
     assert.match(eligibility, /RECOMMENDATIONS_PLAN: PlanKey = "ultra"/);

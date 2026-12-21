@@ -45,6 +45,8 @@ export class BackendError extends Error {
     public code: string | null = null,
     /** The plan tier a "plan_required" refusal asks for. */
     public requiredPlan: string | null = null,
+    /** The refusal asks for the short popup: one line and "Upgrade to <plan>". */
+    public brief = false,
   ) {
     super(status === 402 ? NOT_ENOUGH_CREDITS : message);
     this.name = "BackendError";
@@ -62,6 +64,11 @@ export interface PlanLimitDetail {
   kind: "credits" | "plan";
   message: string;
   requiredPlan: string | null;
+  /**
+   * The short popup (owner, 2026-12-21): the refusal's one line and a single "Upgrade to <plan>",
+   * with no plan cards. Free's five next best actions ask for it.
+   */
+  brief?: boolean;
 }
 
 /** Opens the upgrade popup from a path that does not end in `unwrapEnvelope` (the streamed ATS scan). */
@@ -72,8 +79,11 @@ export const signalPlanLimit = (detail: PlanLimitDetail): void => {
 
 const announcePlanLimit = (error: BackendError): void => {
   const kind = error.status === 402 ? "credits" : error.code === "plan_required" ? "plan" : null;
-  if (kind) signalPlanLimit({ kind, message: error.message, requiredPlan: error.requiredPlan });
+  if (kind) signalPlanLimit({ kind, message: error.message, requiredPlan: error.requiredPlan, brief: error.brief });
 };
+
+/** A refusal for the account's plan; the upgrade popup has already opened for it, so a screen needn't say it again. */
+export const isPlanRefusal = (error: unknown): boolean => error instanceof BackendError && error.code === "plan_required";
 
 /** Where an account whose address isn't proven yet is sent (the dashboard layout redirects there too). */
 export const VERIFY_EMAIL_PATH = "/verify-email";
@@ -137,12 +147,13 @@ export async function unwrapResponse<T>(res: Response): Promise<T> {
 export async function unwrapEnvelope<T>(res: Response): Promise<{ data: T; message: string }> {
   const json = (await res.json().catch(() => null)) as { data?: unknown; message?: string } | null;
   if (!res.ok) {
-    const reason = (json?.data ?? null) as { code?: unknown; requiredPlan?: unknown } | null;
+    const reason = (json?.data ?? null) as { code?: unknown; requiredPlan?: unknown; brief?: unknown } | null;
     const error = new BackendError(
       res.status,
       json?.message ?? res.statusText,
       typeof reason?.code === "string" ? reason.code : null,
       typeof reason?.requiredPlan === "string" ? reason.requiredPlan : null,
+      reason?.brief === true,
     );
     announcePlanLimit(error);
     sendToVerifyEmail(error);

@@ -12,6 +12,7 @@
 // `hooks/mutations/useTaskMutations.ts` wrap them for caching.
 
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/app/lib/api/client";
+import { signalPlanLimit } from "@/app/lib/api/core";
 import type {
   AddTasksResult,
   CreateTasksBody,
@@ -55,8 +56,13 @@ export function listTasks(query: ListTasksQuery = {}, signal?: AbortSignal) {
  * the plan panel shows the user's local month (`periodOf`), and for a few hours
  * either side of midnight on the last day of a month those are different plans.
  */
-export function createTasks(body: CreateTasksBody) {
-  return apiPost<AddTasksResult>(TASKS_PATH, body);
+export async function createTasks(body: CreateTasksBody) {
+  const result = await apiPost<AddTasksResult>(TASKS_PATH, body);
+  // Some of a batch fit in Free's five and the rest did not: the short popup opens for the rest, as
+  // it does when none fit (that answer is a 403 and opens it through `unwrapEnvelope`).
+  const limited = result.rejected.find((rejection) => rejection.reason === "plan-limit");
+  if (limited) signalPlanLimit({ kind: "plan", message: limited.message, requiredPlan: "basic", brief: true });
+  return result;
 }
 
 /** Another user's id is a 404, never a 403, so ids cannot be probed. */

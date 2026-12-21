@@ -31,9 +31,7 @@ import { FC, useState } from "react";
 import { Check, Loader2, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import StickerButton from "@/app/components/dashboard/ui/StickerButton";
-import { usePlanLock } from "@/app/components/dashboard/billing/PlanLock";
-import { apiMessage } from "@/app/lib/api/core";
-import { BASIC_GATES } from "@/app/lib/settings/planGates";
+import { apiMessage, isPlanRefusal } from "@/app/lib/api/core";
 import { isOnPlan } from "@/app/lib/tasks/api";
 import { periodOf, type TaskInput, type TaskItem, type UserRouteSourceKind } from "@/app/lib/tasks/types";
 import { useTasks } from "@/hooks/queries/useTasksQuery";
@@ -82,8 +80,7 @@ const AddToPlanButton: FC<AddToPlanButtonProps> = ({ task, source, size = "sm", 
   const [mountPeriod] = useState(() => periodOf(new Date()));
   const period = task.period ?? mountPeriod;
 
-  const lock = usePlanLock(BASIC_GATES.dailyPlan);
-  const plan = useTasks(period, undefined, { enabled: !lock.locked });
+  const plan = useTasks(period);
   const create = useCreateTasks({ toastErrors: false });
   const reopen = useUpdateTask({ toastErrors: false });
   const [stored, setOutcome] = useState<Outcome | null>(null);
@@ -102,10 +99,6 @@ const AddToPlanButton: FC<AddToPlanButtonProps> = ({ task, source, size = "sm", 
   const label = pending ? "Adding…" : added ? "Added" : "Add to plan";
 
   const add = () => {
-    if (lock.locked) {
-      lock.upgrade();
-      return;
-    }
     if (inert) return;
     // Fixed at the click, so an answer that arrives after the suggestion changed is filed under the one it was for.
     const target = suggestion;
@@ -133,7 +126,8 @@ const AddToPlanButton: FC<AddToPlanButtonProps> = ({ task, source, size = "sm", 
             },
           );
         },
-        onError: (error) => refuse(apiMessage(error)),
+        // Free's five are taken: the short upgrade popup has opened, so the button says nothing more.
+        onError: (error) => (isPlanRefusal(error) ? setOutcome(null) : refuse(apiMessage(error))),
       },
     );
   };

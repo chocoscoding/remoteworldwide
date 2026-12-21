@@ -163,6 +163,10 @@ export const PlanGateProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const close = () => setDetail(null);
   const isReserved = (plan: Plan) => !payments && subscription.pendingPlanKey === plan.key && subscription.status === "pending";
   const outOfCredits = detail?.kind === "credits";
+  // Owner, 2026-12-21: a refusal that asks for it (Free's five next best actions) gets one line and
+  // one button, never the plan cards.
+  const brief = detail?.kind === "plan" && detail.brief === true;
+  const briefTier: PlanTier = detail && isPlanTier(detail.requiredPlan) ? detail.requiredPlan : "basic";
 
   return (
     <PlanGateContext.Provider value={value}>
@@ -170,6 +174,39 @@ export const PlanGateProvider: FC<{ children: ReactNode }> = ({ children }) => {
       <DialogPrimitive.Root open={detail !== null} onOpenChange={(open) => !open && close()}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#222325]/45 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+          {brief ? (
+          <DialogPrimitive.Content
+            aria-describedby={undefined}
+            className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-5 br-bold duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95">
+            <div className="flex items-start justify-between gap-3">
+              <DialogPrimitive.Title className="pt-1 text-[15px] font-bold leading-snug text-primary">{detail?.message}</DialogPrimitive.Title>
+              <DialogPrimitive.Close className="inline-flex h-7 w-7 flex-none cursor-pointer items-center justify-center rounded-md bg-white text-[#222325] br-shadow-press">
+                <X className="h-3.5 w-3.5" strokeWidth={3} />
+                <span className="sr-only">Close</span>
+              </DialogPrimitive.Close>
+            </div>
+            {offer ? (
+              <StickerButton
+                variant="primary"
+                size="md"
+                className="mt-4 w-full"
+                disabled={busy || isReserved(offer)}
+                onClick={() => {
+                  buyPlan(offer.key, interval, offerFor(offer.key));
+                  close();
+                }}>
+                {isReserved(offer) ? `${offer.name} reserved` : `Upgrade to ${offer.name}`}
+              </StickerButton>
+            ) : (
+              <Link
+                href="/dashboard/settings/billing"
+                onClick={close}
+                className="mt-4 flex w-full items-center justify-center rounded-lg bg-[#e1f073] px-4 py-2.5 text-sm font-bold text-[#222325] br-shadow-press">
+                Upgrade to {PLAN_TIER_NAMES[briefTier]}
+              </Link>
+            )}
+          </DialogPrimitive.Content>
+          ) : (
           <DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-6 br-bold duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">
@@ -261,6 +298,7 @@ export const PlanGateProvider: FC<{ children: ReactNode }> = ({ children }) => {
               </Link>
             </p>
           </DialogPrimitive.Content>
+          )}
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
     </PlanGateContext.Provider>

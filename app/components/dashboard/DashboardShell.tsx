@@ -31,6 +31,7 @@ import { JobPickerProvider } from "./jobs/JobPickerProvider";
 import BoardImporter from "./applications/BoardImporter";
 import OnboardingBanner from "./onboarding/OnboardingBanner";
 import { PlanGateProvider } from "./billing/UpgradeModal";
+import PlanLimitToast from "./billing/PlanLimitToast";
 import SmallScreenGate, { DesktopOnly } from "./SmallScreenGate";
 
 const DashboardShell: FC<{ settings: Settings; billing: BillingOverview; children: ReactNode }> = ({ settings, billing, children }) => (
@@ -88,6 +89,8 @@ const DashboardShell: FC<{ settings: Settings; billing: BillingOverview; childre
       {/* Moves a tracker board kept in this browser into the applications
           table, once. Inside the providers for the query client and toasts. */}
       <BoardImporter />
+      {/* Their agent hit the plan's limit: the bell's notice, as a toast with the way to upgrade. */}
+      <PlanLimitToast />
       <Toaster />
       </TrackerProvider>
       </WinProvider>

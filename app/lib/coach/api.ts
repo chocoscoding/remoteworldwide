@@ -68,8 +68,13 @@ export function createCoachSession() {
  * `coach:{proposalId}:{index}`, so accepting twice adds each task once. A plan
  * past its open-task cap comes back as rejections inside a 2xx, not as a throw.
  */
-export function acceptCoachProposal(id: string, input: AcceptProposalInput) {
-  return apiPost<AcceptProposalResult>(`${at(PROPOSALS_PATH, id)}/accept`, input);
+export async function acceptCoachProposal(id: string, input: AcceptProposalInput) {
+  const result = await apiPost<AcceptProposalResult>(`${at(PROPOSALS_PATH, id)}/accept`, input);
+  // Some fit in Free's five and the rest did not: the short popup opens for the rest. None fitting is
+  // the service's 403 plan refusal, which opens it through `unwrapEnvelope`.
+  const limited = result.rejected.find((rejection) => rejection.reason === "plan-limit");
+  if (limited) signalPlanLimit({ kind: "plan", message: limited.message, requiredPlan: "basic", brief: true });
+  return result;
 }
 
 /**
@@ -238,7 +243,7 @@ async function refusalFrom(res: Response): Promise<CoachRequestError> {
   const requiredPlan = typeof data?.requiredPlan === "string" ? data.requiredPlan : null;
   // The coach is on Basic and up: a page that thought otherwise opens the upgrade popup, as
   // `unwrapEnvelope` does for every other call this stream does not go through.
-  if (code === "plan_required") signalPlanLimit({ kind: "plan", message, requiredPlan });
+  if (code === "plan_required") signalPlanLimit({ kind: "plan", message, requiredPlan, brief: data?.brief === true });
   // Only the body can say when to retry: the proxy passes no response headers on.
   return new CoachRequestError(res.status, message, retryAfterFrom(json?.data), code, requiredPlan);
 }

@@ -5,12 +5,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import NeoCheckbox from "@/app/components/dashboard/ui/NeoCheckbox";
-import { usePlanLock } from "@/app/components/dashboard/billing/PlanLock";
-import { apiMessage } from "@/app/lib/api/core";
+import { apiMessage, isPlanRefusal } from "@/app/lib/api/core";
 import type { ActionItem, PrepSession, PrepTrack } from "@/app/lib/dashboard/prep-data";
 import { trackHref } from "@/app/lib/prep/tracks";
 import { qk } from "@/app/lib/query/keys";
-import { BASIC_GATES } from "@/app/lib/settings/planGates";
 import { isOnPlan } from "@/app/lib/tasks/api";
 import { TASK_LIMITS, periodOf, type TaskInput } from "@/app/lib/tasks/types";
 import { useCreateTasks, useUpdateTask } from "@/hooks/mutations/useTaskMutations";
@@ -180,10 +178,7 @@ const FixChecklist: FC<FixChecklistProps> = ({ session, track }) => {
 
   // Fixed when the card mounts, so every task it adds lands on one month's plan.
   const [period] = useState(() => periodOf(new Date()));
-  // The plan is on Basic and up. Below it the button stays and opens the
-  // upgrade popup when pressed, as every "Add to plan" does.
-  const lock = usePlanLock(BASIC_GATES.dailyPlan);
-  const plan = useTasks(period, undefined, { enabled: !lock.locked });
+  const plan = useTasks(period);
   const { mutateAsync: addTasks, isPending: adding } = useCreateTasks({ toastErrors: false });
   const { mutateAsync: patchTask } = useUpdateTask({ toastErrors: false });
   const [note, setNote] = useState<Note | null>(null);
@@ -195,10 +190,6 @@ const FixChecklist: FC<FixChecklistProps> = ({ session, track }) => {
   const allOnPlan = planned.length > 0 && (onPlan.length === planned.length || (note?.kind === "added" && note.count >= planned.length && !plan.data));
 
   const addAll = () => {
-    if (lock.locked) {
-      lock.upgrade();
-      return;
-    }
     if (adding || allOnPlan || planned.length === 0) return;
     setNote(null);
     addTasks({ tasks: planned.map(({ task }) => ({ ...task, period })), source: { kind: "prep", ref: planRef } })
@@ -213,7 +204,8 @@ const FixChecklist: FC<FixChecklistProps> = ({ session, track }) => {
         // They are the track's actions now as well.
         void queryClient.invalidateQueries({ queryKey: qk.prep.tracks() });
       })
-      .catch((error: unknown) => setNote({ kind: "refused", message: apiMessage(error) }));
+      // Free's five are taken: the short upgrade popup has opened, so the list says nothing more.
+      .catch((error: unknown) => setNote(isPlanRefusal(error) ? null : { kind: "refused", message: apiMessage(error) }));
   };
 
   if (planned.length === 0) return null;

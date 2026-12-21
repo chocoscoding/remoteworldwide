@@ -17,7 +17,10 @@ export type NotificationKind =
   // is waiting (/dashboard/recommend) or was made (/dashboard/recommend/<id>), a rewrite is ready
   // (/dashboard/resume).
   | "hiring.score" | "hiring.listing" | "agent.report" | "application.agent"
-  | "gift.redeemed";
+  | "gift.redeemed"
+  // Their agent tried to add a next best action past their plan's limit; links to Billing and is
+  // also shown as a toast (PlanLimitToast).
+  | "plan.limit";
 
 export interface NotificationItem {
   id: string;

@@ -75,7 +75,10 @@ export interface TaskRejection {
     | "invalid-dedupe-key"
     | "invalid-metadata"
     | "duplicate-in-batch"
-    | "plan-full";
+    | "plan-full"
+    // Free keeps five open next best actions (owner, 2026-12-21). When none of a batch fit, the
+    // answer is the 403 plan refusal instead, and the short "Upgrade to Basic" popup opens.
+    | "plan-limit";
   message: string;
 }
 
