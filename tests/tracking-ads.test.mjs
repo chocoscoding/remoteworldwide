@@ -96,8 +96,8 @@ describe("ads", () => {
 });
 
 describe("whole-page plan locks", () => {
-  it("show the plan card instead of the pod and recommendations below their plan", () => {
-    assert.match(site("app/components/dashboard/pod/PodLocked.tsx"), /<PlanPageLock\s+gate=\{BASIC_GATES\.pod\}/);
+  // The pod has no lock since 2026-12-24: it is on every plan.
+  it("show the plan card instead of recommendations below their plan", () => {
     for (const file of ["app/(pages)/(dashboard)/dashboard/recommend/Client.tsx", "app/(pages)/(dashboard)/dashboard/recommend/[id]/Client.tsx"]) {
       const source = site(file);
       assert.match(source, /if \(lock\.locked && !holdsPriorityIntro\(gifts\)\) \{\s+return \(\s+<PlanPageLock/);

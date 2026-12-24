@@ -67,7 +67,7 @@ describe("the Basic gates", () => {
 
   it("allow monthly previews except planning, the pod and saved letter limits", () => {
     for (const [name, gate] of Object.entries(BASIC_GATES)) {
-      if (["pod","coverLetters"].includes(name)) assert.equal(gate.freeMonthly, 0, name);
+      if (["coverLetters"].includes(name)) assert.equal(gate.freeMonthly, 0, name);
       else assert.ok(gate.freeMonthly > 0, name);
     }
   });
@@ -76,9 +76,6 @@ describe("the Basic gates", () => {
     for (const [file, gates] of [
       ["app/(pages)/(dashboard)/dashboard/coach/Client.tsx", ["coach", "voice"]],
       ["app/(pages)/(dashboard)/dashboard/jdqa/Client.tsx", ["voice"]],
-      ["app/components/dashboard/pod/PodLocked.tsx", ["pod"]],
-      ["app/components/dashboard/modals/ShareWinModal.tsx", ["pod"]],
-      ["app/components/dashboard/tracker/JobTimelineDialog.tsx", ["pod"]],
       ["app/(pages)/(dashboard)/dashboard/cover/Client.tsx", ["coverLetters"]],
       ["app/(pages)/(dashboard)/dashboard/apply/steps/CoverStep.tsx", ["coverLetters"]],
     ]) {
@@ -122,19 +119,12 @@ describe("the Basic gates", () => {
     // The plan is read on every tier (Free keeps five next best actions).
     assert.ok(site("app/(pages)/(dashboard)/dashboard/Client.tsx").includes("useTasks(planPeriod)"));
     assert.ok(site("app/components/dashboard/plan/AddToPlanButton.tsx").includes("useTasks(period)"));
-    assert.ok(site("app/components/dashboard/modals/ShareWinModal.tsx").includes("usePodOverview({ enabled: open && !podLock.locked })"));
     // Below Ultra only for someone holding a redeemed priority intro (a streak gift), which the backend admits.
     const recommend = site("app/(pages)/(dashboard)/dashboard/recommend/Client.tsx");
     assert.ok(recommend.includes("const locked = lock.locked && !holdsPriorityIntro(gifts);") && recommend.includes("useRecommendations({ enabled: !locked })"));
-    // The pod's first paint is the server's: a refusal there is the locked screen, not an error page.
-    const page = site("app/(pages)/(dashboard)/dashboard/pod/page.tsx");
-    assert.ok(page.includes('error.code === "plan_required"') && page.includes("<PodLocked />"));
   });
 
   it("send nothing on their own that would be refused: a win's pod post, a report's plan tasks", () => {
-    // A win is still logged and celebrated on Free; only the pod post is left out.
-    assert.ok(site("app/components/dashboard/win/WinProvider.tsx").includes("if (!podLock.locked) recordJobWin.mutate("));
-    assert.ok(site("app/components/dashboard/win/WinLogDialog.tsx").includes("usePlanLock(BASIC_GATES.pod)"));
     // A report adds nothing to the plan by itself (owner, 2026-10-04: an explicit "Add all to my plan" only).
     // On Free it adds while there is room among the five; past them the refusal opens the popup.
     assert.ok(!/autoPlan|AUTO_PLAN/.test(site("app/components/dashboard/prep/PrepReport.tsx")));
@@ -211,10 +201,10 @@ describe("the AI service's refusals (remoteworldwideai)", { skip: !existsSync(AI
 });
 
 describe("the backend's refusals (remoteworldwidebackend)", { skip: !existsSync(BACKEND) }, () => {
-  it("gate the pod on Basic, Free's sixth next best action briefly, and recommendations through eligibility", () => {
+  it("leave the pod open to every plan, gate Free's sixth next best action briefly, and recommendations through eligibility", () => {
     assert.ok(backend("services/planGate.ts").includes("`${feature} is on ${PLAN_NAMES[min]} and up.`"));
-    assert.ok(backend("routes/pod.routes.ts").includes(`requirePlan("basic", "The job-search pod")`));
-    assert.equal(sentence("The job-search pod"), BASIC_GATES.pod.message);
+    assert.doesNotMatch(backend("routes/pod.routes.ts"), /requirePlan/);
+    assert.equal(BASIC_GATES.pod, undefined);
     assert.doesNotMatch(backend("routes/task.routes.ts"), /requirePlan/);
     assert.match(backend("types/tasks.ts"), /freeOpenPerPeriodMax: 5,/);
     assert.ok(backend("services/taskService.ts").includes("`Free keeps ${TASK_LIMITS.freeOpenPerPeriodMax} next best actions. Upgrade to Basic to add more.`"));

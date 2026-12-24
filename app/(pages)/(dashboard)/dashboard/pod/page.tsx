@@ -1,8 +1,6 @@
 import { Suspense } from "react";
 import PodClient from "./Client";
 import { LivePodProvider } from "@/app/components/dashboard/pod/LivePodProvider";
-import PodLocked from "@/app/components/dashboard/pod/PodLocked";
-import { BackendError } from "@/app/lib/api/core";
 import { getPodOverview } from "@/libs/pod";
 
 export const metadata = { title: "Your pod", robots: { index: false, follow: false } };
@@ -23,13 +21,8 @@ export const metadata = { title: "Your pod", robots: { index: false, follow: fal
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPodPage() {
-  // The pod is on Basic and up. Below it the backend refuses the overview (403
-  // plan_required), an expected answer rather than an error: the screen says so.
-  const overview = await getPodOverview().catch((error: unknown) => {
-    if (error instanceof BackendError && error.code === "plan_required") return null;
-    throw error;
-  });
-  if (!overview) return <PodLocked />;
+  // The pod is on every plan (owner, 2026-12-24), so the overview is never refused for the plan.
+  const overview = await getPodOverview();
 
   return (
     <LivePodProvider initial={overview}>

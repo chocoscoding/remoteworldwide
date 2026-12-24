@@ -4,7 +4,6 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { cn } from "@/lib/utils";
 import { absoluteUrl } from "@/app/lib/seo";
-import { BASIC_GATES } from "@/app/lib/settings/planGates";
 import { loginWithNext, signupWithNext } from "@/app/lib/next-url";
 import { INVITE_PATH, POD_CAPACITY, isValidInviteCode, joinHref, normalizeInviteCode } from "@/app/lib/dashboard/pod-invite";
 
@@ -108,7 +107,6 @@ export default async function PodInvitePage({ params }: Props) {
             I have an account, log in
           </Link>
         </div>
-        <p className="mt-4 text-xs text-black/50">{BASIC_GATES.pod.message}</p>
       </div>
     <aside className="rw-box"><small>Example pod · This week</small><h2 className="!text-2xl">This week’s goals</h2>
        {[["Tailored applications",3,5],["People to reach out to",1,3],["Practice interviews",1,1]].map(([goal,value,total])=><div key={goal} className="py-4"><div className="flex justify-between text-sm font-bold">{goal}<span>{value} / {total}</span></div><div className="mt-2 h-2 rounded-full bg-primary/10 overflow-hidden"><div className="h-full bg-secondary" style={{width:(Number(value)/Number(total)*100)+"%"}}/></div></div>)}

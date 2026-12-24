@@ -26,13 +26,13 @@ export interface PlanGateSpec {
  * a monthly free allowance below Basic (`freeMonthly`, the AI service's FREE_MONTHLY), and the daily
  * plan itself is open to everyone. Since 2026-12-21 the coach's plan is too: Free keeps five open next
  * best actions on any plan, counted by the backend, and the sixth is refused with the short "Upgrade to
- * Basic" popup (`brief`), never a lock up front or a card. Being recommended to companies moved to Ultra (ULTRA_GATES). Each message is the service's refusal past the allowance, minus its "You've
+ * Basic" popup (`brief`), never a lock up front or a card. Being recommended to companies moved to Ultra (ULTRA_GATES).
+ * The job-search pod moved to every plan on 2026-12-24 and has no gate. Each message is the service's refusal past the allowance, minus its "You've
  * used this month's free …" opening (tests/basic-gates.test.mjs).
  */
 export const BASIC_GATES = {
   coach: { plan: "basic", message: "The AI career coach is on Basic and up.", freeMonthly: 5 },
   voice: { plan: "basic", message: "Talking it through by voice is on Basic and up.", freeMonthly: 1 },
-  pod: { plan: "basic", message: "The job-search pod is on Basic and up.", freeMonthly: 0 },
   coverLetters: {
     plan: "basic",
     message: "Free keeps one cover letter. Edit or revise it, delete it to start another, or upgrade to Basic to write more.",

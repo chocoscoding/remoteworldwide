@@ -62,6 +62,23 @@ export const useCreatePod = () =>
     (data) => toast.success(`${data.pod?.name ?? "Your pod"} is open`, { description: "Invite someone. A pod of one is just a to-do list." }),
   );
 
+/**
+ * Saves your LinkedIn profile from the pod page so the pod can connect with you. It is the same
+ * field as Settings > Profile > LinkedIn, so the settings cache is read again too.
+ */
+export function useSaveLinkedin() {
+  const queryClient = useQueryClient();
+  return useMutation<PodOverview, unknown, string>({
+    mutationFn: (url) => apiPost<PodOverview>("/api/pod/linkedin", { url }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(qk.pod.overview(), data);
+      void queryClient.invalidateQueries({ queryKey: qk.settings.me() });
+      toast.success("LinkedIn added", { description: "Your pod can connect with you now." });
+    },
+    onError: (error) => toast.error(apiMessage(error)),
+  });
+}
+
 export const useRenamePod = () => usePodAction<string>((name) => apiPatch<PodOverview>("/api/pod/name", { name }));
 
 export const useToggleMute = () =>

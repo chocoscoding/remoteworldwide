@@ -29,6 +29,11 @@ export interface PodMember {
   me: boolean;
   /** Logged something today — drives the pod-streak quorum and the nudge list. */
   loggedToday: boolean;
+  /**
+   * Their LinkedIn profile, for "Connect on LinkedIn". Null when they have none or are hidden from
+   * the pod; on your own row, null means you have not added yours yet.
+   */
+  linkedinUrl: string | null;
 }
 
 export type PodJoinRefusal = "already-in-pod" | "pod-full" | "unknown-code" | "invalid-code";

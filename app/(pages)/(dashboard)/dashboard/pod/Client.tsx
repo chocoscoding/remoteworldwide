@@ -43,6 +43,7 @@ import LeavePodDialog from "@/app/components/dashboard/pod/LeavePodDialog";
 import AboutPodDialog from "@/app/components/dashboard/pod/AboutPodDialog";
 import PodAvatar from "@/app/components/dashboard/pod/PodAvatar";
 import PodEmptyState from "@/app/components/dashboard/pod/PodEmptyState";
+import PodLinkedinCard from "@/app/components/dashboard/pod/PodLinkedinCard";
 import { useLivePod } from "@/app/components/dashboard/pod/LivePodProvider";
 import { useActivity } from "@/app/components/dashboard/activity/ActivityProvider";
 import { GOAL_KIND_META } from "@/app/components/dashboard/pod/pod-goal-meta";
@@ -442,37 +443,40 @@ const PodClient: FC = () => {
                 </section>
               </div>
 
-              <aside aria-label="This week" className={CARD}>
-                <div className="flex items-baseline justify-between gap-2.5 px-4 py-3">
-                  <h2 className="text-sm font-extrabold">This week</h2>
-                  <span className="text-xs text-[#5f6062]">applications</span>
-                </div>
-                <ol className="flex flex-col gap-0.5 px-2 pb-2">
-                  {members.map((member) => (
-                    <li
-                      key={member.userId}
-                      data-member={member.userId}
-                      className={cn("flex min-h-11 items-center gap-2.5 rounded-lg px-2", member.me && "bg-[#f4f9c9]")}>
-                      <span className="w-3.5 flex-none text-xs font-extrabold text-[#5f6062]">{member.rank}</span>
-                      <PodAvatar name={member.name} image={member.image} size={28} />
-                      <span className={cn("min-w-0 flex-1 truncate text-[13px]", member.me ? "font-extrabold" : "font-bold")}>{member.name}</span>
-                      {member.loggedToday ? (
-                        <span title="Logged today" className="h-2 w-2 flex-none rounded-full bg-[#cddd54]" />
-                      ) : (
-                        member.me && (
-                          <button
-                            type="button"
-                            onClick={openLog}
-                            className="flex-none cursor-pointer text-xs font-extrabold underline underline-offset-2">
-                            Log
-                          </button>
-                        )
-                      )}
-                      <span className="flex-none text-[13px] font-extrabold tabular-nums">{member.apps}</span>
-                    </li>
-                  ))}
-                </ol>
-              </aside>
+              <div className="flex min-w-0 flex-col gap-4">
+                <aside aria-label="This week" className={CARD}>
+                  <div className="flex items-baseline justify-between gap-2.5 px-4 py-3">
+                    <h2 className="text-sm font-extrabold">This week</h2>
+                    <span className="text-xs text-[#5f6062]">applications</span>
+                  </div>
+                  <ol className="flex flex-col gap-0.5 px-2 pb-2">
+                    {members.map((member) => (
+                      <li
+                        key={member.userId}
+                        data-member={member.userId}
+                        className={cn("flex min-h-11 items-center gap-2.5 rounded-lg px-2", member.me && "bg-[#f4f9c9]")}>
+                        <span className="w-3.5 flex-none text-xs font-extrabold text-[#5f6062]">{member.rank}</span>
+                        <PodAvatar name={member.name} image={member.image} size={28} />
+                        <span className={cn("min-w-0 flex-1 truncate text-[13px]", member.me ? "font-extrabold" : "font-bold")}>{member.name}</span>
+                        {member.loggedToday ? (
+                          <span title="Logged today" className="h-2 w-2 flex-none rounded-full bg-[#cddd54]" />
+                        ) : (
+                          member.me && (
+                            <button
+                              type="button"
+                              onClick={openLog}
+                              className="flex-none cursor-pointer text-xs font-extrabold underline underline-offset-2">
+                              Log
+                            </button>
+                          )
+                        )}
+                        <span className="flex-none text-[13px] font-extrabold tabular-nums">{member.apps}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </aside>
+                <PodLinkedinCard members={members} />
+              </div>
             </div>
           </>
         )}

@@ -302,7 +302,7 @@ export const CREDIT_ROWS: FeatureRow[] = [
  * The comparison table under the plan cards. Free's limits (one resume, one letter, a little of each
  * AI tool a month: services/planService.ts FREE_MONTHLY) and interview prep on Pro (one session a
  * month below it) are enforced by the AI service, the coaching tools on Basic by the AI service,
- * the pod on Basic and recommendations on Ultra by the backend, and ads by app/lib/ads.ts; the
+ * recommendations on Ultra by the backend (the pod is on every plan since 2026-12-24), and ads by app/lib/ads.ts; the
  * human CV review and priority support are the Ultra plan's promise.
  */
 export const FEATURE_GROUPS: { title: string; rows: FeatureRow[] }[] = [
@@ -397,7 +397,7 @@ export const FEATURE_GROUPS: { title: string; rows: FeatureRow[] }[] = [
       { label: "Talk it through by voice", note: "With the coach and Ask about a job", plans: "all", values: freeMonthly("1 talk") },
       { label: "Daily plan", note: "Today's tasks, picked for your search", plans: PAID_PLANS },
       { label: "Coach plans on your daily plan", note: "The coach's suggested tasks, added in one go", plans: PAID_PLANS },
-      { label: "Job-search pod", note: "Weekly goals and wins with a small group", plans: PAID_PLANS },
+      { label: "Job-search pod", note: "Weekly goals and wins with a small group", plans: "all" },
       { label: "Streaks", note: "A streak to keep, from the work you do", plans: "all" },
     ],
   },

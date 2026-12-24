@@ -113,8 +113,9 @@ describe("the four plans", () => {
 });
 
 describe("the comparison table's gates", () => {
-  it("Basic: no ads and the pod; the resume AI is on Free a little each month", () => {
-    for (const label of ["No ads", "Job-search pod"]) assert.deepEqual(plansWith(label), ["basic", "pro", "ultra"], label);
+  it("Basic: no ads; the pod on every plan; the resume AI is on Free a little each month", () => {
+    assert.deepEqual(plansWith("No ads"), ["basic", "pro", "ultra"]);
+    assert.deepEqual(plansWith("Job-search pod"), ["free", "basic", "pro", "ultra"]);
     assert.deepEqual(row("Build a resume with AI").values, { free: "1 a month" });
     assert.deepEqual(row("AI help in the resume builder").values, { free: "3 a month" });
     assert.deepEqual(row("Resume builder").values, { free: "1 resume", basic: "Unlimited", pro: "Unlimited", ultra: "Unlimited" });
