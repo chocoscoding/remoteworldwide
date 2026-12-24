@@ -376,7 +376,7 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
                       void runAction("ats");
                     }}
                   >
-                    Open this job in the full checker
+                    Use in dashboard
                   </button>
                 )}
               </dialog>
@@ -441,7 +441,7 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
                   <PreviewScoreForm slug={job.slug} fixHref={"/jobs/" + job.slug} />
                   {status === "authenticated" && (
                     <button onClick={() => void runAction("ats")} disabled={!!pending} className="underline text-sm mb-3">
-                      Open this job in the full checker
+                      Use in dashboard
                     </button>
                   )}
                 </details>

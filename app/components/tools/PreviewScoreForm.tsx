@@ -386,7 +386,7 @@ export default function PreviewScoreForm({ fixHref, slug, listings }: { fixHref:
           </button>
         )}
       </div>
-      {status === "authenticated" && (
+      {status === "authenticated" && !slug && (
         <SavedResumePicker
           onPick={(text) => {
             setResume(text);
