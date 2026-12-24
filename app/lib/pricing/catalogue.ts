@@ -36,9 +36,25 @@ export interface PricingPack {
   priceCents: number;
 }
 
+/**
+ * The holiday sale (backend config/holidaySale.ts), sent with the catalogue and the billing overview
+ * while it runs: each paid plan's and pack's sale price, already rounded up to a whole dollar, which
+ * is exactly what Stripe charges. A plan bought in the sale keeps its price on every renewal.
+ */
+export interface PricingSale {
+  key: string;
+  percentOff: number;
+  /** ISO. The sale is over from this moment. */
+  endsAt: string;
+  plans: Record<string, Record<BillingInterval, number>>;
+  packs: Record<string, number>;
+}
+
 export interface PricingCatalogue {
   plans: PricingPlan[];
   creditPacks: PricingPack[];
+  /** Absent from an older backend; null when no sale runs. */
+  sale?: PricingSale | null;
 }
 
 /** The plan the page puts forward. A recommendation, not a sales figure. */
@@ -88,6 +104,28 @@ export const yearlyCents = (plan: PricingPlan) => plan.yearlyPriceCents || whole
 /** What one period of a plan costs on the chosen billing: the real charge. */
 export const periodCents = (plan: PricingPlan, billing: BillingInterval) =>
   plan.priceCents <= 0 ? 0 : billing === "year" ? yearlyCents(plan) : billing === "quarter" ? quarterlyCents(plan) : plan.priceCents;
+
+/** The sale while it runs, or null: none sent, or its end has passed since the page was cached. */
+export const runningSale = (sale: PricingSale | null | undefined, now: number = Date.now()): PricingSale | null =>
+  sale && now < Date.parse(sale.endsAt) ? sale : null;
+
+/** A plan's sale price on the chosen billing, or null when it has none. */
+export const salePlanCents = (sale: PricingSale | null | undefined, planKey: string, billing: BillingInterval): number | null => {
+  const cents = runningSale(sale)?.plans[planKey]?.[billing];
+  return typeof cents === "number" && cents > 0 ? cents : null;
+};
+
+/** A top-up's sale price, or null when it has none. */
+export const salePackCents = (sale: PricingSale | null | undefined, packKey: string): number | null => {
+  const cents = runningSale(sale)?.packs[packKey];
+  return typeof cents === "number" && cents > 0 ? cents : null;
+};
+
+/** "28 January": the last day of the sale, in UTC (the sale ends at midnight UTC after it). */
+export const saleLastDay = (sale: PricingSale, withYear = false): string =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" }).format(
+    new Date(Date.parse(sale.endsAt) - 1),
+  );
 
 /** What a plan comes to per month on the chosen billing. */
 export const perMonthCents = (plan: PricingPlan, billing: BillingInterval) => Math.round(periodCents(plan, billing) / MONTHS_IN[billing]);
@@ -453,7 +491,7 @@ export async function fetchCatalogue(): Promise<PricingCatalogue> {
     const plans = body.data?.plans;
     const creditPacks = body.data?.creditPacks;
     if (!Array.isArray(plans) || plans.length === 0 || !Array.isArray(creditPacks)) return FALLBACK_CATALOGUE;
-    return { plans, creditPacks };
+    return { plans, creditPacks, sale: body.data?.sale ?? null };
   } catch {
     return FALLBACK_CATALOGUE;
   }

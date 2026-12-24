@@ -21,7 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import ProgressBar from "@/app/components/dashboard/ui/ProgressBar";
 import { BillingSwitch, PERIOD_SUFFIX, PERIOD_WORDS } from "@/app/components/pricing/BillingInterval";
-import { BILLING_ORDER, RECOMMENDED_PLAN, aboutMoney, perCredit, perMonthCents, periodCents, savingLabels } from "@/app/lib/pricing/catalogue";
+import { BILLING_ORDER, RECOMMENDED_PLAN, aboutMoney, perCredit, perMonthCents, periodCents, runningSale, saleLastDay, salePackCents, salePlanCents, savingLabels } from "@/app/lib/pricing/catalogue";
 import { boostEndsAt, proUntilLabel } from "@/app/lib/settings/boost";
 import type { BillingInterval, Plan } from "@/app/lib/settings/types";
 import { useFeatureAccess } from "@/app/lib/settings/useFeatureAccess";
@@ -78,7 +78,9 @@ const BillingClient: FC<{
   offerToken: offerParam,
 }) => {
   const { remaining } = useFeatureAccess();
-  const { subscription, plan, plans, creditPacks, invoices, busy, buyPlan, buyCredits, cancelPlan, openPortal, payments = false, manageBilling = false } = useBilling();
+  const { subscription, plan, plans, creditPacks, invoices, busy, buyPlan, buyCredits, cancelPlan, openPortal, payments = false, manageBilling = false, sale: billingSale } = useBilling();
+  // The holiday sale, only where a card checkout charges it (backend stripeBillingService).
+  const sale = payments ? runningSale(billingSale) : null;
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -296,7 +298,13 @@ const BillingClient: FC<{
         id="plans"
         title="Plans"
         description="Pay monthly, quarterly or yearly for less. Credits refill every month on all three, and on quarterly unused ones roll over until the quarter ends. Cancel whenever."
-        action={<BillingSwitch value={billing} onChange={setBilling} savings={savingLabels(plans)} size="sm" />}>
+        action={<BillingSwitch value={billing} onChange={setBilling} savings={sale ? undefined : savingLabels(plans)} size="sm" />}>
+        {sale ? (
+          <p className="mb-3 rounded-xl border border-[#c62828]/25 bg-[#fff6f5] px-4 py-2.5 text-xs leading-relaxed text-primary">
+            <span className="font-bold text-[#c62828]">Holiday sale:</span> {sale.percentOff}% off every paid plan and top-up until {saleLastDay(sale)}. Subscribe in
+            the sale and keep the price on every renewal.
+          </p>
+        ) : null}
         <div className="grid gap-3 py-1 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((p, index) => {
             const samePlan = p.key === currentKey;
@@ -332,6 +340,9 @@ const BillingClient: FC<{
             const features = p.features.filter((f) => !CREDITS_FEATURE.test(f));
             // Pro leads for anyone below it (owner, 2026-10-17), the way it does on /pricing.
             const recommended = p.key === RECOMMENDED_PLAN && index > currentIndex && !current;
+            // A plan you can choose shows the sale price it will be charged at; your own plan shows its list price.
+            const listPrice = longer ? periodPrice(p, billing) : p.priceCents;
+            const salePrice = action && !switchBack ? salePlanCents(sale, p.key, billing) : null;
             return (
               <div
                 key={p.key}
@@ -347,16 +358,29 @@ const BillingClient: FC<{
                     <span className="rounded-full bg-[#222325] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#e1f073]">Recommended</span>
                   ) : null}
                 </div>
-                <p className="mt-3 text-3xl font-bold leading-none text-primary tabular-nums">
-                  {money(longer ? periodPrice(p, billing) : p.priceCents, p.currency)}
-                  <span className="ml-1 text-xs font-semibold text-black/45">{longer ? PERIOD_SUFFIX[billing] : "/month"}</span>
+                <p className="mt-3 flex items-baseline gap-1.5 text-3xl font-bold leading-none text-primary tabular-nums">
+                  {salePrice !== null ? (
+                    <s className="text-base text-black/40 decoration-2">
+                      <span className="sr-only">Was </span>
+                      {money(listPrice, p.currency)}
+                    </s>
+                  ) : null}
+                  <span>
+                    {salePrice !== null ? <span className="sr-only">Now </span> : null}
+                    {money(salePrice ?? listPrice, p.currency)}
+                  </span>
+                  <span className="text-xs font-semibold text-black/45">{longer ? PERIOD_SUFFIX[billing] : "/month"}</span>
                 </p>
                 <p className="mt-2 text-xs text-black/55 tabular-nums">
                   <span className="font-semibold text-primary">{p.monthlyCredits} credits</span> every month
                   {p.priceCents > 0 && p.monthlyCredits > 0 ? (
                     <span className="block text-black/45">{perCredit(perMonthCents(p, billing), p.monthlyCredits, p.currency)} per credit</span>
                   ) : null}
-                  {longer ? <span className="block text-black/45">about {aboutMoney(perMonthCents(p, billing), p.currency)} a month</span> : null}
+                  {longer ? (
+                    <span className="block text-black/45">
+                      about {aboutMoney(salePrice !== null ? Math.round(salePrice / (billing === "year" ? 12 : 3)) : perMonthCents(p, billing), p.currency)} a month
+                    </span>
+                  ) : null}
                 </p>
                 <ul className="mt-4 flex flex-1 flex-col gap-2 border-t border-black/8 pt-4">
                   {features.map((f) => (
@@ -392,8 +416,16 @@ const BillingClient: FC<{
           {creditPacks.map((pack) => (
             <div key={pack.key} className={cn(CARD, "flex flex-col p-4")}>
               <p className="text-sm font-bold text-primary tabular-nums">{pack.credits} credits</p>
-              <p className="mt-1 text-lg font-bold text-primary tabular-nums">{money(pack.priceCents, "USD")}</p>
-              <p className="mb-4 text-xs text-black/45 tabular-nums">{perCredit(pack.priceCents, pack.credits)} per credit</p>
+              <p className="mt-1 flex items-baseline gap-1.5 text-lg font-bold text-primary tabular-nums">
+                {salePackCents(sale, pack.key) !== null ? (
+                  <s className="text-sm text-black/40 decoration-2">
+                    <span className="sr-only">Was </span>
+                    {money(pack.priceCents, "USD")}
+                  </s>
+                ) : null}
+                <span>{money(salePackCents(sale, pack.key) ?? pack.priceCents, "USD")}</span>
+              </p>
+              <p className="mb-4 text-xs text-black/45 tabular-nums">{perCredit(salePackCents(sale, pack.key) ?? pack.priceCents, pack.credits)} per credit</p>
               <button type="button" className={BUTTON_OUTLINE} onClick={() => buyCredits(pack.key)} disabled={busy}>
                 <Zap className="h-3.5 w-3.5" />
                 Buy

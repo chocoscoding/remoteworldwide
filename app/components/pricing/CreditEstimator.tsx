@@ -3,7 +3,7 @@
 import { useState, type FC } from "react";
 import { Calculator } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ESTIMATOR_ITEMS, type PricingPlan } from "@/app/lib/pricing/catalogue";
+import { ESTIMATOR_ITEMS, type PricingPlan, type PricingSale } from "@/app/lib/pricing/catalogue";
 import { ShortPrice } from "@/app/components/pricing/BillingInterval";
 
 // Light brutalism: a flat card on a hairline, and one small offset shadow on
@@ -22,7 +22,7 @@ const RANGE =
  * it says how much would come from top-ups rather than inventing a plan that
  * doesn't exist.
  */
-const CreditEstimator: FC<{ plans: PricingPlan[] }> = ({ plans }) => {
+const CreditEstimator: FC<{ plans: PricingPlan[]; sale?: PricingSale | null }> = ({ plans, sale }) => {
   const [counts, setCounts] = useState<Record<string, number>>(() => Object.fromEntries(ESTIMATOR_ITEMS.map((item) => [item.key, item.initial])));
 
   const total = ESTIMATOR_ITEMS.reduce((sum, item) => sum + counts[item.key] * item.credits, 0);
@@ -95,7 +95,7 @@ const CreditEstimator: FC<{ plans: PricingPlan[] }> = ({ plans }) => {
             <p className="mt-0.5 text-2xl font-bold">
               {plan.name}{" "}
               <span className="text-base font-medium text-white/65">
-                <ShortPrice plan={plan} />
+                <ShortPrice plan={plan} sale={sale} />
               </span>
             </p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/15">

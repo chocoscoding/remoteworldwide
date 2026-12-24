@@ -7,7 +7,7 @@ import { Check, Coins, Lock, Plus, X } from "lucide-react";
 import StickerButton from "@/app/components/dashboard/ui/StickerButton";
 import { useBilling } from "@/app/(pages)/(dashboard)/dashboard/settings/BillingProvider";
 import { PLAN_LIMIT_EVENT, type PlanLimitDetail } from "@/app/lib/api/core";
-import { BILLING_ORDER, aboutMoney, money, perCredit, perMonthCents, periodCents } from "@/app/lib/pricing/catalogue";
+import { BILLING_ORDER, aboutMoney, money, perCredit, perMonthCents, periodCents, runningSale, salePackCents, salePlanCents, type PricingSale } from "@/app/lib/pricing/catalogue";
 import { apiGet } from "@/app/lib/api/client";
 import { forgetOfferToken, offerCovers, storedOfferToken, usableGrant, type CurrentOffer, type OfferGrantView } from "@/app/lib/mail/userMail";
 import {
@@ -52,13 +52,15 @@ export function usePlanGate(): PlanGate {
 /** "/3 months" after a period price. */
 const SUFFIX: Record<BillingInterval, string> = { month: "/month", quarter: "/3 months", year: "/year" };
 
-const PlanOffer: FC<{ plan: Plan; interval: BillingInterval; reserved: boolean; busy: boolean; onChoose: () => void; why?: string | null }> = ({
+/** `saleCents`: the holiday sale price this checkout is charged at, shown beside the struck list price. */
+const PlanOffer: FC<{ plan: Plan; interval: BillingInterval; reserved: boolean; busy: boolean; onChoose: () => void; why?: string | null; saleCents?: number | null }> = ({
   plan,
   interval,
   reserved,
   busy,
   onChoose,
   why,
+  saleCents = null,
 }) => (
   <div className={why ? "rounded-xl bg-[#e1f073] p-4 br-shadow" : "rounded-xl border-[1.5px] border-[#222325] bg-[#fbfbf7] p-4"}>
     {why ? (
@@ -67,13 +69,19 @@ const PlanOffer: FC<{ plan: Plan; interval: BillingInterval; reserved: boolean; 
     <div className="flex items-baseline justify-between gap-3">
       <p className="text-base font-bold text-primary">{plan.name}</p>
       <p className="text-sm font-semibold text-primary tabular-nums">
-        {money(periodCents(plan, interval), plan.currency)}
+        {saleCents !== null ? (
+          <s className="mr-1.5 text-xs text-black/40">
+            <span className="sr-only">Was </span>
+            {money(periodCents(plan, interval), plan.currency)}
+          </s>
+        ) : null}
+        {money(saleCents ?? periodCents(plan, interval), plan.currency)}
         <span className="text-xs font-medium text-black/45">{SUFFIX[interval]}</span>
       </p>
     </div>
     <p className="mt-0.5 text-xs text-black/50 tabular-nums">
-      {interval === "month" ? null : `About ${aboutMoney(perMonthCents(plan, interval), plan.currency)} a month · `}
-      {plan.monthlyCredits} credits a month · {perCredit(perMonthCents(plan, interval), plan.monthlyCredits, plan.currency)} per credit
+      {interval === "month" ? null : `About ${aboutMoney(saleCents !== null ? Math.round(saleCents / (interval === "year" ? 12 : 3)) : perMonthCents(plan, interval), plan.currency)} a month · `}
+      {plan.monthlyCredits} credits a month · {perCredit(saleCents !== null ? Math.round(saleCents / (interval === "year" ? 12 : interval === "quarter" ? 3 : 1)) : perMonthCents(plan, interval), plan.monthlyCredits, plan.currency)} per credit
     </p>
     {why ? <p className="mt-2 text-xs font-semibold leading-relaxed text-[#222325]">{why}</p> : null}
     <ul className="mt-3 flex flex-col gap-1.5">
@@ -100,7 +108,9 @@ const leadReason = (lead: Plan, smaller: Plan, interval: BillingInterval): strin
 };
 
 export const PlanGateProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const { subscription, plans, creditPacks, busy, buyPlan, buyCredits, planGates, payments, manageBilling } = useBilling();
+  const { subscription, plans, creditPacks, busy, buyPlan, buyCredits, planGates, payments, manageBilling, sale: billingSale } = useBilling();
+  // The holiday sale, where a card checkout charges it; a mail offer applies instead of it.
+  const sale: PricingSale | null = payments ? runningSale(billingSale) : null;
   const [detail, setDetail] = useState<PlanLimitDetail | null>(null);
 
   // Quarterly (sales plan, 2026-12-09), or the account's own billing when that is longer: a plan may
@@ -240,6 +250,7 @@ export const PlanGateProvider: FC<{ children: ReactNode }> = ({ children }) => {
                   reserved={isReserved(lead)}
                   busy={busy}
                   why={alternative ? leadReason(lead, alternative, interval) : null}
+                  saleCents={offerFor(lead.key) ? null : salePlanCents(sale, lead.key, interval)}
                   onChoose={() => {
                     buyPlan(lead.key, interval, offerFor(lead.key));
                     close();
@@ -258,7 +269,7 @@ export const PlanGateProvider: FC<{ children: ReactNode }> = ({ children }) => {
                       {isReserved(alternative) ? `${alternative.name} reserved` : `Or just ${alternative.name}`}
                     </span>
                     <span className="text-xs text-black/50 tabular-nums">
-                      {money(periodCents(alternative, interval), alternative.currency)}
+                      {money((offerFor(alternative.key) ? null : salePlanCents(sale, alternative.key, interval)) ?? periodCents(alternative, interval), alternative.currency)}
                       {SUFFIX[interval]} · {alternative.monthlyCredits} credits
                     </span>
                   </button>
@@ -284,7 +295,7 @@ export const PlanGateProvider: FC<{ children: ReactNode }> = ({ children }) => {
                         <Plus className="h-3 w-3" />
                         {pack.credits}
                       </span>
-                      <span className="mt-0.5 text-sm font-bold text-primary tabular-nums">{money(pack.priceCents)}</span>
+                      <span className="mt-0.5 text-sm font-bold text-primary tabular-nums">{money(salePackCents(sale, pack.key) ?? pack.priceCents)}</span>
                     </button>
                   ))}
                 </div>

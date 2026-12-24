@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CREDIT_ROWS, FEATURE_GROUPS, RECOMMENDED_PLAN, rowIncludes, type FeatureRow, type PricingPlan } from "@/app/lib/pricing/catalogue";
+import { CREDIT_ROWS, FEATURE_GROUPS, RECOMMENDED_PLAN, rowIncludes, type FeatureRow, type PricingPlan, type PricingSale } from "@/app/lib/pricing/catalogue";
 import { PerCredit, ShortPrice } from "@/app/components/pricing/BillingInterval";
 import CheckChip from "@/app/components/marketing/CheckChip";
 
@@ -54,7 +54,7 @@ const FEATURED = cn(
  * four), rows from CREDIT_ROWS and FEATURE_GROUPS. On a phone the table scrolls inside its own box,
  * with the feature names pinned to the left.
  */
-const PlanComparison: FC<{ plans: PricingPlan[] }> = ({ plans }) => {
+const PlanComparison: FC<{ plans: PricingPlan[]; sale?: PricingSale | null }> = ({ plans, sale }) => {
   const featured = (plan: PricingPlan) => plan.key === RECOMMENDED_PLAN && FEATURED;
 
   const groups: { title: string; rows: Row[] }[] = [
@@ -103,7 +103,7 @@ const PlanComparison: FC<{ plans: PricingPlan[] }> = ({ plans }) => {
                   )}>
                   <span className="block text-base font-bold">{plan.name}</span>
                   <span className="mt-0.5 block text-xs font-medium text-primary/70 tabular-nums">
-                    <ShortPrice plan={plan} />
+                    <ShortPrice plan={plan} sale={sale} />
                   </span>
                 </th>
               ))}

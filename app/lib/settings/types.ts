@@ -1,3 +1,4 @@
+import type { PricingSale } from "@/app/lib/pricing/catalogue";
 export type Currency = "USD" | "GBP" | "EUR" | "NGN";
 export type RemotePolicy = "anywhere" | "overlap" | "region";
 export type Availability = "immediately" | "two-weeks" | "month" | "browsing";
@@ -368,6 +369,8 @@ export interface BillingOverview {
   plan: Plan | null;
   plans: Plan[];
   creditPacks: CreditPack[];
+  /** The holiday sale's prices while it runs; absent from an older backend. */
+  sale?: PricingSale | null;
   invoices: Checkout[];
   ledger: LedgerEntry[];
   /**

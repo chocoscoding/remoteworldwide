@@ -9,9 +9,11 @@ import {
   perCredit,
   perMonthCents,
   periodCents,
+  salePlanCents,
   savingPercent,
   type BillingInterval,
   type PricingPlan,
+  type PricingSale,
 } from "@/app/lib/pricing/catalogue";
 
 // Monthly, quarterly or yearly on /pricing. The page stays a static server page: only the
@@ -124,21 +126,38 @@ export const BillingToggle: FC<{ savings?: Partial<Record<BillingInterval, strin
  * under it. Both card styles carry ink text (the featured one is lime), so `featured` only nudges
  * the grey up a step to keep AA contrast on lime.
  */
-export const PlanCardPrice: FC<{ plan: PricingPlan; featured: boolean }> = ({ plan, featured }) => {
+export const PlanCardPrice: FC<{ plan: PricingPlan; featured: boolean; sale?: PricingSale | null }> = ({ plan, featured, sale }) => {
   const { billing } = useBillingInterval();
   const muted = featured ? "text-primary/75" : "text-primary/65";
   const paid = plan.priceCents > 0;
   const shown = paid ? billing : "month";
-  const saving = paid ? savingPercent(plan, billing) : 0;
+  // The holiday sale: the old price struck through beside the new one, and no saving badge, since
+  // the 25% is already said by the page (owner, 2026-12-24).
+  const salePrice = paid ? salePlanCents(sale, plan.key, billing) : null;
+  const charge = salePrice ?? periodCents(plan, shown);
+  const saving = paid && salePrice === null ? savingPercent(plan, billing) : 0;
   return (
     <>
       <p className="mt-6 flex items-baseline gap-1.5">
-        <span className="text-[2.25rem] font-bold leading-none tracking-tight tabular-nums xl:text-[2.75rem]">{money(periodCents(plan, shown), plan.currency)}</span>
+        {salePrice !== null ? (
+          <s className={cn("mr-1 text-[1.375rem] font-bold leading-none tabular-nums decoration-2", featured ? "text-primary/55" : "text-primary/45")}>
+            <span className="sr-only">Was </span>
+            {money(periodCents(plan, shown), plan.currency)}
+          </s>
+        ) : null}
+        <span className="text-[2.25rem] font-bold leading-none tracking-tight tabular-nums xl:text-[2.75rem]">
+          {salePrice !== null ? <span className="sr-only">Now </span> : null}
+          {money(charge, plan.currency)}
+        </span>
         <span className={cn("whitespace-nowrap text-sm font-medium", muted)}>{CARD_SUFFIX[shown]}</span>
       </p>
       {/* One quiet line, always there, so the cards stay level whichever billing is picked. */}
       <p className={cn("mt-2 min-h-[1rem] text-xs font-medium tabular-nums", muted)}>
-        {!paid ? "Free for as long as you like" : billing === "month" ? "Billed monthly" : `About ${aboutMoney(perMonthCents(plan, billing), plan.currency)} a month`}
+        {!paid
+          ? "Free for as long as you like"
+          : billing === "month"
+            ? "Billed monthly"
+            : `About ${aboutMoney(Math.round(charge / (billing === "year" ? 12 : 3)), plan.currency)} a month`}
         {saving > 0 ? <span className="font-bold text-primary"> · Save {saving}%</span> : null}
       </p>
     </>
@@ -158,12 +177,12 @@ export const PerCredit: FC<{ plan: PricingPlan; free: ReactNode; suffix?: string
 };
 
 /** "$31/month", "$80/3 months" or "$299/year": the short price for the comparison table and the estimator. */
-export const ShortPrice: FC<{ plan: PricingPlan }> = ({ plan }) => {
+export const ShortPrice: FC<{ plan: PricingPlan; sale?: PricingSale | null }> = ({ plan, sale }) => {
   const { billing } = useBillingInterval();
   if (plan.priceCents <= 0) return <>Free</>;
   return (
     <>
-      {money(periodCents(plan, billing), plan.currency)}
+      {money(salePlanCents(sale, plan.key, billing) ?? periodCents(plan, billing), plan.currency)}
       {PERIOD_SUFFIX[billing]}
     </>
   );

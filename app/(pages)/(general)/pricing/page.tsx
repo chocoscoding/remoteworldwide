@@ -19,6 +19,10 @@ import FaqList from "@/app/components/pricing/FaqList";
 import PlanComparison from "@/app/components/pricing/PlanComparison";
 import CheckChip from "@/app/components/marketing/CheckChip";
 import { BillingIntervalProvider, BillingToggle, PlanCardPrice } from "@/app/components/pricing/BillingInterval";
+import HolidayCard from "@/app/components/pricing/holiday/HolidayCard";
+import FallingSnow from "@/app/components/pricing/holiday/FallingSnow";
+import SleighFlyby from "@/app/components/pricing/holiday/SleighFlyby";
+import { PanelLights, SaleBadge, SaleSticker, SnowDrifts } from "@/app/components/pricing/holiday/HolidayDecor";
 import {
   AUTOFILL_ATS,
   CREDITS_PER_INVITE,
@@ -27,7 +31,11 @@ import {
   fetchCatalogue,
   money,
   perCredit,
+  runningSale,
+  saleLastDay,
+  salePackCents,
   type PricingPlan,
+  type PricingSale,
 } from "@/app/lib/pricing/catalogue";
 
 // The catalogue is cached for an hour inside fetchCatalogue; the page follows it.
@@ -60,6 +68,9 @@ const OUTCOMES: Record<string,string> = {
   ultra:"Put your job search on autopilot.",
 };
 const PLAN_ICONS: Record<string, LucideIcon> = { free: Sprout, basic: Zap, pro: Rocket, ultra: Crown };
+
+/** Each card's snow has its own shape during the holiday sale. */
+const SNOW_SEEDS: Record<string, number> = { free: 3, basic: 11, pro: 23, ultra: 37 };
 
 /** Three plans or four, from the catalogue: four columns on desktop, two by two on a tablet, one on a phone. */
 const PLAN_GRID: Record<number, string> = {
@@ -173,16 +184,19 @@ const cardFeatures = (plan: PricingPlan): string[] => {
  * filled lime with ink text and no border; the rest sit on a hairline. The check chips are the
  * only brutalist detail.
  */
-function PlanCard({ plan }: { plan: PricingPlan }) {
+function PlanCard({ plan, sale }: { plan: PricingPlan; sale: PricingSale | null }) {
   const featured = plan.key === RECOMMENDED_PLAN;
   const features = cardFeatures(plan);
   const Icon = PLAN_ICONS[plan.key] ?? Sparkle;
   return (
-
-    <div
+    <HolidayCard
+      snow={sale !== null}
+      seed={SNOW_SEEDS[plan.key] ?? 7}
       className={cn(
         "flex flex-col rounded-[20px] p-6 text-primary",
-        featured ? "bg-secondary border-[1.5px] border-primary shadow-[5px_5px_0_#222325] lg:-translate-y-2" : "border-[1.5px] border-primary/20 bg-white",
+        featured
+          ? "bg-secondary border-[1.5px] border-primary shadow-[5px_5px_0_#222325] lg:-translate-y-2"
+          : cn("border-[1.5px] border-primary/20", sale ? "hs-glass" : "bg-white"),
       )}>
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2.5 text-lg font-bold">
@@ -203,7 +217,7 @@ function PlanCard({ plan }: { plan: PricingPlan }) {
       </div>
 
       <p className="mt-4 min-h-10 text-sm font-semibold leading-5">{OUTCOMES[plan.key]}</p>
-      <PlanCardPrice plan={plan} featured={featured} />
+      <PlanCardPrice plan={plan} featured={featured} sale={sale} />
       <div className="mt-5"><PlanCta planKey={plan.key} planName={plan.name} featured={featured} /></div>
 
 
@@ -224,14 +238,15 @@ function PlanCard({ plan }: { plan: PricingPlan }) {
           <Link href="#guarantee" className="underline">See the Pro interview guarantee</Link>
         </p>
       ) : null}
-
-
-    </div>
+    </HolidayCard>
   );
 }
 
 export default async function PricingPage() {
-  const { plans, creditPacks } = await fetchCatalogue();
+  const { plans, creditPacks, sale: catalogueSale } = await fetchCatalogue();
+  // The holiday sale (owner, 2026-12-24) while it runs: prices, snow, the sleigh and the lights.
+  const sale = runningSale(catalogueSale);
+  const lastDay = sale ? saleLastDay(sale) : "";
   // For the commented-out "What a credit buys" section (import CREDIT_COSTS to restore it).
   // const costs = { free: CREDIT_COSTS.filter((c) => c.credits === 0), paid: CREDIT_COSTS.filter((c) => c.credits > 0) };
 
@@ -242,18 +257,32 @@ export default async function PricingPage() {
         itemListElement:plans.map(p=>({"@type":"Offer",name:p.name,price:p.priceCents/100,priceCurrency:p.currency,
           url:absoluteUrl("/pricing"),description:OUTCOMES[p.key]}))
       }).replace(/</g,"\\u003c")}} />
-      <div className="rw-public rw-pricing">
+      <div className={cn("rw-public rw-pricing", sale && "relative overflow-x-clip pb-40")}>
+        {sale ? (
+          <>
+            <FallingSnow />
+            <SleighFlyby />
+            <SnowDrifts />
+          </>
+        ) : null}
+        <div className={cn(sale && "relative z-[1]")}>
         {/* Hero: flat, centred, the way the owner's reference opens (2026-10-01). */}
-        <section className="mx-auto max-w-[920px] px-4 pt-10 pb-7 text-center md:pt-16 md:pb-10">
+        <section className="relative mx-auto max-w-[920px] px-4 pt-10 pb-7 text-center md:pt-16 md:pb-10">
+          {sale ? <SaleBadge lastDay={lastDay} /> : null}
           <h1 className="text-balance text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
             Plans for your <mark>job search</mark>
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-balance text-base text-primary/75 sm:text-lg">Start with a free search. Get help tailoring your resume, finding referrals or applying while you’re away.</p>
+          {/* In the sale the badge and the sticker say it all (owner, 2026-12-24). */}
+          {sale ? (
+            <SaleSticker percentOff={sale.percentOff} />
+          ) : (
+            <p className="mx-auto mt-4 max-w-xl text-balance text-base text-primary/75 sm:text-lg">Start with a free search. Get help tailoring your resume, finding referrals or applying while you’re away.</p>
+          )}
         </section>
 
         {/* Plans: the billing switch sits right above the cards it changes (owner, 2026-10-27). */}
         <section className="mx-auto max-w-[1180px] px-4" aria-label="Plans">
-          <div className="mb-6 flex flex-col items-center gap-4">
+          <div className={cn("flex flex-col items-center gap-4", sale ? "mb-14" : "mb-6")}>
             <BillingToggle />
             <p className="text-center text-sm text-primary/75">Every plan includes autofill, saved answers, drafts and tracking.</p>
           </div>
@@ -261,7 +290,7 @@ export default async function PricingPage() {
             {[...plans]
               .sort((a, b) => cardRank(a.key) - cardRank(b.key))
               .map((plan) => (
-                <PlanCard key={plan.key} plan={plan} />
+                <PlanCard key={plan.key} plan={plan} sale={sale} />
               ))}
           </div>
 
@@ -269,6 +298,11 @@ export default async function PricingPage() {
             Cancel anytime. Top-ups never expire.{" "}
             <Link className="font-semibold underline underline-offset-4" href="/jobs">Browse jobs for free</Link>
           </p>
+          {sale ? (
+            <p className="mt-1.5 text-center text-xs text-primary/65">
+              Subscribe by {saleLastDay(sale, true)} and keep the holiday price on every renewal.
+            </p>
+          ) : null}
         </section>
 
         <section className="mx-auto max-w-[1180px] px-4 pt-6" aria-label="Plan details">
@@ -278,7 +312,7 @@ export default async function PricingPage() {
               <Plus className="size-5 group-open:rotate-45" aria-hidden />
             </summary>
             <div className="pb-6">
-              <PlanComparison plans={plans} />
+              <PlanComparison plans={plans} sale={sale} />
               <h3 className="mt-6 font-bold">Autofill works on</h3>
               <p className="mt-2 text-sm leading-relaxed text-primary/75">{AUTOFILL_ATS.join(", ")}</p>
             </div>
@@ -299,24 +333,42 @@ export default async function PricingPage() {
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-primary/70">
                 Packs never expire and are only used after your monthly allowance runs out. A plan is always the cheaper way to buy credits.
+                {sale ? ` Holiday prices until ${lastDay}.` : null}
               </p>
               <p className="mt-3 text-sm text-primary/75">Earn {CREDITS_PER_INVITE} credits for each friend who subscribes.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
-              {creditPacks.map((pack) => (
-                <div
-                  key={pack.key}
-                  className="rounded-[20px] border border-primary/10 bg-white p-5 transition-colors duration-150 hover:border-primary/30">
-                  <p className="flex items-center gap-1.5 text-sm font-semibold text-primary/75">
-                    <Plus className="h-4 w-4" aria-hidden />
-                    <span className="tabular-nums">{pack.credits}</span> credits
-                  </p>
-                  <p className="mt-3 text-3xl font-bold tabular-nums">{money(pack.priceCents)}</p>
-                  <p className="mt-1 text-xs font-medium text-primary/65 tabular-nums">
-                    {perCredit(pack.priceCents, pack.credits)} per credit
-                  </p>
-                </div>
-              ))}
+              {creditPacks.map((pack) => {
+                const salePrice = salePackCents(sale, pack.key);
+                return (
+                  <div
+                    key={pack.key}
+                    className={cn(
+                      "rounded-[20px] border border-primary/10 p-5 transition-colors duration-150 hover:border-primary/30",
+                      sale ? "hs-glass" : "bg-white",
+                    )}>
+                    <p className="flex items-center gap-1.5 text-sm font-semibold text-primary/75">
+                      <Plus className="h-4 w-4" aria-hidden />
+                      <span className="tabular-nums">{pack.credits}</span> credits
+                    </p>
+                    <p className="mt-3 flex items-baseline gap-2">
+                      <span className="text-3xl font-bold tabular-nums">
+                        {salePrice !== null ? <span className="sr-only">Now </span> : null}
+                        {money(salePrice ?? pack.priceCents)}
+                      </span>
+                      {salePrice !== null ? (
+                        <s className="text-base font-bold tabular-nums text-primary/45 decoration-2">
+                          <span className="sr-only">Was </span>
+                          {money(pack.priceCents)}
+                        </s>
+                      ) : null}
+                    </p>
+                    <p className="mt-1 text-xs font-medium text-primary/65 tabular-nums">
+                      {perCredit(salePrice ?? pack.priceCents, pack.credits)} per credit
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -328,7 +380,7 @@ export default async function PricingPage() {
               Which plan fits your search?
             </h2>
           </div>
-          <CreditEstimator plans={plans} />
+          <CreditEstimator plans={plans} sale={sale} />
         </section>
 
         {/* FAQ */}
@@ -344,16 +396,21 @@ export default async function PricingPage() {
         {/* Closing CTA */}
         <section className="mx-auto max-w-[1180px] px-4 py-24 md:py-28">
           <div className="relative overflow-hidden rounded-[28px] bg-primary px-6 py-14 text-center text-white md:px-12 md:py-20">
-            <div
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(225,240,115,0.1)_1px,transparent_1px)] bg-[length:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]"
-              aria-hidden
-            />
+            {sale ? (
+              <PanelLights />
+            ) : (
+              <div
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(225,240,115,0.1)_1px,transparent_1px)] bg-[length:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]"
+                aria-hidden
+              />
+            )}
             <div className="relative">
               <h2 className="text-balance text-3xl font-bold tracking-tight md:text-5xl">
                 Not ready to pick? <span className="text-secondary">Start free.</span>
               </h2>
               <p className="mx-auto mt-4 max-w-[520px] text-white/75">
-                15 credits a month, no card needed. Upgrade when your search picks up, or don&apos;t.
+                15 credits a month, no card needed.{" "}
+                {sale ? `Holiday prices on every paid plan end ${lastDay}.` : <>Upgrade when your search picks up, or don&apos;t.</>}
               </p>
               <Link
                 href="/signup"
@@ -364,6 +421,7 @@ export default async function PricingPage() {
             </div>
           </div>
         </section>
+        </div>
       </div>
     </BillingIntervalProvider>
   );
