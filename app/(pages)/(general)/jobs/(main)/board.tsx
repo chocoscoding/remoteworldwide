@@ -11,10 +11,10 @@ import type { BoardJobItem } from "@/app/lib/jobs/searchJobs";
 import type { InitialJobs } from "@/app/components/main/JobsContainerForSearch";
 import BoardHeading from "./BoardHeading";
 
-// The job board, shared by ./page.tsx (/jobs) and ./p/[page] (/jobs?page=N with no filters, which
-// next.config.mjs rewrites into the path). Both are cached pages: until 2026-12-24 /jobs read the
+// The job board, shared by ./page.tsx (/jobs) and ./p/[page] (/jobs?page=N, filtered or not, which
+// next.config.mjs rewrites into the path; the archive stays on /jobs). Both are cached pages: until 2026-12-24 /jobs read the
 // query string and the visitor's cookie (for ads), so every visit, crawl and navbar prefetch was a
-// function run (21K in 5 days, Vercel). Now the server renders the unfiltered list; a filtered
+// function run (21K in 5 days, Vercel). Now the server renders the open board's page; a filtered
 // address shows it at once and JobsContainerForSearch fetches the filtered list from the browser
 // (/api/jobs goes straight to the backend). Ads are decided by the backend per viewer (AdSlot asks
 // /api/ads, which sends nothing to Basic and up), so the page no longer reads the cookie.

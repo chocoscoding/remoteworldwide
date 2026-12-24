@@ -1,6 +1,6 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import nextConfig from "../next.config.mjs";
 
@@ -97,8 +97,9 @@ it("moves ?page=N on company pages, the blog lists and the unfiltered board into
   assert.equal(pageRewriteOf("/blogs/category/interviews?page=2"), "/blogs/category/interviews/2");
   assert.equal(pageRewriteOf("/jobs?page=2"), "/jobs/p/2");
   assert.equal(pageRewriteOf("/jobs?page=2&utm_source=x"), "/jobs/p/2");
-  // A filtered board stays on /jobs: page 1 from the cache, the filtered list from the browser.
-  assert.equal(pageRewriteOf("/jobs?page=2&roles=design"), null);
+  // A filtered board uses the open board's cached page N; the browser fetches the filtered list.
+  assert.equal(pageRewriteOf("/jobs?page=2&roles=design"), "/jobs/p/2");
+  // The archive can have more pages than the open board, so it stays on /jobs.
   assert.equal(pageRewriteOf("/jobs?status=archived&page=2"), null);
 });
 
@@ -118,12 +119,9 @@ it("checks the blog and board page rewrites before the filesystem", () => {
   for (const destination of ["/jobs/p/:page", "/blogs/p/:page", "/blogs/category/:slug/:page"]) assert.ok(before.includes(destination), destination);
 });
 
-it("keeps the board's filter list in step with the search params", () => {
-  // Read from the source: the module imports through the "@/" alias, which node cannot resolve.
-  const source = readFileSync(new URL("../app/lib/jobs/searchJobs.ts", import.meta.url), "utf8");
-  const PARAMS = [...source.match(/export const PARAMS = \[([^\]]+)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  const board = rewriteConfig.beforeFiles.find((r) => r.destination === "/jobs/p/:page");
-  assert.deepEqual(board.missing.map((m) => m.key).sort(), PARAMS.filter((p) => p !== "page").sort());
+it("stays within Vercel's 16 has/missing items on every rule", () => {
+  // 2026-12-24: one item per board filter (17) failed the deploy with "invalid_routes".
+  for (const r of [...rewrites, ...redirects]) assert.ok((r.has?.length ?? 0) + (r.missing?.length ?? 0) <= 16, r.source);
 });
 
 it("redirects the internal page routes and ?category= to their public addresses", () => {

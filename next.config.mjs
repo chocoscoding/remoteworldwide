@@ -60,9 +60,6 @@ const LANDING_SLUG = String.raw`(?![^/]*\d{10})(?![^/]*-[0-9a-f]{8}(?![^/]))[^/]
 // ?page=N on a landing page, captured so the rewrite can put it in the path (a cached page may not
 // read the query string). Any non-empty value: the page itself 404s a bad one, as it always has.
 const PAGE_QUERY = [{ type: "query", key: "page", value: "(?<page>[^/]+)" }];
-// The board's filters (PARAMS in app/lib/jobs/searchJobs.ts, less "page"): with any of them /jobs is
-// filtered, and the browser fetches that list (tests/job-slug-rewrite.test.mjs keeps the two in step).
-const BOARD_FILTERS = ["minHiringScore", "roles", "regions", "seniority", "search", "dateFrom", "dateTo", "roleCategory", "countries", "employmentType", "visaSponsorship", "visaType", "salaryMin", "salaryCurrency", "salaryPeriod", "worldwide", "status"];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -441,9 +438,11 @@ const nextConfig = {
     // Checked before the filesystem: /blogs is a static route and the category pages are built at
     // deploy, so a rewrite after them would never see /blogs?page=2.
     const beforeFiles = [
-      // /jobs?page=N with no filter (BOARD_FILTERS) is a cached page too (jobs/(main)/p/[page]); a
-      // filtered board is page 1 plus a browser fetch, so it needs no route of its own.
-      { source: "/jobs", has: PAGE_QUERY, missing: BOARD_FILTERS.map((key) => ({ type: "query", key })), destination: "/jobs/p/:page" },
+      // /jobs?page=N is a cached page too (jobs/(main)/p/[page]): the open board's page N. With filters
+      // the browser fetches the filtered list over it (JobsContainerForSearch), and a filtered list never
+      // has more pages than the open board, except the archive, which stays on /jobs (page 1 plus the
+      // fetch). Vercel allows at most 16 has/missing items, so the filters cannot be listed here.
+      { source: "/jobs", has: PAGE_QUERY, missing: [{ type: "query", key: "status" }], destination: "/jobs/p/:page" },
       { source: "/blogs", has: PAGE_QUERY, destination: "/blogs/p/:page" },
       { source: "/blogs/category/:slug", has: PAGE_QUERY, destination: "/blogs/category/:slug/:page" },
     ];
