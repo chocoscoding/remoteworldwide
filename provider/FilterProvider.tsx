@@ -6,6 +6,8 @@ import {
   ReactNode,
   SetStateAction,
   useContext,
+  useEffect,
+  useRef,
   useState,
 } from "react";
 import { DateRange } from "react-day-picker";
@@ -37,6 +39,31 @@ export const DETAIL_FILTER_KEYS = [
   "status",
 ] as const;
 export type DetailFilterKey = (typeof DETAIL_FILTER_KEYS)[number];
+/**
+ * The board's own URL keys: filters, the search box and the page. They are kept in sessionStorage
+ * per board path, so leaving for a job and coming back by any link (breadcrumb, "Browse open jobs",
+ * the navbar), not only the Back button, reopens the same list. A bare board URL restores them; a
+ * URL that names any of them (a shared link, a new search) wins and becomes the saved one.
+ */
+const BOARD_KEYS = [
+  "roles",
+  "regions",
+  "seniority",
+  "dateFrom",
+  "dateTo",
+  ...DETAIL_FILTER_KEYS,
+  "search",
+  "page",
+];
+const storageKey = (pathname: string) => `rww:board-query:${pathname}`;
+function boardQuery(params: URLSearchParams) {
+  const kept = new URLSearchParams();
+  for (const key of BOARD_KEYS) {
+    const value = params.get(key);
+    if (value) kept.set(key, value);
+  }
+  return kept.toString();
+}
 interface FilterContextType {
   rolesOptions: FilterType[];
   seniorityOptions: FilterType[];
@@ -76,6 +103,41 @@ export function FilterProvider({
     router = useRouter();
   const [showSection, setShowSection] = useState(ShowType),
     [showOnMobile, setShowOnMobile] = useState(false);
+  const query = boardQuery(params);
+  // "restoring" holds off saving the bare URL until the restored one lands (and a dev StrictMode
+  // second run of this effect from wiping what it is restoring).
+  const restore = useRef<"start" | "restoring" | "done">("start");
+  useEffect(() => {
+    let saved: string | null = null;
+    try {
+      saved = sessionStorage.getItem(storageKey(pathname));
+    } catch {
+      return; // Storage blocked (private mode, policy): the URL alone still works.
+    }
+    if (restore.current === "restoring") {
+      if (!query) return;
+      restore.current = "done";
+    }
+    if (restore.current === "start") {
+      restore.current = "done";
+      if (!query && saved) {
+        restore.current = "restoring";
+        const next = new URLSearchParams(params.toString());
+        new URLSearchParams(saved).forEach((value, key) => next.set(key, value));
+        const url = `${pathname}?${next}`;
+        // Same split as change(): a page past 1 needs the server-rendered heading, filters alone
+        // are fetched by JobsContainerForSearch.
+        if (next.has("page")) router.replace(url, { scroll: false });
+        else window.history.replaceState(null, "", url);
+        return;
+      }
+    }
+    try {
+      if (query) sessionStorage.setItem(storageKey(pathname), query);
+      else sessionStorage.removeItem(storageKey(pathname));
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per board query; params/router are read fresh.
+  }, [pathname, query]);
   // The URL is the source of truth, including back/forward navigation and shared links.
   const selectedRoles = params.get("roles")?.split("_").filter(Boolean) ?? [];
   const selectedRegions =

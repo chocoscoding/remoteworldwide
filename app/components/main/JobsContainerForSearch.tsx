@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useTransition } from "react";
+import { useEffect, useRef, useTransition } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import JobTile from "./JobTileV2";
 import { AlertCircle } from "lucide-react";
@@ -58,6 +58,16 @@ const JobsContainerForSearch = ({
   const totalPages = Math.ceil(totalJobs / jobsPerPage);
   const loading = result?.query !== query;
   const changingPage = loading && (!result || pageNumber(new URLSearchParams(result.query)) !== currentPage);
+
+  // The server writes the count into /jobs' title once ("…: 1,477 Open Roles", page.tsx). Filters
+  // change in the browser without a server render, so the number follows the list here. Titles
+  // without a count (page 2+, archived, the dashboard board) have nothing to match and stay as is.
+  const loadedCount = loading ? undefined : result?.count;
+  useEffect(() => {
+    if (loadedCount === undefined) return;
+    const title = document.title.replace(/: [\d,]+ Open Roles/, `: ${loadedCount.toLocaleString("en-US")} Open Roles`);
+    if (title !== document.title) document.title = title;
+  }, [loadedCount, query]);
 
   /** The same list at another page, as a link a crawler or a new tab can follow. Page 1 has no `?page`. */
   const hrefForPage = (page: number) => {
