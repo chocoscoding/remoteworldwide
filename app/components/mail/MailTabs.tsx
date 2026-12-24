@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
+// Hover-only prefetch: every link here is a per-user page, so a plain <Link> made one server render
+// per link on every page load (~18 per dashboard view, Vercel logs 2026-12-23).
+import Link from "@/app/components/navigation/HoverPrefetchLink";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";

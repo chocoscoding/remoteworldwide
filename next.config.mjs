@@ -60,6 +60,9 @@ const LANDING_SLUG = String.raw`(?![^/]*\d{10})(?![^/]*-[0-9a-f]{8}(?![^/]))[^/]
 // ?page=N on a landing page, captured so the rewrite can put it in the path (a cached page may not
 // read the query string). Any non-empty value: the page itself 404s a bad one, as it always has.
 const PAGE_QUERY = [{ type: "query", key: "page", value: "(?<page>[^/]+)" }];
+// The board's filters (PARAMS in app/lib/jobs/searchJobs.ts, less "page"): with any of them /jobs is
+// filtered, and the browser fetches that list (tests/job-slug-rewrite.test.mjs keeps the two in step).
+const BOARD_FILTERS = ["minHiringScore", "roles", "regions", "seniority", "search", "dateFrom", "dateTo", "roleCategory", "countries", "employmentType", "visaSponsorship", "visaType", "salaryMin", "salaryCurrency", "salaryPeriod", "worldwide", "status"];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -103,6 +106,15 @@ const nextConfig = {
       { source: "/jobs/landing/:slug", destination: "/jobs/:slug", permanent: false },
       { source: "/jobs/landing/:slug/:page", destination: "/jobs/:slug?page=:page", permanent: false },
       { source: "/jobs/:id/:segment/:page", destination: "/jobs/:id/:segment?page=:page", permanent: false },
+      // The same for the cached company and blog lists (2026-12-24): ?page=N is rewritten into these
+      // paths (see the rewrites), which are never public addresses themselves.
+      { source: "/companies/:slug/:page", destination: "/companies/:slug?page=:page", permanent: false },
+      { source: "/blogs/p/:page", destination: "/blogs?page=:page", permanent: false },
+      { source: "/jobs/p/:page", destination: "/jobs?page=:page", permanent: false },
+      { source: "/blogs/category/:slug/:page", destination: "/blogs/category/:slug?page=:page", permanent: false },
+      // /blogs?category=x was answered by the page itself (a 308 to the category), which made /blogs read
+      // the query string and run on every visit. A category the blog does not have is a 404 there.
+      { source: "/blogs", has: [{ type: "query", key: "category", value: "(?<category>[^/]+)" }], destination: "/blogs/category/:category", permanent: true },
     ];
   },
   // Authentication is hosted by the Express backend (@auth/express).
@@ -110,7 +122,7 @@ const nextConfig = {
   // Google OAuth callback URL unchanged ({origin}/api/auth/callback/google).
   async rewrites() {
     const backend = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:4000";
-    return [
+    const afterFiles = [
       {
         source: "/api/auth/:path*",
         destination: `${backend}/api/auth/:path*`,
@@ -411,11 +423,31 @@ const nextConfig = {
         destination: "/jobs/landing/:slug",
       },
       {
-        source: "/jobs/:id/:segment",
+        // Not /jobs/p/N: that is the board's page N (beforeFiles below), which still carries ?page=N
+        // when the afterFiles rules run, so this rule would send it on to a landing named "p".
+        source: "/jobs/:id((?!p/)[^/]+)/:segment",
         has: PAGE_QUERY,
         destination: "/jobs/:id/:segment/:page",
       },
+      // A company page or company landing with ?page=N (companies/[slug]/[page]), cached like the job
+      // landings. /companies/top and the two visa lists are [slug] landings now, not static folders,
+      // because a static folder matches before this rewrite and would show page 1 for every ?page=.
+      {
+        source: "/companies/:slug",
+        has: PAGE_QUERY,
+        destination: "/companies/:slug/:page",
+      },
     ];
+    // Checked before the filesystem: /blogs is a static route and the category pages are built at
+    // deploy, so a rewrite after them would never see /blogs?page=2.
+    const beforeFiles = [
+      // /jobs?page=N with no filter (BOARD_FILTERS) is a cached page too (jobs/(main)/p/[page]); a
+      // filtered board is page 1 plus a browser fetch, so it needs no route of its own.
+      { source: "/jobs", has: PAGE_QUERY, missing: BOARD_FILTERS.map((key) => ({ type: "query", key })), destination: "/jobs/p/:page" },
+      { source: "/blogs", has: PAGE_QUERY, destination: "/blogs/p/:page" },
+      { source: "/blogs/category/:slug", has: PAGE_QUERY, destination: "/blogs/category/:slug/:page" },
+    ];
+    return { beforeFiles, afterFiles, fallback: [] };
   },
   // One rule for every path — pages, API routes and /public alike. Headers are matched
   // before the filesystem, so nothing here depends on how a route is implemented.

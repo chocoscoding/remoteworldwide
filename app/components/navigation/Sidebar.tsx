@@ -2,7 +2,9 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Menu, Home, Briefcase, Building, List, User, LogOut, ChevronDown, Book, Globe, LoaderCircle, BotIcon, AudioLines, Sparkles, LifeBuoy, Hourglass, Users, Activity, Megaphone, Mail, Inbox } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import Link from "next/link";
+// Hover-only prefetch: every link here is a per-user page, so a plain <Link> made one server render
+// per link on every page load (~18 per dashboard view, Vercel logs 2026-12-23).
+import Link from "@/app/components/navigation/HoverPrefetchLink";
 import { useSession } from "next-auth/react";
 import { signOut } from "@/app/lib/authClient";
 

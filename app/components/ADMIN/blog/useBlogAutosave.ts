@@ -15,7 +15,8 @@ import { autosaveBlog, createBlogDraft, type BlogInput } from "@/libs/query";
 import { actionErrorMessage } from "@/app/lib/auth/action-error";
 import type { EditableBlog } from "@/app/lib/blog/types";
 
-const DEBOUNCE_MS = 1_000;
+// 4 s, not 1 s: each save is a server action, so a function run (857 on one evening of writing, 2026-12-23).
+const DEBOUNCE_MS = 4_000;
 const RETRY_MS = 8_000;
 
 export type BlogSaveStatus = { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "error"; message: string; retrying: boolean };

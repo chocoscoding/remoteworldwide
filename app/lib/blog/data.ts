@@ -22,25 +22,24 @@ export function getPublishedPosts(opts: { page?: number; category?: string | nul
   if (opts.category) params.set("category", opts.category);
   const qs = params.toString();
   const path = `/blog/posts${qs ? `?${qs}` : ""}`;
-  if (qs === "page=1") return backendCached<PostList>(path, {revalidate: 300, tags: []});
-  return backend<PostList>(path);
+  // Cached for every page and category, so the blog index and category pages can be cached pages.
+  return backendCached<PostList>(path, { revalidate: BLOG_REVALIDATE_S, tags: [] });
 }
 
 export function getFeaturedPosts(limit = 4, exceptSlug?: string): Promise<PostCard[]> {
   const params = new URLSearchParams({ limit: String(limit) });
   if (exceptSlug) params.set("except", exceptSlug);
   const path = `/blog/posts/featured?${params.toString()}`;
-  if (limit === 1 && !exceptSlug) return backendCached<PostCard[]>(path, {revalidate: 300, tags: []});
-  return backend<PostCard[]>(path);
+  return backendCached<PostCard[]>(path, { revalidate: BLOG_REVALIDATE_S, tags: [] });
 }
 
 export async function getCategoriesWithCounts(): Promise<(BlogCategory & { count: number })[]> {
-  const counts = await backendCached<Record<string, number>>("/blog/categories", { revalidate: 300, tags: [] });
+  const counts = await backendCached<Record<string, number>>("/blog/categories", { revalidate: BLOG_REVALIDATE_S, tags: [] });
   return BLOG_CATEGORIES.map((c) => ({ ...c, count: counts[c.slug] ?? 0 }));
 }
 
 export function getOffers(category?: string | null): Promise<Offers> {
-  return backend<Offers>(`/blog/offers${category ? `?category=${encodeURIComponent(category)}` : ""}`);
+  return backendCached<Offers>(`/blog/offers${category ? `?category=${encodeURIComponent(category)}` : ""}`, { revalidate: BLOG_REVALIDATE_S, tags: [] });
 }
 
 export interface PostPageData {
@@ -66,7 +65,7 @@ export async function getPostPageData(slug: string): Promise<PostPageData | null
  * post (and the offer, pick and author changes) refresh every page under /blogs at once
  * (revalidatePath in libs/query.ts and libs/blog-admin.ts); this only catches anything they miss.
  */
-export const BLOG_REVALIDATE_S = 3600;
+export const BLOG_REVALIDATE_S = 86400; // A day (was an hour until 2026-12-24): the writes above refresh sooner.
 
 /**
  * A post as readers see it: published only, named to no visitor, so the public post page can be
@@ -89,3 +88,5 @@ export type AuthorWithPosts = Author & { blogs: PostCard[]; _count: { blogs: num
 
 export const getAuthors = () => backend<(Author & { _count: { blogs: number } })[]>("/blog/authors");
 export const getAuthorProfile = (slug: string) => backendOrNull<AuthorWithPosts>(`/blog/authors/${encodeURIComponent(slug)}`);
+/** The public author page's read: cached, so that page can be a cached page (the admin keeps the live read above). */
+export const getPublicAuthorProfile = (slug: string) => backendCachedOrNull<AuthorWithPosts>(`/blog/authors/${encodeURIComponent(slug)}`, { revalidate: 3600, tags: [] });

@@ -6,7 +6,7 @@ import { Listing, listingMetadata } from "../../../[id]/listing";
 // a cached page may not read the query string. Cached like ../page.tsx (page 1); a bad or too high
 // number is a 404 (LandingPage). A hand-written listing slug with a ?page= shows its listing, as
 // it did before the rewrite.
-export const revalidate = 3600; // LANDING_REVALIDATE (app/lib/landing/catalogue.ts); must be a literal.
+export const revalidate = 86400; // LANDING_REVALIDATE (app/lib/landing/catalogue.ts); must be a literal.
 export async function generateStaticParams() {
   return [];
 }

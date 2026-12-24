@@ -11,7 +11,7 @@ type Params = { params: Promise<{ id: string }> };
 // it (libs/query.ts, libs/blog-admin.ts) or an hour passes (BLOG_REVALIDATE_S; this has to be a
 // literal). Published posts only, read without the visitor's session, so every reader gets the
 // same page. Writers preview drafts in the admin's view (/heroshima/blogs/[slug]).
-export const revalidate = 3600;
+export const revalidate = 86400; // A day: publishing or editing a post expires /blogs (libs/query.ts refreshBlogPages).
 export async function generateStaticParams() {
   return [];
 }

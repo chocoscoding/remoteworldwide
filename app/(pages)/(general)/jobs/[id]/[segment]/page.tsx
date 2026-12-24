@@ -3,8 +3,8 @@ import LandingPage, { landingMetadata } from "@/app/components/landing/LandingPa
 // Page 1 of a two-segment landing page (/jobs/software-engineer/europe, /jobs/senior/product,
 // /jobs/h1b/design: app/lib/landing/catalogue.ts). ?page=N is rewritten to ./[page] by
 // next.config.mjs, because a cached page may not read the query string. Cached like the one-segment
-// landings (../../landing/[slug]): rebuilt at most once an hour, or after an admin's listing write.
-export const revalidate = 3600; // LANDING_REVALIDATE (app/lib/landing/catalogue.ts); must be a literal.
+// landings (../../landing/[slug]): rebuilt at most once a day, or after an admin's listing write.
+export const revalidate = 86400; // LANDING_REVALIDATE (app/lib/landing/catalogue.ts); must be a literal.
 // An empty list is what lets a landing not built at deploy be cached on its first visit.
 export async function generateStaticParams() {
   return [];

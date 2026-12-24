@@ -43,7 +43,8 @@ export async function listingMetadata(slug: string) {
   const description = live
     ? `${job.company.name} is hiring a ${job.title}. Location: ${region}. Read the job details and apply.`
     : `Archived ${job.title} listing at ${job.company.name}. Read the original role details and explore current remote opportunities.`;
-  const image = absoluteUrl(`/api/og/job?${new URLSearchParams({title:job.title,type:region,company:job.company.name,...(job.company.logo ? {logo:job.company.logo} : {})})}`);
+  // By slug, so the image is kept in the shared cache (app/api/og/job/[slug]/route.tsx).
+  const image = absoluteUrl(`/api/og/job/${encodeURIComponent(job.slug)}`);
   return {
     title:{absolute:title},description,alternates:{canonical:absoluteUrl(`/jobs/${job.slug}`)},
     robots:{index:isJobIndexable(job),follow:true},

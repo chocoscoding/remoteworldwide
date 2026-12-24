@@ -9,11 +9,11 @@ import { Listing, listingMetadata } from "../../[id]/listing";
 // wrote by hand: the same page as /jobs/[id].
 //
 // Cached like the listings: built on the first visit, then served from the cache and rebuilt at
-// most once an hour (LANDING_REVALIDATE), or after an admin's listing write expires BOARD_TAGS.jobs.
+// most once a day (LANDING_REVALIDATE), or after an admin's listing write expires BOARD_TAGS.jobs.
 // Until 2026-11-23 it read ?page= and the request, so it rendered on every visit, crawlers and the
 // navbar's prefetches included: ~24K function runs in 12 hours (Vercel). Nothing it renders may read
 // the request (searchParams, cookies, headers, backend()), or it is per request again.
-export const revalidate = 3600; // LANDING_REVALIDATE (app/lib/landing/catalogue.ts); must be a literal.
+export const revalidate = 86400; // LANDING_REVALIDATE (app/lib/landing/catalogue.ts); must be a literal.
 // An empty list is what lets a slug not built at deploy be cached on its first visit.
 export async function generateStaticParams() {
   return [];

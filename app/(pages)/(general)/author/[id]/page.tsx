@@ -3,11 +3,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Globe, Instagram, Linkedin, Twitter } from "lucide-react";
-import { getAuthorProfile } from "@/app/lib/blog/data";
+import { getPublicAuthorProfile as getAuthorProfile } from "@/app/lib/blog/data";
 import { absoluteUrl, jsonLd as serializeJsonLd, publisherNode, SITE_NAME, SITE_URL } from "@/app/lib/seo";
 import PostGrid from "@/app/components/blog/PostGrid";
 
 type Params = { params: Promise<{ id: string }> };
+
+// Cached: built on the first visit, rebuilt at most once an hour (until 2026-12-24 every visit ran).
+export const revalidate = 3600;
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const author = await getAuthorProfile((await params).id);

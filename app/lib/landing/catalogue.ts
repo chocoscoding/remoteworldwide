@@ -3,8 +3,11 @@ export const MIN_INDEXABLE = 5;
  * How long a landing page and its list stay cached, in seconds: the page is rebuilt at most this
  * often per address, or sooner when an admin writes a listing (libs/query.ts expires BOARD_TAGS.jobs).
  * The landing routes repeat it as a literal (`export const revalidate`), which Next requires.
+ * A day, not an hour: hourly rebuilds of every crawled landing (1 to 6 s each, waiting on the
+ * backend search) were about 60% of the site's function time (Vercel, Dec 19-23 2026). New listings
+ * still show at once, because posting one expires BOARD_TAGS.jobs.
  */
-export const LANDING_REVALIDATE = 3600;
+export const LANDING_REVALIDATE = 86400;
 
 type Common = {
   slug: string;

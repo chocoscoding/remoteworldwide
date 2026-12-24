@@ -70,7 +70,7 @@ describe("every application/ld+json sink", () => {
 
   it("is found, the blog's included", () => {
     const files = new Set(sinks.map((sink) => sink.file));
-    for (const file of ["app/components/blog/Article.tsx", "app/(pages)/(general)/author/[id]/page.tsx", "app/(pages)/(general)/blogs/page.tsx", "app/(pages)/(general)/blogs/category/[slug]/page.tsx"]) {
+    for (const file of ["app/components/blog/Article.tsx", "app/(pages)/(general)/author/[id]/page.tsx", "app/(pages)/(general)/blogs/blog-index.tsx", "app/(pages)/(general)/blogs/category/category.tsx"]) {
       assert.ok(files.has(file), `no ld+json sink found in ${file}`);
     }
   });
