@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useTransition } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import JobTile from "./JobTileV2";
 import { AlertCircle } from "lucide-react";
 import JobTileSkeletonList from "./JobTileSkeletonList";
@@ -33,6 +33,7 @@ const JobsContainerForSearch = ({
   const currentPage = pageNumber(searchParams);
   const [navigating, startNavigation] = useTransition();
   const list = useRef<HTMLDivElement>(null);
+  const queryClient = useQueryClient();
 
   // Server navigations supply the new page. Native history filter changes may still need a client fetch.
   const serverPage = initial?.query === query ? initial : undefined;
@@ -77,6 +78,39 @@ const JobsContainerForSearch = ({
     const query = next.toString();
     return query ? `${pathname}?${query}` : pathname;
   };
+  // Warm one page back and one forward once this page has loaded, so Next / Previous open at once.
+  // Only on the public board: /jobs?page=N is a cached page (board.tsx), so prefetching it is a CDN hit,
+  // not a function run. The archive (?status=) and the dashboard board render per request: left alone.
+  const boardPrefetch = pathname === "/jobs" && !searchParams.has("status");
+  useEffect(() => {
+    if (!boardPrefetch || loading || !totalPages) return;
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const rest = new URLSearchParams(query);
+    rest.delete("page");
+    const filtered = rest.size > 0;
+    for (const page of [currentPage - 1, currentPage + 1]) {
+      if (page < 1 || page > totalPages) continue;
+      const href = hrefForPage(page);
+      router.prefetch(href);
+      // A filtered page's list comes from the browser (/api/jobs), not the server render: fetch it too.
+      if (filtered) {
+        const neighbour = href.slice(href.indexOf("?") + 1);
+        void queryClient.prefetchQuery({
+          queryKey: ["job-board-results", neighbour],
+          staleTime: 60_000,
+          queryFn: async ({ signal }) => {
+            const response = await fetch(`/api/jobs?${neighbour}`, { signal });
+            if (!response.ok) throw new Error("prefetch failed");
+            const { data, count } = await response.json();
+            return { query: neighbour, data, count };
+          },
+        });
+      }
+    }
+    // hrefForPage and router change with every render; the page, filters and totals are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boardPrefetch, loading, totalPages, currentPage, query, queryClient]);
+
   const handlePageChange = (page: number) => {
     if (page === currentPage || page < 1 || page > totalPages || navigating) return;
     list.current?.focus({ preventScroll: true });
