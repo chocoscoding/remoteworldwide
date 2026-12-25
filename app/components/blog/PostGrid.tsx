@@ -1,5 +1,4 @@
 import type { FC } from "react";
-import Link from "next/link";
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import PostCard, { type PostCardData } from "./PostCard";
@@ -27,6 +26,9 @@ function pageItems(page: number, total: number): Item[] {
   return sorted.flatMap<Item>((n, i) => (i > 0 && n - sorted[i - 1] > 1 ? ["gap", n] : [n]));
 }
 
+// Plain <a>, not next/link: /blogs and the category pages are static, so the client router treats
+// ?page=N as the same page and showed page 1 again (it never asked the server, so the ?page= rewrite
+// in next.config.mjs never ran). A full load is served from the CDN cache through that rewrite.
 export const BlogPagination: FC<{ page: number; totalPages: number; hrefFor: (page: number) => string }> = ({ page, totalPages, hrefFor }) => {
   const total = Math.max(1, totalPages);
   return (
@@ -34,10 +36,10 @@ export const BlogPagination: FC<{ page: number; totalPages: number; hrefFor: (pa
       <ul className="flex flex-wrap items-center justify-center gap-1.5">
         <li>
           {page > 1 ? (
-            <Link href={hrefFor(page - 1)} rel="prev" className={EDGE_LINK}>
+            <a href={hrefFor(page - 1)} rel="prev" className={EDGE_LINK}>
               <ChevronLeft className="h-4 w-4" />
               Previous
-            </Link>
+            </a>
           ) : (
             <span aria-disabled className={EDGE_DISABLED}>
               <ChevronLeft className="h-4 w-4" />
@@ -56,18 +58,18 @@ export const BlogPagination: FC<{ page: number; totalPages: number; hrefFor: (pa
                 {item}
               </span>
             ) : (
-              <Link href={hrefFor(item)} className={PAGE_LINK}>
+              <a href={hrefFor(item)} className={PAGE_LINK}>
                 {item}
-              </Link>
+              </a>
             )}
           </li>
         ))}
         <li>
           {page < total ? (
-            <Link href={hrefFor(page + 1)} rel="next" className={EDGE_LINK}>
+            <a href={hrefFor(page + 1)} rel="next" className={EDGE_LINK}>
               Next
               <ChevronRight className="h-4 w-4" />
-            </Link>
+            </a>
           ) : (
             <span aria-disabled className={EDGE_DISABLED}>
               Next
