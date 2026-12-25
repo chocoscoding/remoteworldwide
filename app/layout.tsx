@@ -16,6 +16,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import Downtime from "./components/Downtime";
 // import CookieConsent from "./components/consent/CookieConsent";
 import ConsentScripts from "./components/consent/ConsentScripts";
+import { holidayHatOn } from "./components/svg/HolidayHat";
 
 const font = Manrope({
   subsets: ["latin-ext"],
@@ -23,17 +24,20 @@ const font = Manrope({
   weight: ["200", "300", "400", "500", "600", "700"],
 });
 
+// The Santa hat favicons in /holiday until the hat comes off (HolidayHat.tsx), then the usual ones.
+const ICONS = holidayHatOn() ? "/holiday" : "";
+
 export const metadata: Metadata = {
   // A page's own title gets the site name after it; one without keeps the plain name.
   title: { default: "Remote Worldwide", template: "%s | Remote Worldwide" },
   description: "Get worldwide remote jobs and get hired in no time! - With Remote Worldwide",
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: `${ICONS}/favicon.ico`, sizes: "any" },
+      { url: `${ICONS}/favicon-16x16.png`, sizes: "16x16", type: "image/png" },
+      { url: `${ICONS}/favicon-32x32.png`, sizes: "32x32", type: "image/png" },
     ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: `${ICONS}/apple-touch-icon.png`, sizes: "180x180", type: "image/png" }],
   },
   metadataBase: new URL(SITE_URL),
   // No canonical here: every page without its own inherited "/", which told Google

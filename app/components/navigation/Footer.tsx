@@ -2,6 +2,7 @@ import Link from "next/link";
 import React from "react";
 import FooterGroup from "./FooterGroup";
 import LogoMini from "../svg/LogoMini";
+import HolidayHat, { holidayHatOn } from "../svg/HolidayHat";
 import { FaTelegram } from "react-icons/fa6";
 import { InstagramIcon, LinkedInIcon, TwitterIcon, socialLink } from "./SocialIcons";
 import CookieSettingsButton from "@/app/components/consent/CookieSettingsButton";
@@ -80,7 +81,10 @@ const Footer = () => {
         <div className="flex flex-col gap-6 border-b border-white/15 pb-7 md:flex-row md:pb-10 md:items-end md:justify-between">
           <div className="max-w-[420px]">
             <Link href="/" aria-label="Remote Worldwide, home page" className={`inline-flex items-center gap-2.5 rounded-md ${FOCUS}`}>
-              <LogoMini width={30} height={30} className="h-[30px] w-[30px]" />
+              <span className="relative block h-[30px] w-[30px]">
+                <LogoMini width={30} height={30} className="h-[30px] w-[30px]" />
+                {holidayHatOn() ? <HolidayHat className="pointer-events-none absolute inset-0 h-[30px] w-[30px]" /> : null}
+              </span>
               <span className="text-lg font-extrabold tracking-tight">Remote Worldwide</span>
             </Link>
             <p className="mt-3 text-sm leading-relaxed text-white/65">

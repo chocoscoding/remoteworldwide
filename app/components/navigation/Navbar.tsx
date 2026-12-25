@@ -10,6 +10,7 @@ import { EXTENSION_URL } from "@/app/lib/extension/url";
 import { usePathname, useRouter } from "next/navigation";
 import LogoFull from "../svg/LogoFull";
 import LogoMini from "../svg/LogoMini";
+import HolidayHat, { holidayHatOn } from "../svg/HolidayHat";
 import ChromeLogo from "../svg/ChromeLogo";
 import { FirefoxLogo, SafariLogo } from "../svg/BrowserLogos";
 
@@ -671,8 +672,14 @@ const Navbar = () => {
           <div className="flex items-center">
             <Link href="/" aria-label="Remote Worldwide, home page" className={cn("block rounded-md py-2.5", FOCUS)}>
               {/* 10% smaller than before (owner, 2026-11-09): 20px → 18px, 35px → 31.5px. */}
-              <LogoFull className="hidden h-[18px] w-auto lg:block" />
-              <LogoMini width={31.5} height={31.5} className="block h-auto w-[31.5px] lg:hidden" />
+              <span className="relative block">
+                <LogoFull className="hidden h-[18px] w-auto lg:block" />
+                <LogoMini width={31.5} height={31.5} className="block h-auto w-[31.5px] lg:hidden" />
+                {/* Santa hat on the mark until 7 January (owner, 2026-12-25). The mark is 16.4px of the 18px wordmark. */}
+                {holidayHatOn() ? (
+                  <HolidayHat className="pointer-events-none absolute left-0 top-0 h-[31.5px] w-[31.5px] lg:top-[0.4px] lg:h-[16.4px] lg:w-[16.4px]" />
+                ) : null}
+              </span>
             </Link>
           </div>
 
