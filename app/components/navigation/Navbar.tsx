@@ -17,7 +17,7 @@ import { FirefoxLogo, SafariLogo } from "../svg/BrowserLogos";
 import { cn } from "@/app/lib/utils";
 import { loginWithNext, returnTo } from "@/app/lib/next-url";
 import { useAuthModal } from "@/app/components/auth/AuthModalProvider";
-import { JOB_BROWSE, SITE_NAV } from "@/app/lib/navigation/siteNav";
+import { INTERVIEW_PREP_NAV, JOB_BROWSE, SITE_NAV } from "@/app/lib/navigation/siteNav";
 
 const DASHBOARD = "/dashboard";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
@@ -36,6 +36,12 @@ const LIST_WIDTH: Record<string, string> = { Jobs: "w-[560px]", Features: "w-[56
 const BROWSE: Record<string, typeof JOB_BROWSE> = { Jobs: JOB_BROWSE };
 /** A group's overview page: a footer link under its rows instead of a row of its own. */
 const OVERVIEW: Record<string, { title: string; href: string }> = { Features: { title: "See all features", href: "/tools" } };
+
+// Interview prep in the bar (owner, 2026-12-26): desktop and tablet, with a Free badge; not on phones.
+const INTERVIEW_PREP_LABEL = "Interview prep";
+const FreeBadge = () => (
+  <span className="rounded-full bg-secondary px-1.5 py-px text-[10.5px] font-extrabold leading-4 text-primary">Free</span>
+);
 
 // The visible pills are 29px tall inside 44px touch targets.
 const PILL = "inline-flex h-[29px] items-center rounded-full px-[12.5px] text-[12.5px] font-bold br-shadow-press";
@@ -389,6 +395,14 @@ const NavMenu = ({ pathname }: { pathname: string | null }) => {
         );
       })}
 
+      <Link
+        href={INTERVIEW_PREP_NAV.href}
+        className={cn(TRIGGER, "gap-1.5 whitespace-nowrap px-3", FOCUS)}
+        onPointerEnter={close}
+        aria-current={pathname === INTERVIEW_PREP_NAV.href ? "page" : undefined}>
+        {INTERVIEW_PREP_LABEL}
+        <FreeBadge />
+      </Link>
       <Link href="/pricing" className={cn(TRIGGER,"px-3",FOCUS)} onPointerEnter={close} aria-current={pathname==="/pricing"?"page":undefined}>Pricing</Link>
       {/* One panel for both lists. Its top padding bridges the gap under the words, so the
           cursor never leaves the menu on its way down. */}
@@ -707,6 +721,14 @@ const Navbar = () => {
                 <span className="sr-only"> for Chrome, opens the Chrome Web Store in a new tab</span>
               </span>
             </a>
+            {/* Tablets only (owner, 2026-12-26: "desktop and tab"): the desktop bar carries it from lg up. */}
+            <Link
+              href={INTERVIEW_PREP_NAV.href}
+              aria-current={pathname === INTERVIEW_PREP_NAV.href ? "page" : undefined}
+              className={cn("hidden h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[13px] font-bold text-primary md:inline-flex lg:hidden", FOCUS)}>
+              {INTERVIEW_PREP_LABEL}
+              <FreeBadge />
+            </Link>
             <McpButton active={pathname === "/mcp"} />
             {/* The avatar, or Sign in when signed out, on every screen size; a phone also gets the
                 hamburger after it. */}

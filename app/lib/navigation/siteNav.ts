@@ -50,8 +50,8 @@ export const SITE_NAV: SiteNavGroup[] = [
  * landing page.
  */
 /**
- * The free interview prep page (owner, 2026-12-26): linked from the footer only, not the navbar
- * or its Features list ("remove interview prep from navbar and put on footer").
+ * The free interview prep page (owner, 2026-12-26): in the footer's Features column, and in the
+ * navbar on desktop and tablet with a Free badge (Navbar.tsx), not in the Features dropdown.
  */
 export const INTERVIEW_PREP_NAV: SiteNavLink = { title: "Free interview prep", href: "/free-interview-prep" };
 
