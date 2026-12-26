@@ -8,7 +8,10 @@ import {
   Settings2,
   SquarePen,
   X,
-  Menu,
+  ChevronDown,
+  Folder,
+  MessageSquare,
+  ArrowUp,
   History,
   Search,
   MessagesSquare,
@@ -16,7 +19,6 @@ import {
   FileText,
   ChartNoAxesColumn,
   Loader2,
-  Send,
   User,
   MoreHorizontal,
   Pencil,
@@ -32,9 +34,10 @@ import { useSettings } from "@/app/(pages)/(dashboard)/dashboard/settings/Settin
 import { listCoachSessions, getCoachSession } from "@/app/lib/coach/api";
 import Coaching from "../coach/Client";
 import { api, ToolForm, Widget, CvOptions, label, type Values, type Tool } from "./tools";
+import { chatReply, type ChatReply } from "./chatReply";
+import { ToolPicker } from "./ToolPicker";
 import "./agent.css";
 
-// The career coach's look (2026-12-19): its header, dark rail, white chat card, bubbles and composer.
 const OUTLINE = cn(stickerButtonVariants({ variant: "outline", size: "sm" }), "br-lime");
 const PRIMARY = cn(stickerButtonVariants({ variant: "primary", size: "sm" }), "br-lime");
 const CHIP =
@@ -55,6 +58,56 @@ function UserBadge() {
   );
 }
 
+function UserMessage({ text }: { text: string }) {
+  return (
+    <div className="flex items-start justify-end gap-2.5">
+      <div className="max-w-[85%] whitespace-pre-line break-words rounded-2xl rounded-tr-sm bg-primary px-4 py-3 text-sm leading-relaxed text-white">{text}</div>
+      <UserBadge />
+    </div>
+  );
+}
+
+function InlineReply({ reply, onOpen }: { reply: ChatReply; onOpen?: () => void }) {
+  const [more, setMore] = useState(false);
+  const { lines = [], preview = 3 } = reply;
+  const hidden = lines.length - preview;
+  return (
+    <div className="w-fit max-w-full text-sm leading-relaxed text-primary">
+      <p className="w-fit rounded-2xl rounded-tl-sm bg-[#f0f0ea] px-4 py-3">{reply.text}</p>
+      {lines.length > 0 && (more || preview > 0) && (
+        <ul className="max-w-[72ch] divide-y divide-black/10 px-1">
+          {lines.slice(0, more ? lines.length : preview).map((line, i) => (
+            <li key={i} className="py-2.5">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                {line.unread && <span className="text-xs font-bold text-[#46701c]">Unread</span>}
+                {line.href ? (
+                  <Link href={line.href} className="font-semibold underline decoration-black/25 underline-offset-4 hover:decoration-black">
+                    {line.title}
+                  </Link>
+                ) : <span className="font-semibold">{line.title}</span>}
+                <span className="text-xs text-black/60">{line.meta}</span>
+              </div>
+              {line.detail && <p className="text-[13px] text-black/65">{line.detail}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {hidden > 0 && (
+        <button type="button" className="inline-flex items-center gap-1.5 px-1 py-1.5 text-[13px] font-semibold hover:underline"
+          aria-expanded={more} onClick={() => setMore(!more)}>
+          {more ? "Show less" : preview ? `Show ${hidden} more` : `Show ${hidden} earlier notification${hidden === 1 ? "" : "s"}`}
+          <ChevronDown aria-hidden className={cn("size-3.5", more && "rotate-180")} />
+        </button>
+      )}
+      {onOpen && lines.length > 0 && (more || hidden <= 0) && (
+        <button type="button" onClick={onOpen} className="px-1 py-1.5 text-[13px] font-semibold hover:underline">
+          Open in workspace
+        </button>
+      )}
+    </div>
+  );
+}
+
 type Project = { _id: string; title: string; instructions: string; notes?: string; items: string[] };
 type Chat = { _id: string; title: string; project?: string; workspace?: Pane };
 type Tab = { key: string; title: string; turn: string; index: number; scroll?: number; draft?: string };
@@ -63,6 +116,7 @@ type Turn = {
   _id: string;
   prompt: string;
   text: string;
+  projectChoice?: "browse" | "pick";
   actions: { name: string; args: Values; cost: number }[];
   results: ({ data?: Values; error?: string; limit?: string; running?: boolean } | null)[];
   state: string;
@@ -107,7 +161,6 @@ const tags: Record<string, string> = {
   items: "notification",
   activity: "activity",
 };
-/** One row of the dark rail; the selected one carries the hard shadow, as the coach's sessions do. */
 function RailRow({ current, onClick, icon: Icon, disabled, children }: { current?: boolean; onClick: () => void; icon?: typeof Search; disabled?: boolean; children: ReactNode }) {
   return (
     <button type="button" className="ag-row" aria-current={current ? "true" : undefined} onClick={onClick} disabled={disabled}>
@@ -172,7 +225,7 @@ function ChatRow({
     );
   return (
     <div className={cn("ag-chat", open && "open")}>
-      <RailRow current={current} onClick={onOpen}>
+      <RailRow current={current} onClick={onOpen} icon={MessageSquare}>
         {chat.title}
       </RailRow>
       {!locked && (
@@ -188,12 +241,12 @@ function ChatRow({
             </button>
           </Pop.Trigger>
           <Pop.Portal>
-            <Pop.Content side="right" align="start" sideOffset={8} collisionPadding={8} className="z-50 w-48 rounded-lg bg-white p-1 text-primary br-shadow">
+            <Pop.Content side="right" align="start" sideOffset={8} collisionPadding={8} className="z-50 w-48 rounded-xl border border-white/15 bg-[#28292b] p-1 text-white shadow-xl">
               {confirm ? (
                 <div className="space-y-2.5 p-1.5">
                   <p className="text-[13px] font-semibold leading-snug">Delete this chat and its messages?</p>
                   <div className="flex gap-2">
-                    <button type="button" className={cn(OUTLINE, "flex-1")} onClick={() => setOpen(false)}>
+                    <button type="button" className="h-8 flex-1 rounded-lg bg-white/10 text-xs font-semibold hover:bg-white/20" onClick={() => setOpen(false)}>
                       Cancel
                     </button>
                     <button
@@ -211,7 +264,7 @@ function ChatRow({
                 <>
                   <button
                     type="button"
-                    className={cn(MENU_ITEM, "hover:bg-black/5")}
+                    className={cn(MENU_ITEM, "hover:bg-white/10")}
                     onClick={() => {
                       setOpen(false);
                       setTitle(chat.title);
@@ -220,7 +273,7 @@ function ChatRow({
                     <Pencil className="h-3.5 w-3.5" aria-hidden />
                     Rename
                   </button>
-                  <button type="button" className={cn(MENU_ITEM, "text-[#b23c26] hover:bg-[#fdf4f2]")} onClick={() => setConfirm(true)}>
+                  <button type="button" className={cn(MENU_ITEM, "text-[#ffaca1] hover:bg-white/10")} onClick={() => setConfirm(true)}>
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
                     Delete
                   </button>
@@ -241,14 +294,15 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
     [panel, setPanel] = useState(coaching ? "coaching" : ""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
+    [sending, setSending] = useState(""),
     [pane, setPane] = useState<Pane>(blank),
     [prompt, setPrompt] = useState(""),
     [menu, setMenu] = useState(false),
-    [query, setQuery] = useState(""),
+    [menuSearch, setMenuSearch] = useState(""),
     [tool, setTool] = useState<Tool>(),
     [rules, setRules] = useState<{ _id: string; active: boolean; criteria: { titles: string[] } }[]>([]);
-  const [routine, setRoutine] = useState("");
   const [legacy, setLegacy] = useState<{ id: string; title: string | null }[]>([]);
+  const newProjectQuestion = useRef<Turn | undefined>(undefined);
   const end = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null),
     seq = useRef(0);
@@ -293,8 +347,8 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
     } else dialog.current?.close();
   }, [panel, ready]);
   useEffect(() => {
-    if (chat) end.current?.scrollIntoView({ block: "nearest" });
-  }, [chat]);
+    if (chat || sending) end.current?.scrollIntoView({ block: "nearest" });
+  }, [chat, sending]);
   const changePane = (value: Pane) => {
     setPane(value);
     if (chat) void api("configure", { kind: "tabs", id: chat.chat._id, workspace: value }).catch(fail);
@@ -307,7 +361,6 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
     setMenu(false);
     setChat(undefined);
     setPane(blank);
-    setRoutine("");
     setProject(c?.project || p);
     setPrompt("");
     if (c)
@@ -327,7 +380,12 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
       const value = await api<Project>("configure", body);
       await reload();
       setPanel("");
-      if (body.kind === "project" && !body.id) await select(undefined, value._id);
+      if (body.kind === "project" && !body.id) {
+        const question = newProjectQuestion.current;
+        newProjectQuestion.current = undefined;
+        if (question) chooseProject(question, value._id);
+        else await select(undefined, value._id);
+      }
     } catch (e) {
       fail(e);
     }
@@ -352,43 +410,52 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
   function share(ref: string, remove = false, target = project) {
     void api("configure", { kind: "share", id: target, ref, remove }).then(reload).catch(fail);
   }
-  const show = (name: string) => {
+  const show = (name: string, question?: Turn) => {
+    if (name === "create") newProjectQuestion.current = question;
     setPanel(name);
     setMenu(false);
-    setQuery("");
     setError("");
     if (name === "tools") void reload().catch(fail);
     if (name === "library")
       void listCoachSessions()
         .then((r) => setLegacy(r.sessions))
         .catch(fail);
-    if (name === "settings" || name === "budget")
+    if (name === "settings")
       void api<{ routines: typeof rules }>("status")
         .then((s) => setRules(s.routines))
         .catch(fail);
   };
-  async function ask(text: string, direct?: { name: string; args: Values }) {
-    if (!text.trim() || busy || readOnly) return;
+  async function ask(text: string, direct?: { name: string; args: Values }, selectedProject?: string) {
+    const target = selectedProject ?? project;
+    const switching = target !== project;
+    if (!text.trim() || busy || (!switching && readOnly)) return;
+    // React state still refers to the previous room during this click.
+    // A different project gets only this question, never the old history or tabs.
+    const previous = switching ? undefined : chat;
+    if (switching) void select(undefined, target);
     setBusy(true);
+    setSending(text);
+    if (!direct) setPrompt("");
     setPanel("");
     setError("");
     setMenu(false);
     try {
-      const room = chat?.chat || (await api<Chat>("configure", { kind: "chat", title: "New chat", project: project || undefined }));
-      if (!chat) setChat({ chat: room, turns: [] });
+      const room = previous?.chat || (await api<Chat>("configure", { kind: "chat", title: "New chat", project: target || undefined }));
+      if (!previous) setChat({ chat: room, turns: [] });
       const reply = await api<Turn>("ask", {
         chat: room._id,
         prompt: text,
         direct,
-        routine: routine || undefined,
-        active: pane.active,
+        active: switching ? undefined : pane.active,
+        projectSelected: selectedProject !== undefined,
       });
-      setChat({ chat: room, turns: [...(chat?.turns || []), reply] });
-      setPrompt("");
-      await reload();
+      setChat({ chat: room, turns: [...(previous?.turns || []), reply] });
+      void reload().catch(fail);
     } catch (e) {
+      if (!direct) setPrompt((draft) => draft || text);
       fail(e);
     } finally {
+      setSending("");
       setBusy(false);
     }
   }
@@ -435,6 +502,11 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
     </p>;
     if (result?.running) return <p>Running…</p>;
     if (!data) return null;
+    const reply = chatReply(action.name, data);
+    if (reply && !wide) {
+      const canOpen = action.name !== "notifications" || !!setup?.projects.length;
+      return <InlineReply reply={reply} onOpen={canOpen ? () => expand(t, i) : undefined} />;
+    }
     const card = setup?.tools.find((x) => x.name === action.name)?.card;
     return (
       <div className="ag-output">
@@ -481,27 +553,143 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
       </div>
     );
   }
-  const recent = setup?.chats.filter((c) => (c.project || "") === project);
-  const modal = !!panel && panel !== "coaching";
-  const active = pane.active && pane.tabs.length;
-  const header = (
-    <header className="sticky top-0 z-10 flex h-16 flex-none items-center justify-between gap-4 border-b border-black/10 bg-white/85 px-4 backdrop-blur-sm sm:px-8">
-      <div className="flex min-w-0 items-center gap-2">
-        {setup && (
-          <button type="button" aria-label="Navigation" className={cn(OUTLINE, "min-[861px]:hidden px-2")} onClick={() => setMenu(true)}>
-            <Menu className="h-4 w-4" aria-hidden />
+  function chooseProject(turn: Turn, target: string) {
+    if (busy || prompt.trim()) return;
+    if (turn.projectChoice === "browse") {
+      if (target !== project) void select(undefined, target);
+      return;
+    }
+    void ask(turn.prompt, undefined, target);
+  }
+
+  function projectOptions(turn: Turn, workspace: Setup) {
+    const picking = turn.projectChoice !== "browse";
+    const available = workspace.projects.filter(p => !workspace.editable || workspace.editable.includes(p._id));
+    const disabled = busy || !!prompt.trim();
+    return (
+      <div className="max-w-2xl">
+        <p className="w-fit rounded-2xl rounded-tl-sm bg-[#f0f0ea] px-4 py-3 text-sm leading-relaxed text-black/80">
+          {available.length ? (picking ? "Which project should I use?" : "Which project would you like to open?")
+            : workspace.projects.length ? "Your projects are read-only right now." : "You don’t have any projects yet."}
+        </p>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {available.map(p => (
+            <button key={p._id} type="button" className={cn(OUTLINE, "h-auto max-w-full whitespace-normal py-2 text-left")}
+              disabled={disabled} onClick={() => chooseProject(turn, p._id)}>
+              <Folder className="size-4 shrink-0" aria-hidden /> {p.title}
+            </button>
+          ))}
+          <button type="button" className={OUTLINE} disabled={disabled} onClick={() => chooseProject(turn, "")}>
+            <User className="size-4" aria-hidden /> Personal library
           </button>
-        )}
-        <div className="min-w-0">
-          <h1 className="truncate text-[17px] font-bold leading-tight text-primary">{current ? "Agent · " + current.title : "Agent"}</h1>
-          <p className="truncate text-xs text-black/45">{current?.instructions || "Finds roles, prepares applications and reviews your progress"}</p>
+          {!workspace.projects.length && workspace.access?.limits.projects !== 0 && (
+            <button type="button" className={OUTLINE} disabled={disabled} onClick={() => show("create", picking ? turn : undefined)}>
+              <Plus className="size-4" aria-hidden /> New project
+            </button>
+          )}
         </div>
       </div>
+    );
+  }
+
+  const filter = menuSearch.trim().toLowerCase();
+  const projects = setup?.projects.filter((p) => p.title.toLowerCase().includes(filter));
+  const recent = setup?.chats.filter((c) => filter ? c.title.toLowerCase().includes(filter) : (c.project || "") === project);
+  const showPersonal = "personal library".includes(filter);
+  const modal = !!panel && panel !== "coaching";
+  const active = pane.active && pane.tabs.length;
+  const empty = !chat?.turns.length && !busy;
+  const header = (
+    <header className="sticky top-0 z-10 flex h-16 flex-none items-center justify-between gap-4 border-b border-black/10 bg-white px-4 lg:px-8">
+      <div className="flex min-w-0 items-center gap-2">
+        <h1 className="min-w-0 truncate text-[17px] font-bold text-primary">{current ? current.title : "Agent"}</h1>
+        {setup && (
+          <Pop.Root open={menu} onOpenChange={(open) => {
+            if (open) setMenuSearch("");
+            setMenu(open);
+          }}>
+            <Pop.Trigger asChild>
+              <button type="button" className="group ml-1 inline-flex h-8 shrink-0 items-center gap-2 rounded-lg bg-[#414246] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#343539] aria-expanded:bg-[#303134]">
+                <MessagesSquare aria-hidden className="size-4 text-white/85" />
+                <span className="max-lg:sr-only">Chats &amp; projects</span>
+                <ChevronDown aria-hidden className="size-3.5 text-white/75 transition-transform group-data-[state=open]:rotate-180" />
+              </button>
+            </Pop.Trigger>
+            <Pop.Portal>
+              <Pop.Content align="start" collisionPadding={12} sideOffset={10} aria-label="Chats and projects"
+                className="ag-rail z-40 rounded-2xl">
+                <label className="mx-3 mt-3 flex h-10 shrink-0 items-center gap-2.5 rounded-lg border border-white/15 bg-white/[0.06] px-3 focus-within:border-secondary/70">
+                  <Search aria-hidden className="size-4 shrink-0 text-white/60" />
+                  <input type="search" aria-label="Search chats and projects" placeholder="Search chats and projects"
+                    autoComplete="off" value={menuSearch} onChange={(e) => setMenuSearch(e.target.value)}
+                    className="min-w-0 flex-1 bg-transparent text-[13px] text-white placeholder:text-white/55 focus:outline-none" />
+                </label>
+                <div className="ag-rail-scroll">
+                  {(showPersonal || !!projects?.length) && (
+                    <div>
+                      <div className="ag-rail-head">
+                        <p className="ag-label">Projects{setup.access?.limits.projects != null && ` · ${setup.projects.length}/${setup.access.limits.projects}`}</p>
+                        {setup.access?.limits.projects != null && setup.projects.length >= setup.access.limits.projects ? (
+                          <Link href="/dashboard/settings/billing" className="text-xs font-bold text-secondary hover:underline" aria-label="Upgrade for more projects">
+                            Upgrade
+                          </Link>
+                        ) : (
+                          <button type="button" className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-secondary hover:bg-white/10"
+                            aria-label="Create project" onClick={() => show("create")}>
+                            <Plus aria-hidden className="size-3.5" /> New project
+                          </button>
+                        )}
+                      </div>
+                      {showPersonal && <RailRow onClick={() => void select()} current={!project && !chat} icon={Folder}>Personal library</RailRow>}
+                      {projects?.map((p) => (
+                        <RailRow key={p._id} current={p._id === project} icon={Folder} onClick={() => void select(undefined, p._id)}>
+                          {p.title + (setup.editable && !setup.editable.includes(p._id) ? " · Read only" : "")}
+                        </RailRow>
+                      ))}
+                    </div>
+                  )}
+                  {(!filter || !!recent?.length) && (
+                    <div className="ag-rail-head">
+                      <p className="ag-label">{filter ? "Matching chats" : current ? "Project chats" : "Recent chats"}</p>
+                    </div>
+                  )}
+                  {!recent?.length && (!filter || (!showPersonal && !projects?.length)) && (
+                    <p role="status" className="px-2.5 py-3 text-[13px] text-white/65">{filter ? "No matching chats or projects" : "No chats yet"}</p>
+                  )}
+                  {recent?.map((c) => (
+                    <ChatRow
+                      key={c._id}
+                      chat={c}
+                      current={c._id === chat?.chat._id}
+                      locked={!!(c.project && setup.editable && !setup.editable.includes(c.project))}
+                      onOpen={() => void select(c)}
+                      onRename={(title) => renameChat(c, title)}
+                      onDelete={() => deleteChat(c)}
+                    />
+                  ))}
+                </div>
+                <div className="ag-rail-foot">
+                  <RailRow onClick={() => launch("assistant_activity")} icon={ChartNoAxesColumn}>Activity</RailRow>
+                  <RailRow onClick={() => show("coaching")} icon={MessagesSquare}>Coaching &amp; history</RailRow>
+                  <RailRow onClick={() => show("library")} icon={History}>Saved conversations</RailRow>
+                </div>
+              </Pop.Content>
+            </Pop.Portal>
+          </Pop.Root>
+        )}
+      </div>
       <div className="flex flex-none items-center gap-2.5">
+        {setup && (
+          <button type="button" aria-label="New chat" disabled={busy} onClick={() => void select(undefined, project)}
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-secondary px-3 text-[13px] font-bold text-primary br-plain-press disabled:opacity-50">
+            <SquarePen className="size-4" aria-hidden />
+            <span className="max-lg:sr-only">New chat</span>
+          </button>
+        )}
         {current && (
-          <button type="button" className={cn(OUTLINE, "max-sm:hidden")} onClick={() => show("edit")}>
+          <button type="button" aria-label="Project settings" className={cn(OUTLINE, "max-sm:hidden")} onClick={() => show("edit")}>
             <Settings2 className="h-3.5 w-3.5" aria-hidden />
-            Project settings
+            <span className="max-xl:sr-only">Project settings</span>
           </button>
         )}
         {pane.tabs.length > 0 && (
@@ -514,18 +702,13 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
             {pane.tabs.length}
           </button>
         )}
-        {setup?.access?.tier && (
-          <Link href="/dashboard/settings/billing" className={cn(OUTLINE, "capitalize max-sm:hidden")}>
-            {setup.access.tier}
-          </Link>
-        )}
         <NotificationBell />
       </div>
     </header>
   );
   if (!setup)
     return (
-      <div className="flex h-screen flex-col overflow-hidden bg-[#f6f6f6]">
+      <div className="flex h-dvh flex-col overflow-hidden bg-[#f6f6f6]">
         {header}
         <div className="m-auto inline-flex items-center gap-2 text-sm text-black/50" role="status">
           {error || (
@@ -540,100 +723,33 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
   // Coaching is its own screen (the coach's rail and composer), with a way back here.
   if (panel === "coaching") return <Coaching onBack={() => setPanel("")} />;
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#f6f6f6]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-[#f6f6f6]">
       {header}
-      <main className="min-h-0 flex-1 px-3 py-3 sm:px-6 sm:py-5">
-        <div className={"rww-agent" + (active ? " expanded" : "")}>
-          <aside className={cn("ag-rail", menu && "shown")} aria-label="Agent navigation">
-            <div className="ag-rail-scroll">
-              <div className="ag-rail-head">
-                <p className="ag-label">Agent</p>
-                <button aria-label="Close navigation" className="ag-mobile ag-plus" onClick={() => setMenu(false)}>
-                  <X className="h-3.5 w-3.5" strokeWidth={2.75} />
-                </button>
-              </div>
-              <button type="button" className="ag-new" disabled={busy} onClick={() => void select(undefined, project)}>
-                <SquarePen className="h-4 w-4" aria-hidden />
-                New chat
-              </button>
-
-              <div className="ag-rail-head">
-                <p className="ag-label">
-                  Projects · {setup.projects.length}/{setup.access?.limits.projects ?? "∞"}
-                </p>
-                {setup.access?.limits.projects != null && setup.projects.length >= setup.access.limits.projects ? (
-                  <Link href="/dashboard/settings/billing" className="ag-upgrade" aria-label="Upgrade for more projects">
-                    Upgrade
-                  </Link>
-                ) : (
-                  <button type="button" className="ag-plus" aria-label="Create project" title="New project" onClick={() => show("create")}>
-                    <Plus className="h-3.5 w-3.5" strokeWidth={2.75} />
-                  </button>
-                )}
-              </div>
-              {setup.projects.length === 0 && <p className="ag-rail-empty">No projects yet. A project keeps one search together.</p>}
-              {setup.projects.map((p) => (
-                <RailRow key={p._id} current={p._id === project} onClick={() => void select(undefined, p._id)}>
-                  {p.title + (setup.editable && !setup.editable.includes(p._id) ? " · Read only" : "")}
-                </RailRow>
-              ))}
-
-              <div className="ag-rail-head">
-                <p className="ag-label">Conversations</p>
-              </div>
-              {!recent?.length && <p className="ag-rail-empty">No conversations yet. Each chat is kept here.</p>}
-              {recent?.map((c) => (
-                <ChatRow
-                  key={c._id}
-                  chat={c}
-                  current={c._id === chat?.chat._id}
-                  locked={readOnly}
-                  onOpen={() => void select(c)}
-                  onRename={(title) => renameChat(c, title)}
-                  onDelete={() => deleteChat(c)}
-                />
-              ))}
-            </div>
-            <div className="ag-rail-foot">
-              <RailRow onClick={() => launch("assistant_activity")} icon={ChartNoAxesColumn}>Activity</RailRow>
-              <RailRow onClick={() => show("tools")} icon={Layers}>All tools</RailRow>
-              <RailRow onClick={() => show("coaching")} icon={MessagesSquare}>Coaching & history</RailRow>
-              <RailRow onClick={() => show("library")} icon={History}>Saved conversations</RailRow>
-              <RailRow onClick={() => void select()} current={!project && !panel} icon={FileText}>Personal library</RailRow>
-            </div>
-          </aside>
-
-          <section className="ag-card">
-            <div className="ag-flow">
-              {!chat?.turns.length && (
-                <div className="m-auto flex max-w-[440px] flex-col items-center text-center">
-                  <span aria-hidden className="flex items-center justify-center">
-                    <Lottie src="/Lottie/neobrutalism/Search_Browser_lottie.json" autoplay loop speed={0.63} style={{ width: 200, height: 200 }} />
-                  </span>
-                  <p className="text-[15px] font-bold text-primary">{current ? "What’s next for " + current.title + "?" : "What can I help you do today?"}</p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-black/50">{current?.instructions || "Find roles, prepare an application or review your progress."}</p>
-                  <div className="mt-5 grid w-full max-w-[380px] grid-cols-2 gap-2">
-                    {shortcuts.map(([name, title, Icon]) => (
-                      <button key={name} type="button" className={OUTLINE} onClick={() => launch(name)}>
-                        <Icon className="h-3.5 w-3.5" aria-hidden />
-                        {title}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {chat?.turns.map((t) => {
+      <main className={cn("min-h-0 flex-1 bg-[#f7f8f2]", active && "p-4")}>
+        <div className={cn("rww-agent", active && "expanded")}>
+          <section className={cn("ag-card ag-chat-area", empty && "ag-empty")}>
+            <div className="ag-flow px-4 lg:px-8" hidden={empty}>
+              {chat?.turns.map((t, index) => {
+                // Older conversations may already contain a request for an internal ID.
+                const oldIdRequest = !t.actions.length && /\bproject[ _-]?(?:ids?|identifiers?)\b/i.test(t.text);
+                // The reply in this room replaces the picker instead of repeating the question.
+                if (t.projectChoice === "pick" || oldIdRequest) {
+                  const next = chat.turns[index + 1];
+                  if ((next ? next.prompt : sending) === t.prompt) return null;
+                }
                 const pending = t.actions.flatMap((_, i) => (t.results[i] ? [] : [i]));
                 return (
                   <div key={t._id} className="flex flex-col gap-5">
-                    <div className="flex items-start justify-end gap-2.5">
-                      <div className="max-w-[78%] whitespace-pre-line break-words rounded-2xl rounded-tr-sm bg-primary px-4 py-3 text-sm leading-relaxed text-white">{t.prompt}</div>
-                      <UserBadge />
-                    </div>
+                    <UserMessage text={t.prompt} />
                     <div className="flex items-start gap-2.5">
                       <LogoMini aria-hidden className="mt-0.5 h-7 w-7 flex-none" />
-                      <div className="flex min-w-0 max-w-[88%] flex-1 flex-col gap-2.5">
-                        {t.text && (
+                      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+                        {oldIdRequest && /\bnotifications?\b/i.test(t.prompt) ? (
+                          <button type="button" className={cn(OUTLINE, "self-start")} disabled={busy || readOnly}
+                            onClick={() => void ask("Check my notifications", { name: "notifications", args: {} })}>
+                            Check my notifications
+                          </button>
+                        ) : t.projectChoice || oldIdRequest ? projectOptions(t, setup) : t.text && (
                           <div className="w-fit max-w-full whitespace-pre-line break-words rounded-2xl rounded-tl-sm bg-[#f0f0ea] px-4 py-3 text-sm leading-relaxed text-black/80">
                             {t.text}
                           </div>
@@ -677,6 +793,7 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
                   </div>
                 );
               })}
+              {sending && <UserMessage text={sending} />}
               {busy && (
                 <div className="flex items-start gap-2.5">
                   <LogoMini aria-hidden className="mt-0.5 h-7 w-7 flex-none" />
@@ -690,7 +807,18 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
               <div ref={end} />
             </div>
 
-            <div className="flex-none border-t border-black/10 bg-white px-4 pb-3 pt-4">
+            <div className="ag-compose px-4 lg:px-8">
+              {empty && (
+                <div className="mb-7 text-center">
+                  <div aria-hidden className="mx-auto flex size-[170px] items-center justify-center">
+                    <Lottie src="/Lottie/neobrutalism/Search_Browser_lottie.json" autoplay loop speed={0.63} style={{ width: 170, height: 170 }} />
+                  </div>
+                  <h2 className="break-words text-[28px] font-bold leading-tight tracking-tight text-primary xl:text-[32px]">
+                    {current ? current.title : "What can I help you with?"}
+                  </h2>
+                  {current?.instructions && <p className="mt-2 break-words text-sm text-black/60">{current.instructions}</p>}
+                </div>
+              )}
               {readOnly && (
                 <p role="status" className="mb-3 text-xs text-black/55">
                   This project is read-only.{" "}
@@ -705,17 +833,16 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
                 </p>
               )}
               <form
-                className="flex items-end gap-2.5"
+                className="rounded-2xl bg-white p-3 br-shadow"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void ask(prompt);
                 }}>
-                <div className="flex min-w-0 flex-1 flex-col rounded-lg border border-black/12 bg-[#f6f6f6] transition-colors focus-within:border-black/30">
                   <textarea
-                    rows={1}
+                    rows={empty ? 2 : 1}
                     autoComplete="off"
                     disabled={readOnly}
-                    placeholder="Ask Agent about your job search…"
+                    placeholder={empty ? "Ask about your job search or paste a job link…" : "Message Agent…"}
                     aria-label="Message Agent"
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
@@ -725,27 +852,29 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
                         e.currentTarget.form?.requestSubmit();
                       }
                     }}
-                    className="max-h-[7.5rem] min-h-[44px] w-full resize-none bg-transparent px-4 pb-1 pt-3 text-sm leading-5 text-primary [field-sizing:content] placeholder:text-black/40 focus:outline-none disabled:cursor-not-allowed"
+                    className={cn("block max-h-[9rem] w-full resize-none bg-transparent px-2 pb-3 pt-1 text-[15px] leading-6 text-primary [field-sizing:content] placeholder:text-black/50 focus:outline-none disabled:cursor-not-allowed",
+                      empty ? "min-h-[78px]" : "min-h-[44px]")}
                   />
-                  <div className="flex items-center gap-1.5 px-2 pb-2">
+                  <div className="flex items-center gap-2">
                     <button type="button" className={CHIP} onClick={() => show("tools")}>
-                      <Plus className="h-3.5 w-3.5" aria-hidden />
-                      Tools
+                      <Layers className="size-3.5" aria-hidden /> Tools
                     </button>
-                    <button type="button" className={CHIP} onClick={() => show("budget")}>
-                      {routine ? "Routine budget" : "Account budget"}
+                    <button type="submit" disabled={readOnly || busy || !prompt.trim()} aria-label="Send" title="Send"
+                      className="ml-auto inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary br-plain-press disabled:cursor-not-allowed disabled:bg-[#f1f2ed] disabled:text-black/45">
+                      <ArrowUp className="size-5" strokeWidth={2.5} />
                     </button>
                   </div>
-                </div>
-                <button
-                  type="submit"
-                  disabled={readOnly || busy || !prompt.trim()}
-                  aria-label="Send"
-                  title="Send"
-                  className="inline-flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-lg bg-[#222325] text-white br-shadow-press br-lime disabled:pointer-events-none disabled:opacity-30">
-                  <Send className="h-4 w-4" />
-                </button>
               </form>
+              {empty && (
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  {shortcuts.map(([name, title, Icon]) => (
+                    <button key={name} type="button" className={cn(OUTLINE, "h-9 gap-2 px-3.5 text-[13px]")}
+                      disabled={readOnly} onClick={() => launch(name)}>
+                      <Icon className="size-4" aria-hidden />{title}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
 
@@ -783,13 +912,21 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
             })}
           </section>
 
-          <dialog ref={dialog} onCancel={() => setPanel("")} aria-label="Agent controls">
+          <dialog ref={dialog} onCancel={() => setPanel("")} className={panel === "tools" ? "ag-picker" : undefined}
+            aria-label={panel === "tools" ? "Tools" : "Agent controls"}>
+            {panel === "tools" ? (
+              <ToolPicker tools={setup.tools} launch={launch} settings={() => show("settings")} close={() => setPanel("")}
+                fitLeft={setup.access?.limits.fit == null ? undefined : Math.max(0, setup.access.limits.fit - setup.access.fitUsed)} />
+            ) : (
             <div className="flex items-center justify-between gap-2">
-              <strong className="text-[15px]">RemoteWorldwide Agent</strong>
+              {panel === "settings" || panel === "form" ? (
+                <button type="button" className="ag-close" onClick={() => show("tools")}><ChevronDown className="rotate-90" size={15} />All tools</button>
+              ) : <strong className="text-[15px]">RemoteWorldwide Agent</strong>}
               <button className="ag-close" onClick={() => setPanel("")} aria-label="Close">
                 <X size={18} />
               </button>
             </div>
+            )}
             {error && <p role="alert">{error}</p>}
         {panel === "library" && (
           <>
@@ -813,21 +950,6 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
                 </button>
               </details>
             ))}
-          </>
-        )}
-        {panel === "tools" && (
-          <>
-            <h2>Tools</h2>
-            {setup.access?.limits.fit != null && <small>{Math.max(0,setup.access.limits.fit-setup.access.fitUsed)} of {setup.access.limits.fit} resume fit checks left this month</small>}
-            <input placeholder="Search tools" aria-label="Search tools" value={query} onChange={(e) => setQuery(e.target.value)} />
-            {setup.tools
-              .filter((t) => (label(t.name) + " " + t.description).toLowerCase().includes(query.toLowerCase()))
-              .map((t) => (
-                <button key={t.name} className="ag-tool" onClick={() => launch(t.name)}>
-                  {human(t.name)}
-                  <small className="capitalize">{t.locked ? human(t.requiredPlan || "pro")+" ↗" : t.price ? t.price + (t.name==="bulk_tailor_resumes" ? " credits each" : " credits") : "Included"}</small>
-                </button>
-              ))}
           </>
         )}
         {panel === "form" && tool && (
@@ -860,34 +982,6 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
             </label>
             <button className="solid">Save project</button>
           </form>
-        )}
-        {panel === "budget" && (
-          <>
-            <h2>Charge paid actions to</h2>
-            <p>Routine actions count toward both the routine limit and your account ceiling. You pay once.</p>
-            <button
-              onClick={() => {
-                setRoutine("");
-                setPanel("");
-              }}
-            >
-              Account only
-            </button>
-            {rules
-              .filter((r) => r.active && (!current || current.items.includes("routine:" + r._id)))
-              .map((r) => (
-                <button
-                  key={r._id}
-                  onClick={() => {
-                    setRoutine(r._id);
-                    setPanel("");
-                  }}
-                >
-                  {r.criteria.titles.join(", ")}
-                </button>
-              ))}
-            <button onClick={() => show("settings")}>Manage spending limits</button>
-          </>
         )}
         {panel === "settings" && (
           <>

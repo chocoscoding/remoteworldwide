@@ -1,13 +1,8 @@
-/* Agent (2026-12-19): the career coach's look. A white header, then a dark rail beside a white chat
-   card on the #f6f6f6 page, coach bubbles, the coach's composer, and the site's hard shadows only on
-   the selected row and the main buttons. Layout and the dialog's forms live here; the header, the
-   bubbles and the composer carry Tailwind classes in Workspace.tsx. */
-
 .rww-agent {
   --ink: #222325;
   --lime: #e1f073;
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   height: 100%;
   min-height: 0;
@@ -15,157 +10,82 @@
   font-size: 14px;
 }
 .rww-agent.expanded {
-  grid-template-columns: 220px minmax(0, 1fr) minmax(340px, 1.1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 1.1fr);
 }
 .rww-agent [hidden] {
   display: none !important;
 }
 
-/* ------------------------------------------------------------------ the dark rail */
-
+/* Chats and projects open in a Radix portal above the workspace. */
 .ag-rail {
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  width: min(330px, 92vw);
+  color-scheme: dark;
+  color: #fafbf7;
+  background: #222325;
+  border: 1px solid #161719;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.18), 2px 2px 0 #161719;
+  max-height: min(560px, var(--radix-popover-content-available-height));
   overflow: hidden;
-  border-radius: 16px;
-  background: var(--ink);
-  color: white;
+  font-size: 13px;
 }
 .ag-rail-scroll {
-  display: flex;
-  flex: 1;
   min-height: 0;
-  flex-direction: column;
-  gap: 2px;
   overflow-y: auto;
-  padding: 14px 12px 12px;
+  padding: 10px;
 }
 .ag-rail-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 0 8px;
-  margin: 12px 0 6px;
+  padding: 6px 6px 6px 10px;
 }
-.ag-rail-head:first-child {
-  margin-top: 0;
+.ag-rail-head:not(:first-child) {
+  margin-top: 12px;
 }
 .ag-label {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgb(255 255 255 / 0.45);
-}
-.ag-plus {
-  display: inline-flex;
-  height: 24px;
-  width: 24px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  border: 1.5px solid var(--lime);
-  background: var(--lime);
-  color: var(--ink);
-  cursor: pointer;
-  box-shadow: 2px 2px 0 0 rgb(255 255 255 / 0.3);
-  transition:
-    transform 100ms ease-out,
-    box-shadow 100ms ease-out;
-}
-.ag-plus:hover {
-  box-shadow: 2.5px 2.5px 0 0 rgb(255 255 255 / 0.45);
-}
-.ag-plus:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
-.ag-upgrade {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--lime);
-}
-.ag-upgrade:hover {
-  text-decoration: underline;
+  color: rgb(255 255 255 / 0.6);
 }
 .ag-row {
   display: flex;
-  height: 28px;
+  height: 36px;
   width: 100%;
-  flex: none;
   align-items: center;
-  gap: 8px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  padding: 0 8px;
+  gap: 10px;
+  border-radius: 7px;
+  padding: 0 10px;
   text-align: left;
-  font-size: 12px;
   font-weight: 500;
-  color: rgb(255 255 255 / 0.65);
-  cursor: pointer;
-  transition:
-    transform 100ms ease-out,
-    box-shadow 100ms ease-out,
-    background-color 100ms ease-out;
 }
 .ag-row > span {
   min-width: 0;
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ag-row svg {
-  flex: none;
-}
-.ag-row:hover {
-  background: rgb(255 255 255 / 0.1);
-  color: white;
-}
-.ag-row:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
-.ag-row:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-/* The hard shadow is the selected state only, as on the coach's sessions. */
+.ag-row svg { flex: none; opacity: 0.72; }
+.ag-row:hover, .ag-row:focus-visible { background: rgb(255 255 255 / 0.09); }
 .ag-row[aria-current="true"] {
-  background: white;
-  border-color: var(--ink);
+  color: #e1f073;
+  background: rgb(225 240 115 / 0.1);
   font-weight: 700;
-  color: var(--ink);
-  box-shadow: 2px 2px 0 0 var(--lime);
 }
-/* A conversation row: its three-dots button shows on hover, on focus and while its menu is open. */
-.ag-chat {
-  position: relative;
-  flex: none;
-}
-.ag-chat .ag-row {
-  padding-right: 30px;
-}
+.ag-chat { position: relative; }
+.ag-chat .ag-row { padding-right: 34px; }
 .ag-dots {
   position: absolute;
   top: 50%;
-  right: 4px;
-  display: inline-flex;
-  height: 22px;
-  width: 22px;
-  align-items: center;
-  justify-content: center;
+  right: 5px;
+  display: grid;
+  height: 26px;
+  width: 26px;
+  place-items: center;
   border-radius: 5px;
-  color: rgb(255 255 255 / 0.75);
-  cursor: pointer;
   opacity: 0;
   transform: translateY(-50%);
-  transition:
-    opacity 100ms ease-out,
-    background-color 100ms ease-out;
 }
 .ag-chat:hover .ag-dots,
 .ag-chat:focus-within .ag-dots,
@@ -173,80 +93,23 @@
   opacity: 1;
 }
 .ag-dots:hover,
-.ag-chat.open .ag-dots {
-  background: rgb(255 255 255 / 0.16);
-  color: white;
-}
-.ag-row[aria-current="true"] ~ .ag-dots {
-  color: var(--ink);
-}
-.ag-row[aria-current="true"] ~ .ag-dots:hover,
-.ag-chat.open .ag-row[aria-current="true"] ~ .ag-dots {
-  background: rgb(0 0 0 / 0.08);
-  color: var(--ink);
-}
+.ag-chat.open .ag-dots { background: rgb(255 255 255 / 0.12); }
 @media (hover: none) {
-  .ag-dots {
-    opacity: 1;
-  }
+  .ag-dots { opacity: 1; }
 }
 .ag-rename {
-  height: 28px;
-  width: 100%;
-  flex: none;
-  border-radius: 6px;
-  border: 1px solid var(--lime);
-  background: rgb(255 255 255 / 0.08);
-  padding: 0 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: white;
-  outline: none;
-}
-.ag-new {
-  margin-bottom: 8px;
-  display: flex;
   height: 36px;
   width: 100%;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 8px;
-  border: 1.5px solid var(--lime);
-  background: var(--lime);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink);
-  cursor: pointer;
-  box-shadow: 2px 2px 0 0 rgb(255 255 255 / 0.3);
-  transition:
-    transform 100ms ease-out,
-    box-shadow 100ms ease-out;
-}
-.ag-new:hover {
-  box-shadow: 2.5px 2.5px 0 0 rgb(255 255 255 / 0.45);
-}
-.ag-new:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
-.ag-new:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-.ag-rail-empty {
-  padding: 6px 8px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: rgb(255 255 255 / 0.45);
+  border-radius: 7px;
+  border: 1px solid #e1f073;
+  background: #343537;
+  padding: 0 10px;
 }
 .ag-rail-foot {
-  display: flex;
   flex: none;
-  flex-direction: column;
-  gap: 2px;
+  padding: 8px 10px;
   border-top: 1px solid rgb(255 255 255 / 0.12);
-  padding: 10px 12px 12px;
+  background: #1c1d1f;
 }
 
 /* ------------------------------------------------------------------ the chat card */
@@ -268,7 +131,7 @@
   flex-direction: column;
   gap: 20px;
   overflow-y: auto;
-  padding: 24px;
+  padding-block: 24px;
   overflow-wrap: anywhere;
 }
 .ag-output {
@@ -355,31 +218,31 @@
 .rww-agent dialog::backdrop {
   background: rgb(34 35 37 / 0.45);
 }
-.rww-agent dialog h2 {
+.rww-agent dialog:where(:not(.ag-picker)) h2 {
   margin: 14px 0 8px;
   font-size: 16px;
   font-weight: 700;
 }
-.rww-agent dialog p {
+.rww-agent dialog:where(:not(.ag-picker)) p {
   font-size: 13px;
   line-height: 1.6;
   color: rgb(0 0 0 / 0.6);
 }
-.rww-agent dialog small {
+.rww-agent dialog:where(:not(.ag-picker)) small {
   font-size: 12px;
   color: rgb(0 0 0 / 0.5);
 }
-.rww-agent dialog form {
+.rww-agent dialog:where(:not(.ag-picker)) form {
   padding-bottom: 14px;
   border-bottom: 1px solid rgb(0 0 0 / 0.08);
 }
-.rww-agent dialog label {
+.rww-agent dialog:where(:not(.ag-picker)) label {
   display: block;
   margin: 12px 0;
   font-size: 13px;
   font-weight: 600;
 }
-.rww-agent dialog :is(textarea, select, input:not([type="checkbox"])) {
+.rww-agent dialog:where(:not(.ag-picker)) :is(textarea, select, input:not([type="checkbox"])) {
   display: block;
   width: 100%;
   margin: 6px 0;
@@ -390,15 +253,15 @@
   font-size: 14px;
   font-weight: 400;
 }
-.rww-agent dialog :is(textarea, select, input):focus {
+.rww-agent dialog:where(:not(.ag-picker)) :is(textarea, select, input):focus {
   border-color: var(--ink);
   outline: none;
 }
-.rww-agent dialog input[type="checkbox"] {
+.rww-agent dialog:where(:not(.ag-picker)) input[type="checkbox"] {
   accent-color: var(--ink);
 }
-.rww-agent dialog button,
-.rww-agent dialog a {
+.rww-agent dialog:where(:not(.ag-picker)) button,
+.rww-agent dialog:where(:not(.ag-picker)) a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -415,21 +278,21 @@
     box-shadow 100ms ease-out,
     border-color 150ms ease-out;
 }
-.rww-agent dialog button:hover,
-.rww-agent dialog a:hover {
+.rww-agent dialog:where(:not(.ag-picker)) button:hover,
+.rww-agent dialog:where(:not(.ag-picker)) a:hover {
   border-color: var(--ink);
   box-shadow: 2px 2px 0 0 var(--ink);
 }
-.rww-agent dialog button:active {
+.rww-agent dialog:where(:not(.ag-picker)) button:active {
   transform: translate(2px, 2px);
   box-shadow: none;
 }
-.rww-agent dialog .ag-close {
+.rww-agent dialog:where(:not(.ag-picker)) .ag-close {
   margin: 0;
   border-color: transparent;
   padding: 4px;
 }
-.rww-agent dialog .ag-close:hover {
+.rww-agent dialog:where(:not(.ag-picker)) .ag-close:hover {
   border-color: rgb(34 35 37 / 0.18);
   box-shadow: none;
 }
@@ -438,56 +301,91 @@
   color: white;
   border-color: var(--ink);
 }
-.rww-agent dialog .solid:hover {
+.rww-agent dialog:where(:not(.ag-picker)) .solid:hover {
   box-shadow: 2px 2px 0 0 var(--lime);
 }
-.rww-agent .ag-tool {
+.rww-agent dialog.ag-picker {
+  width: min(94vw, 510px);
+  max-height: min(86dvh, 620px);
+  overflow: hidden;
+  padding: 18px 14px 14px;
+  border-radius: 18px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.ag-picker[open] {
   display: flex;
+  flex-direction: column;
+}
+.ag-picker button {
+  cursor: pointer;
+}
+.ag-picker .ag-icon,
+.ag-picker .ag-symbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.ag-picker .ag-icon:hover,
+.ag-picker .ag-symbol {
+  background: #f1f2ec;
+}
+.ag-picker .ag-choice {
+  display: flex;
+  align-items: center;
   width: 100%;
-  justify-content: space-between;
-  margin: 4px 0;
+  min-height: 46px;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 10px;
+  text-align: left;
 }
-.rww-agent .ag-tool small {
-  font-weight: 600;
+.ag-picker .ag-choice:is(:hover, :focus-visible) {
+  background: #f5f6ef;
+  outline-offset: -2px;
+}
+.ag-picker .ag-choice:is(:hover, :focus-visible) .ag-symbol {
+  background: var(--lime);
+  box-shadow: 1.5px 1.5px var(--ink);
+  outline: 1px solid var(--ink);
 }
 
-/* ------------------------------------------------------------------ small screens */
-
-.rww-agent .ag-mobile {
-  display: none;
+/* Keep the composer in one place until the first turn, then dock it below the thread. */
+.rww-agent:not(.expanded) .ag-chat-area {
+  background: transparent;
+  border: none;
+  border-radius: 0;
 }
-@media (max-width: 1100px) {
-  .rww-agent.expanded {
-    grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
-  }
-  .rww-agent.expanded > .ag-rail:not(.shown) {
-    display: none;
-  }
+.ag-pane-body,
+.rww-agent.expanded .ag-compose,
+.rww-agent.expanded .ag-chat-area > .ag-flow {
+  padding-inline: 16px;
 }
-@media (max-width: 860px) {
-  .rww-agent,
-  .rww-agent.expanded {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .rww-agent.expanded > .ag-card:not(.ag-pane) {
-    display: none;
-  }
-  .rww-agent .ag-rail:not(.shown) {
-    display: none;
-  }
-  .rww-agent .ag-rail.shown {
-    position: fixed;
-    inset: 8px 18% 8px 8px;
-    z-index: 40;
-    display: flex;
-    box-shadow: 4px 4px 0 0 var(--lime);
-  }
-  .rww-agent .ag-mobile {
-    display: inline-flex;
-  }
-  .ag-flow {
-    padding: 14px;
-  }
+.ag-compose {
+  flex: none;
+  width: 100%;
+  margin-inline: auto;
+  padding-block: 16px 24px;
+}
+.ag-compose form:focus-within {
+  border-color: #222325;
+  box-shadow: 3px 3px 0 #222325;
+}
+.ag-chat-area.ag-empty {
+  overflow-y: auto;
+}
+.ag-empty .ag-compose {
+  width: min(100%, 716px);
+  padding-inline: 20px;
+  margin-block: auto;
+  padding-block: 28px clamp(28px, 10vh, 100px);
+}
+@media (max-width: 1040px) {
+  .rww-agent.expanded { grid-template-columns: minmax(0, 1fr); }
+  .rww-agent.expanded > .ag-chat-area { display: none; }
+  .ag-flow { padding-block: 14px; }
 }
 
 /* The buttons inside an opened result (link to a project, CV options). */
