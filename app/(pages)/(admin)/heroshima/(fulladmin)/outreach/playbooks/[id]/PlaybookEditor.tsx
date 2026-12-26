@@ -109,6 +109,10 @@ type Props = {
   stats: PlaybookStepStats[];
   /** The quiet line of numbers (and the folded report charts) the page renders once people have entered. */
   numbers?: ReactNode;
+  /** The view tabs (Flow, People, Mails, Results) under the header, for a saved playbook. */
+  tabs?: ReactNode;
+  /** Another view is open: the flow and its inspector are hidden (the page renders that view below). */
+  flowHidden?: boolean;
 };
 
 /**
@@ -117,7 +121,7 @@ type Props = {
  * each step as a compact card). Pressing a card opens only its fields in the inspector on the
  * right. One Save, in the sticky bar, keeps everything.
  */
-const PlaybookEditor: FC<Props> = ({ playbook, templates, offers, actions, audiences, maxDiscountPercent, stats, numbers }) => {
+const PlaybookEditor: FC<Props> = ({ playbook, templates, offers, actions, audiences, maxDiscountPercent, stats, numbers, tabs, flowHidden = false }) => {
   const router = useRouter();
   const [form, setForm] = useState<PlaybookInput>(() => inputOf(playbook));
   const [saved, setSaved] = useState(() => JSON.stringify(inputOf(playbook)));
@@ -395,9 +399,10 @@ const PlaybookEditor: FC<Props> = ({ playbook, templates, offers, actions, audie
         </button>
 
         {numbers}
+        {tabs}
       </header>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
+      <div className={cn("grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]", flowHidden && "hidden")}>
         {/* The flow: trigger, then the steps top to bottom. */}
         <section aria-label="Steps" className="min-w-0 rounded-md border border-gray-200 bg-white p-4">
           <ol className="flex flex-col">
@@ -468,7 +473,7 @@ const PlaybookEditor: FC<Props> = ({ playbook, templates, offers, actions, audie
         )}
       </div>
 
-      <div className="sticky bottom-0 z-10 flex flex-col gap-2 border-t border-gray-300 bg-white/95 py-3 backdrop-blur">
+      <div className={cn("sticky bottom-0 z-10 flex flex-col gap-2 border-t border-gray-300 bg-white/95 py-3 backdrop-blur", flowHidden && !dirty && !error && "hidden")}>
         {playbook && status !== "draft" && dirty ? <Notice tone="warn">Saving makes version {playbook.version + 1}. People already in finish the version they started.</Notice> : null}
         {error ? (
           <ErrorBox className="flex flex-wrap items-center gap-2">

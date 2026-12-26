@@ -850,6 +850,99 @@ export type PlaybookReport = {
   holdout: unknown;
   /** Optional: the last 30 UTC days, zero-filled. */
   daily?: PlaybookDay[];
+  /** Why runs ended, most first. */
+  exits?: Array<{ reason: string; count: number }>;
+  links?: Array<{ url: string; clicks: number; people: number }>;
+  feedback?: FeedbackSummary | null;
+  reasons?: Array<{ reason: string; count: number }>;
+  replies?: Array<{ threadId: string; email: string; at: When; snippet: string }>;
+};
+
+/* ----------------------------------------------------------------------------- playbook activity */
+
+export type MailMarks = { sent: number; opened: number; clicked: number; replied: number; unsubscribed: number; bounced: number; failed: number };
+
+/** One person's run in a playbook, with their mails' engagement. */
+export type PlaybookPerson = {
+  runId: string;
+  userId: string | null;
+  email: string | null;
+  name: string | null;
+  plan: string | null;
+  status: RunStatus;
+  exitedReason: string | null;
+  version: number;
+  stepIndex: number;
+  stepId: string | null;
+  stepType: StepType | null;
+  nextAt: When | null;
+  waitingFor: { kind: string; reason: string | null; until: When | null } | null;
+  enteredAt: When | null;
+  enteredBy: { kind: string; key: string; detail: string } | null;
+  mail: MailMarks;
+  lastMailAt: When | null;
+  reachedGoal: boolean;
+};
+
+export const PEOPLE_FILTERS = ["all", "active", "done", "exited", "holdout", "goal", "failed"] as const;
+export type PeopleFilter = (typeof PEOPLE_FILTERS)[number];
+export type PeopleCounts = Record<PeopleFilter, number>;
+export type PlaybookPeople = { rows: PlaybookPerson[]; total: number; page: number; pages: number; counts: PeopleCounts };
+
+/** One mail a playbook sent, with what the person did with it. */
+export type SentMail = {
+  id: string;
+  runId: string | null;
+  userId: string | null;
+  email: string;
+  name: string | null;
+  subject: string;
+  stepId: string | null;
+  version: number | null;
+  status: string;
+  sentAt: When | null;
+  deliveredAt: When | null;
+  firstOpenedAt: When | null;
+  opens: number;
+  firstClickedAt: When | null;
+  clicks: number;
+  links: Array<{ url: string; clicks: number }>;
+  repliedAt: When | null;
+  threadId: string | null;
+  reply: string | null;
+  bouncedAt: When | null;
+  bounceType: string | null;
+  complainedAt: When | null;
+  unsubscribedAt: When | null;
+  failReason: string | null;
+  feedback: string | null;
+  convertedGoal: string | null;
+  offerGrantId: string | null;
+};
+
+export const SEND_OUTCOMES = ["all", "opened", "not_opened", "clicked", "replied", "unsubscribed", "bounced", "failed"] as const;
+export type SendOutcome = (typeof SEND_OUTCOMES)[number];
+export type PlaybookSends = { rows: SentMail[]; total: number; page: number; pages: number };
+
+export type PlaybookRunDetail = {
+  run: PlaybookPerson;
+  person: { userId: string | null; name: string | null; email: string | null; plan: string | null; signedUpAt: When | null; deleted: boolean };
+  history: Array<{ at: When | null; stepId: string; type: string; result: string }>;
+  sends: SentMail[];
+  offers: Array<{ id: string; code: string; discountLabel: string; expiresAt: When | null; clickedAt: When | null; redeemedAt: When | null; revenueCents: number; holdout: boolean }>;
+  conversions: Array<{ at: When | null; goal: string; mode: string; valueCents: number; sendId: string }>;
+  feedback: Array<{ sendId: string | null; kind: string; answer: string; comment: string | null; at: When | null }>;
+  threads: Array<{ id: string; subject: string; status: string; messages: Array<{ id: string; direction: string; at: When | null; from: string; text: string }> }>;
+  otherRuns: Array<{ runId: string; status: string; enteredAt: When | null; exitedReason: string | null }>;
+};
+
+export type SentMailView = {
+  send: SentMail & { src: string; kind: string; templateId: string | null; templateName: string | null; playbookId: string | null };
+  html: string;
+  subject: string;
+  templateEditedAfter: boolean;
+  templateMissing: boolean;
+  offer: { code: string; discountLabel: string; expiresAt: When | null } | null;
 };
 
 export const UNSUBSCRIBE_REASON_LABELS: Record<string, string> = {

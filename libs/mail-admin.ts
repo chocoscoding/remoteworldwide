@@ -39,8 +39,14 @@ import type {
   OfferSampleAsk,
   Overview,
   Paged,
+  PeopleFilter,
   PlaybookInput,
+  PlaybookPeople,
   PlaybookReport,
+  PlaybookRunDetail,
+  PlaybookSends,
+  SendOutcome,
+  SentMailView,
   PlaybookRun,
   PlaybookStatus,
   RunStatus,
@@ -52,7 +58,7 @@ import type {
   ThreadDetail,
   ThreadStatus,
 } from "@/app/lib/mail/types";
-import { AUDIENCE_BUILT_INS, AUDIENCE_PAGE_SIZES, AUDIENCE_PICK_MAX, MARKETING_PREFS, OFFER_VALID_HOURS_MAX } from "@/app/lib/mail/types";
+import { AUDIENCE_BUILT_INS, AUDIENCE_PAGE_SIZES, AUDIENCE_PICK_MAX, MARKETING_PREFS, OFFER_VALID_HOURS_MAX, PEOPLE_FILTERS, SEND_OUTCOMES } from "@/app/lib/mail/types";
 
 /** A write body without Mongo `_id` keys (a document read back and edited must not try to set them). */
 function strip(value: unknown): unknown {
@@ -453,6 +459,45 @@ export const listPlaybookRuns = async (id: string, { stepId, status, page = 1 }:
   return run(() => mail(`/playbooks/${idSegment(id)}/runs?${params.toString()}`), (raw) => pagedOf<PlaybookRun>(raw, p, "runs", "people"));
 };
 
+const searchText = (q: unknown) => (typeof q === "string" ? q.trim().slice(0, 120) : "");
+const stepParam = (stepId: unknown) => (typeof stepId === "string" && /^[\w-]{1,64}$/.test(stepId) ? stepId : "");
+
+/** Everyone who entered a playbook, with where they are or why they left and what they did with its mails. */
+export const getPlaybookPeople = async (id: string, { status = "all", q, stepId, page = 1 }: { status?: PeopleFilter; q?: string; stepId?: string; page?: number } = {}) => {
+  await requireAdminAction();
+  if (!okId(id)) return bad("Playbook not found");
+  const params = new URLSearchParams({ page: String(int(page, 1, 1, 100_000)) });
+  if (PEOPLE_FILTERS.includes(status) && status !== "all") params.set("status", status);
+  if (searchText(q)) params.set("q", searchText(q));
+  if (stepParam(stepId)) params.set("stepId", stepParam(stepId));
+  return run<PlaybookPeople>(() => mail(`/playbooks/${idSegment(id)}/people?${params.toString()}`));
+};
+
+/** One person's whole story in a playbook: steps, mails, replies, offers and goals. */
+export const getPlaybookRun = async (id: string, runId: string) => {
+  await requireAdminAction();
+  if (!okId(id) || !okId(runId)) return bad("That run wasn't found");
+  return run<PlaybookRunDetail>(() => mail(`/playbooks/${idSegment(id)}/runs/${idSegment(runId)}`));
+};
+
+/** Every mail a playbook sent, newest first. */
+export const getPlaybookSends = async (id: string, { outcome = "all", q, stepId, page = 1 }: { outcome?: SendOutcome; q?: string; stepId?: string; page?: number } = {}) => {
+  await requireAdminAction();
+  if (!okId(id)) return bad("Playbook not found");
+  const params = new URLSearchParams({ page: String(int(page, 1, 1, 100_000)) });
+  if (SEND_OUTCOMES.includes(outcome) && outcome !== "all") params.set("outcome", outcome);
+  if (searchText(q)) params.set("q", searchText(q));
+  if (stepParam(stepId)) params.set("stepId", stepParam(stepId));
+  return run<PlaybookSends>(() => mail(`/playbooks/${idSegment(id)}/sends?${params.toString()}`));
+};
+
+/** One sent mail, drawn again for its person, with its engagement. */
+export const getSentMail = async (sendId: string) => {
+  await requireAdminAction();
+  if (!okId(sendId)) return bad("Mail not found");
+  return run<SentMailView>(() => mail(`/sends/${idSegment(sendId)}`));
+};
+
 /* ----------------------------------------------------------------------------- actions */
 
 export const listMailActions = async () => {
@@ -588,7 +633,17 @@ export const getPlaybookReport = async (id: string) => {
     () => mail(`/analytics/playbooks/${idSegment(id)}`),
     (raw) => {
       const r = (raw ?? {}) as Partial<PlaybookReport>;
-      return { steps: Array.isArray(r.steps) ? r.steps : [], totals: r.totals ?? {}, holdout: r.holdout ?? null, daily: Array.isArray(r.daily) ? r.daily : undefined };
+      return {
+        steps: Array.isArray(r.steps) ? r.steps : [],
+        totals: r.totals ?? {},
+        holdout: r.holdout ?? null,
+        daily: Array.isArray(r.daily) ? r.daily : undefined,
+        exits: Array.isArray(r.exits) ? r.exits : undefined,
+        links: Array.isArray(r.links) ? r.links : undefined,
+        feedback: r.feedback ?? null,
+        reasons: Array.isArray(r.reasons) ? r.reasons : undefined,
+        replies: Array.isArray(r.replies) ? r.replies : undefined,
+      };
     },
   );
 };

@@ -1,0 +1,176 @@
+import { STEP_LABELS, type MailTemplate, type PlaybookPerson, type SentMail, type Step } from "@/app/lib/mail/types";
+import { dateTime } from "@/app/components/mail/format";
+
+// Plain words for what happened in a playbook run: a person's state (where they are, or why they
+// left), each history line the engine wrote, and each mail's furthest state. Shared by the playbook
+// page's People and Mails views and the person drawer.
+
+export type Tone = "lime" | "dark" | "gray" | "red" | "amber" | "outline";
+
+/** Names a step by its id: "Step 2 · Send “Checkout left 1”". Ids from an older version that are gone say so. */
+export const stepNamer = (steps: Step[], templates: Pick<MailTemplate, "id" | "name">[]) => {
+  const templateName = new Map(templates.map((t) => [t.id, t.name]));
+  return (stepId: string | null | undefined, version?: number | null): string => {
+    if (!stepId) return "";
+    const i = steps.findIndex((s) => s.id === stepId);
+    if (i < 0) return version ? `a step of version ${version}` : "a removed step";
+    const s = steps[i];
+    const what =
+      s.type === "send"
+        ? `Send “${templateName.get(s.templateId) ?? "a template"}”`
+        : s.type === "wait"
+          ? `Wait ${waitText(s.hours)}`
+          : s.type === "tag"
+            ? `Tag “${s.tag}”`
+            : STEP_LABELS[s.type];
+    return `Step ${i + 1} · ${what}`;
+  };
+};
+
+const waitText = (h: number) => (h % 24 === 0 && h >= 24 ? `${h / 24} ${h === 24 ? "day" : "days"}` : `${h} ${h === 1 ? "hour" : "hours"}`);
+
+const SKIP_REASONS: Record<string, string> = {
+  pref: "they switched off offers emails",
+  suppressed: "their address is blocked (bounced, complained or unsubscribed before)",
+  unverified: "their email isn't verified",
+  no_email: "they have no email address",
+  deleting: "their account is being deleted",
+  paused: "all mail sending was paused",
+  cap: "they were over the mail limit",
+  quiet: "it was their quiet hours",
+};
+
+const DEFER_REASONS: Record<string, string> = {
+  cap: "over the daily or weekly mail limit",
+  quiet: "quiet hours",
+  paused: "mail sending is paused",
+};
+
+const EXIT_REASONS: Record<string, string> = {
+  goal: "Reached the goal",
+  done: "Went through every step",
+  stop: "Reached a Stop step",
+  user_gone: "Their account is gone",
+  no_email: "No email address",
+  offer_refused: "No offer could be given (they already pay or had one)",
+  template_missing: "The mail's template is missing",
+  send_failed: "The mail failed to send",
+  definition_missing: "The playbook version is missing",
+  step_loop: "The steps went round in a loop",
+  unknown_step: "A step type wasn't recognised",
+  bad_wait_for: "A Wait for step is set up wrong",
+};
+
+/** Why a run ended, in words. */
+export const exitText = (reason: string | null | undefined): string => {
+  if (!reason) return "";
+  if (EXIT_REASONS[reason]) return EXIT_REASONS[reason];
+  if (reason.startsWith("skipped_")) {
+    const why = reason.slice("skipped_".length);
+    return `Not mailed: ${SKIP_REASONS[why] ?? why.replace(/_/g, " ")}`;
+  }
+  if (reason.startsWith("missing_step_")) return "A step it jumps to is missing";
+  return reason.replace(/_/g, " ");
+};
+
+/** A person's state: a short chip and one line saying where they are or why they left. */
+export const personState = (p: PlaybookPerson, stepName: (id: string | null, v?: number | null) => string): { chip: string; tone: Tone; line: string } => {
+  switch (p.status) {
+    case "holdout":
+      return { chip: "Holdout", tone: "outline", line: "Kept back at random and never mailed, to measure what the mails add" };
+    case "active":
+    case "waiting": {
+      const at = stepName(p.stepId, p.version);
+      const w = p.waitingFor;
+      if (w?.kind === "deferred_send") {
+        return { chip: "Mail held", tone: "amber", line: `${at}: held back (${DEFER_REASONS[w.reason ?? ""] ?? w.reason ?? "a limit"})${w.until ? `, tries again ${dateTime(w.until)}` : ""}` };
+      }
+      if (p.stepType === "wait_for" && w) return { chip: "In it now", tone: "lime", line: `${at}${w.until ? ` until ${dateTime(w.until)}` : ""}` };
+      return { chip: "In it now", tone: "lime", line: `${at || "Starting"}${p.nextAt ? ` · next move ${dateTime(p.nextAt)}` : ""}` };
+    }
+    case "done":
+      return { chip: "Finished", tone: "gray", line: exitText(p.exitedReason) || "Went through every step" };
+    case "exited":
+      return p.exitedReason === "goal"
+        ? { chip: "Reached the goal", tone: "dark", line: "Left the playbook because they reached its goal" }
+        : { chip: "Left early", tone: p.exitedReason?.startsWith("skipped_") ? "amber" : "gray", line: exitText(p.exitedReason) };
+    case "failed":
+      return { chip: "Failed", tone: "red", line: exitText(p.exitedReason) || "Something went wrong" };
+    default:
+      return { chip: p.status, tone: "gray", line: "" };
+  }
+};
+
+const untilOf = (result: string) => {
+  const m = /until (\S+)/.exec(result);
+  return m ? dateTime(m[1], m[1]) : "";
+};
+
+/** One line of a run's history in words. `offer` lines carry JSON. */
+export const historyText = (h: { type: string; result: string; stepId: string }, stepName: (id: string | null) => string): { text: string; tone: Tone } => {
+  const at = stepName(h.stepId);
+  const r = h.result;
+  switch (h.type) {
+    case "enter":
+      return r === "holdout" ? { text: "Entered, picked for the holdout: will never be mailed", tone: "outline" } : { text: "Entered the playbook", tone: "lime" };
+    case "wait":
+      return r === "done" ? { text: `${at}: wait over`, tone: "gray" } : { text: `${at}: waiting until ${untilOf(r)}`, tone: "gray" };
+    case "wait_for":
+      if (r === "matched") return { text: `${at}: it happened, moving on`, tone: "lime" };
+      if (r === "timeout") return { text: `${at}: didn't happen in time`, tone: "gray" };
+      return { text: `${at}: waiting for ${r.split(" ")[0]} until ${untilOf(r)}`, tone: "gray" };
+    case "wait_offer":
+      if (r === "no_offer") return { text: `${at}: no offer to wait on`, tone: "gray" };
+      if (r === "due" || r === "done") return { text: `${at}: offer about to expire, moving on`, tone: "gray" };
+      return { text: `${at}: waiting until ${untilOf(r)}`, tone: "gray" };
+    case "send":
+      if (r === "sent") return { text: `${at}: mail sent`, tone: "dark" };
+      if (r === "holdout") return { text: `${at}: not sent (holdout)`, tone: "outline" };
+      if (r === "offer_refused") return { text: `${at}: not sent, no offer could be given`, tone: "amber" };
+      if (r.startsWith("deferred:")) return { text: `${at}: held back, ${DEFER_REASONS[r.slice(9)] ?? r.slice(9)}`, tone: "amber" };
+      if (r.startsWith("skipped:")) return { text: `${at}: not sent, ${SKIP_REASONS[r.slice(8)] ?? r.slice(8)}`, tone: "amber" };
+      if (r.startsWith("failed:")) return { text: `${at}: failed to send (${r.slice(7)})`, tone: "red" };
+      return { text: `${at}: ${r}`, tone: "gray" };
+    case "if":
+      return { text: `${at}: ${r === "then" ? "yes" : "no"}`, tone: "gray" };
+    case "tag":
+      return { text: r === "holdout" ? `${at}: skipped (holdout)` : r === "no_account" ? `${at}: skipped, no account` : `${at}: tagged “${r}”`, tone: "gray" };
+    case "stop":
+      return { text: `${at}: stopped here`, tone: "gray" };
+    case "goal":
+      return { text: "Reached the goal", tone: "dark" };
+    case "offer": {
+      try {
+        const o = JSON.parse(r) as { code?: string; discountLabel?: string; expiresAt?: string; holdout?: boolean };
+        return { text: `Offer ${o.discountLabel ?? ""}${o.code ? ` (code ${o.code})` : ""}${o.expiresAt ? `, ends ${dateTime(o.expiresAt)}` : ""}${o.holdout ? ", holdout" : ""}`, tone: "lime" };
+      } catch {
+        return { text: "Offer given", tone: "lime" };
+      }
+    }
+    case "error":
+      return { text: `Error: ${r}`, tone: "red" };
+    case "note":
+      // A hand-made change to the run (for example taken out of the holdout), written as it reads.
+      return { text: r, tone: "dark" };
+    default:
+      return { text: `${at ? `${at}: ` : ""}${h.type} ${r}`.trim(), tone: "gray" };
+  }
+};
+
+const MAIL_STATE: Record<string, { label: string; tone: Tone }> = {
+  queued: { label: "Queued", tone: "gray" },
+  sent: { label: "Sent", tone: "gray" },
+  delivered: { label: "Delivered", tone: "gray" },
+  opened: { label: "Opened", tone: "amber" },
+  clicked: { label: "Clicked", tone: "lime" },
+  replied: { label: "Replied", tone: "dark" },
+  unsubscribed: { label: "Unsubscribed", tone: "red" },
+  bounced: { label: "Bounced", tone: "red" },
+  complained: { label: "Marked as spam", tone: "red" },
+  failed: { label: "Failed", tone: "red" },
+};
+
+export const mailState = (m: Pick<SentMail, "status">) => MAIL_STATE[m.status] ?? { label: m.status, tone: "gray" as Tone };
+
+export const PLAN_LABEL: Record<string, string> = { free: "Free", basic: "Basic", pro: "Pro", ultra: "Ultra" };
+export const planLabel = (plan: string | null | undefined) => (plan ? (PLAN_LABEL[plan] ?? plan) : "No account");
