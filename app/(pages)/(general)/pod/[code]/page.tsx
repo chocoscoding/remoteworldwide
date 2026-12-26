@@ -99,11 +99,11 @@ export default async function PodInvitePage({ params }: Props) {
 
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Link
-            href={signupWithNext(join)}
+            href={signupWithNext(join, "pod-invite")}
             className="inline-flex h-11 items-center justify-center rounded-xl bg-[#e1f073] px-5 text-sm font-extrabold text-primary br-bold-press">
             Create an account to join
           </Link>
-          <Link href={loginWithNext(join)} className="inline-flex h-11 items-center justify-center rounded-xl bg-white px-5 text-sm font-bold text-primary br-shadow-press">
+          <Link href={loginWithNext(join, "pod-invite")} className="inline-flex h-11 items-center justify-center rounded-xl bg-white px-5 text-sm font-bold text-primary br-shadow-press">
             I have an account, log in
           </Link>
         </div>

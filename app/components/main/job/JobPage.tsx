@@ -28,6 +28,7 @@ import {
 import { toast } from "react-toastify";
 import type { JobAndCompany } from "@/types/main";
 import { useAuthModal } from "@/app/components/auth/AuthModalProvider";
+import { promptSeen } from "@/app/lib/tracking/journey";
 import BookmarkStatus from "../BookmarkStatus";
 import AdSlot from "../AdSlot";
 import { saveJob } from "@/app/lib/jobs/api";
@@ -86,7 +87,7 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
   const account = status === "loading" ? "loading" : status === "authenticated" ? "signed-in" : "signed-out";
   const { onApplyClick, dialog: applyDialog } = useApplyWithExtension(
     { id: job.id, applicationUrl: job.applicationUrl },
-    { account, onSignIn: () => openAuthModal("login") },
+    { account, onSignIn: () => openAuthModal("login", undefined, "job-apply") },
   );
   // A signed-out visitor's second job in this tab: asked once about better odds (ApplyNudge.tsx).
   const { onApplyClick: onApplyNudge, dialog: nudgeDialog } = useApplyNudge(
@@ -144,11 +145,16 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
     countJobEvent(job.id, "impression");
   }, [job.id]);
 
+  // The tools' "Sign in to continue" buttons on a signed-out visit: a sign-in prompt seen.
+  useEffect(() => {
+    if (status === "unauthenticated" && applyOpen) promptSeen("job-fit");
+  }, [status, applyOpen]);
+
   async function runAction(action: Action) {
     if (!applyOpen) return;
     if (status === "loading" || busy.current) return;
     if (status !== "authenticated") {
-      openAuthModal("login");
+      openAuthModal("login", undefined, "job-fit");
       return;
     }
     if (session?.user?.deletionDueAt) {
@@ -322,7 +328,7 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
               <button type="button" aria-label="Copy job link" onClick={copyLink}>
                 <Link2 size={18} />
               </button>
-              <BookmarkStatus jobId={job.id} hasUserBookmarked={hasUserBookmarked} onLogin={() => openAuthModal("login")} />
+              <BookmarkStatus jobId={job.id} hasUserBookmarked={hasUserBookmarked} onLogin={() => openAuthModal("login", undefined, "job-bookmark")} />
             </div>
           </div>
           <div className={styles.facts}>

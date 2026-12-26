@@ -7,6 +7,7 @@ import AuthSessionLogger from "./components/AuthSessionLogger";
 import SessionWatch from "./components/SessionWatch";
 import QueryProvider from "@/app/components/providers/QueryProvider";
 import ActivityTracker from "@/app/components/providers/ActivityTracker";
+import OriginGate from "@/app/components/auth/OriginGate";
 import { ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import SiteJsonLd from "./components/SiteJsonLd";
@@ -132,6 +133,8 @@ export default function RootLayout({
           {/* The backend is the authority: when it refuses this tab's session, the tab signs out. */}
           <SessionWatch />
           <ActivityTracker />
+          {/* Signed in without a country: a pop-up that blocks the site until it is answered. */}
+          <OriginGate />
           {/* Inside SessionProvider so anything that reads the session is
               available to queries; outside everything else so one cache serves
               the whole app. */}

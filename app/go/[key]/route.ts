@@ -38,7 +38,7 @@ export async function GET(request: Request, props: { params: Promise<{ key: stri
   if (destination.origin === requestUrl.origin && requiresSession(destination.pathname)) {
     const session = await auth().catch(() => null);
     if (!session?.user) {
-      return NextResponse.redirect(new URL(loginWithNext(destination.pathname + destination.search), requestUrl.origin), 302);
+      return NextResponse.redirect(new URL(loginWithNext(destination.pathname + destination.search, "email-link"), requestUrl.origin), 302);
     }
   }
 

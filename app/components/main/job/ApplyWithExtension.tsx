@@ -33,6 +33,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Coffee, Loader2, Timer, X } from "lucide-react";
 import { EXTENSION_URL, useExtensionPresence } from "@/app/lib/extension/presence";
+import { promptSeen } from "@/app/lib/tracking/journey";
 import {
   applyPrompt,
   clearPendingApply,
@@ -94,6 +95,10 @@ export function useApplyWithExtension(
   const presence = useExtensionPresence();
   const [step, setStep] = useState<Step | null>(null);
   const prompt = applyPrompt(presence.status, account);
+  // The choice offers signing in to a signed-out visitor: a sign-in prompt seen (tracking/journey.ts).
+  useEffect(() => {
+    if (step === "choose" && prompt === "sign-in") promptSeen("job-apply");
+  }, [step, prompt]);
   /** A click that came while an answer was still coming: settled once it is in. */
   const clickWaiting = useRef(false);
   /** "With it" sent this visitor to sign in on this page load (an older flag is a sign-in they gave up on). */

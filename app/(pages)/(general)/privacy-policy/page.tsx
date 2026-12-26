@@ -7,7 +7,7 @@ import "@/app/components/blog/post.css";
 const COMPANY = "Remote Worldwide";
 const CONTACT_EMAIL = "contact@remoteworldwide.net";
 const JURISDICTION = "Nigeria";
-const LAST_UPDATED = "17 December 2026";
+const LAST_UPDATED = "26 December 2026";
 
 // The page title takes the root template ("%s | Remote Worldwide"); social cards don't, so they get the full name.
 const TITLE = "Privacy Policy";
@@ -239,6 +239,11 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
           We use essential browser storage to keep you signed in, secure forms and remember preferences, including your chosen country
           and whether you used your free check. We remember cookie choices for one year and invite links for 30 days. Your browser may
           keep unsent drafts and recently viewed data.
+        </p>
+        <p>
+          When you first visit, we set a cookie that records how you found us, such as the campaign link, the site that referred you
+          and the first page you opened. It holds no personal ID and lasts up to 90 days. If you create an account, we save that
+          information to it to understand where our users come from, and the cookie is removed.
         </p>
         <p>
           Optional analytics cookies help us understand how people use the site. You can refuse them. We also measure page visits and

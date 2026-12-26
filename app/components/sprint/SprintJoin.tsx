@@ -9,7 +9,7 @@ import type { SprintStatus } from "@/app/lib/sales/types";
 import { cn } from "@/lib/utils";
 
 const JOINED = "You're in. Day 1 lands in your inbox on Monday 4 January.";
-const LOGIN = `/login?next=${encodeURIComponent("/sprint")}`;
+const LOGIN = `/login?next=${encodeURIComponent("/sprint")}&via=sprint`;
 
 /**
  * The /sprint page's one moving part. Signed out, "Join the sprint" goes to the login page and

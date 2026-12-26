@@ -153,7 +153,7 @@ export default function HiringProfile({ id, admin = false }: { id: string; admin
       </details>
       {!admin &&
         (watch === null ? (
-          <a href={loginWithNext(pathname || "/companies")} className="underline">
+          <a href={loginWithNext(pathname || "/companies", "company-follow")} className="underline">
             Sign in to follow score changes
           </a>
         ) : (

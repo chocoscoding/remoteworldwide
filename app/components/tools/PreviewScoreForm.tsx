@@ -106,7 +106,7 @@ export default function PreviewScoreForm({ fixHref, slug, listings }: { fixHref:
   const comparing = isBoard && extra.length > 0;
   const checks = comparing ? extra.length + 1 : 1;
   const price = guest ? "One free check per IP address" : checks + (checks === 1 ? " credit" : " credits");
-  const loginHref = loginWithNext(fixHref);
+  const loginHref = loginWithNext(fixHref, "tools-score");
   const result = results[active];
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -280,7 +280,7 @@ export default function PreviewScoreForm({ fixHref, slug, listings }: { fixHref:
             Change resume or job
           </button>
           <Link
-            href={status === "authenticated" ? "/dashboard/ats" : signupWithNext(fixHref)}
+            href={status === "authenticated" ? "/dashboard/ats" : signupWithNext(fixHref, "tools-score")}
             className="flex justify-center mt-4 text-sm underline"
           >
             {status === "authenticated" ? "Open full checker" : "Sign up to continue"}

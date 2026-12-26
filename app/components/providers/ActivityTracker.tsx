@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { useConsent } from "@/app/lib/consent/consent";
 import { flush, startVisit, onClick, onSubmit, setIdentity, track } from "@/app/lib/tracking/tracker";
 import { countPath } from "@/app/lib/tracking/count";
+import { noteFirstTouch } from "@/app/lib/tracking/journey";
 
 /** The admin's own screens are not what this is for. */
 const UNTRACKED = /^\/(heroshima|print|probes)(\/|$)/;
@@ -51,6 +52,12 @@ export default function ActivityTracker() {
     if (!pathname || UNTRACKED.test(pathname)) return;
     countPath(pathname);
   }, [pathname]);
+
+  // Where a signed-out visitor first came from, for the account they may make (tracking/journey.ts).
+  useEffect(() => {
+    if (status !== "unauthenticated" || !pathname || UNTRACKED.test(pathname)) return;
+    noteFirstTouch();
+  }, [status, pathname]);
 
   useEffect(() => {
     if (!on || !pathname) return;

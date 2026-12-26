@@ -5,11 +5,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import LoginForm from "./LoginForm";
 import SignupForm from "./SignupForm";
+import { promptOpened, type SigninPrompt } from "@/app/lib/tracking/journey";
 
 type AuthView = "login" | "signup";
 
 interface AuthModalContextType {
-  openAuthModal: (view?: AuthView, destination?: string) => void;
+  /** `via`: which sign-in prompt opened it, for the admin's prompt conversion (tracking/journey.ts). */
+  openAuthModal: (view?: AuthView, destination?: string, via?: SigninPrompt) => void;
   closeAuthModal: () => void;
 }
 
@@ -23,7 +25,8 @@ export const AuthModalProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   const [destination, setDestination] = useState<string | null>(null);
 
-  const openAuthModal = useCallback((nextView: AuthView = "login", nextDestination?: string) => {
+  const openAuthModal = useCallback((nextView: AuthView = "login", nextDestination?: string, via?: SigninPrompt) => {
+    promptOpened(via);
     setDestination(nextDestination?.startsWith("/") && !nextDestination.startsWith("//") ? nextDestination : null);
     setView(nextView);
     setOpen(true);

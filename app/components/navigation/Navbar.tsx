@@ -84,7 +84,7 @@ const SignInButton = () => {
     );
   }
   return (
-    <button type="button" onClick={() => openAuthModal("login")} className={target}>
+    <button type="button" onClick={() => openAuthModal("login", undefined, "navbar")} className={target}>
       {pill}
     </button>
   );

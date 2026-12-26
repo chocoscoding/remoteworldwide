@@ -11,6 +11,7 @@ import { CheckoutBadge, checkoutWhat } from "@/app/components/ADMIN/analytics/Ch
 import MailPanel from "./MailPanel";
 import Timeline from "./Timeline";
 import GrantPlan from "./GrantPlan";
+import UserJourneyStrip from "@/app/components/ADMIN/analytics/UserJourneyStrip";
 
 // One person: their plan and credits, what they use and how much, where and on what, what they
 // spent credits on, the payments they started and how each ended, their mail (MailPanel.tsx), their
@@ -131,6 +132,12 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
         <StatTile label="Documents" value={counts.documents} />
         <StatTile label="Sign-ins" value={counts.signIns} />
       </div>
+
+      {detail.journey ? (
+        <Panel title="How they got here" className="mb-4">
+          <UserJourneyStrip journey={detail.journey} />
+        </Panel>
+      ) : null}
 
       <Panel title="Grant plan" className="mb-4" aside={<span className="text-xs text-gray-500">runs from now, ends on its own</span>}>
         <GrantPlan userId={user.id} tier={plan.tier} status={plan.status} periodEnd={plan.periodEnd} provider={plan.provider} />

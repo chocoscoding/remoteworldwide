@@ -13,7 +13,7 @@ import { loginWithNext, safeNext } from "@/app/lib/next-url";
  */
 export async function onboardingSession(path: string, next: string) {
   const session = await auth();
-  if (!session?.user) redirect(loginWithNext(withNext(path, next)));
+  if (!session?.user) redirect(loginWithNext(withNext(path, next), "dashboard-gate"));
   if (session.user.deletionDueAt) redirect("/account-deletion");
   if (session.user.verified === false) redirect("/verify-email");
   return session.user;

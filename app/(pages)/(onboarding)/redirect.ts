@@ -17,6 +17,6 @@ export async function redirectInto(request: Request, path: string): Promise<Resp
   const { search } = new URL(request.url);
   const target = `${path}${search}`;
   const session = await auth().catch(() => null);
-  const location = session?.user ? target : loginWithNext(target);
+  const location = session?.user ? target : loginWithNext(target, "dashboard-gate");
   return new Response(null, { status: 307, headers: { Location: location, "Cache-Control": "no-store" } });
 }

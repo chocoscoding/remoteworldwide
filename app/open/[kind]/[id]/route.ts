@@ -89,7 +89,7 @@ export async function GET(request: Request, props: { params: Promise<{ kind: str
   // the login page and comes straight back here, whatever it names.
   const session = await auth().catch(() => null);
   const userId = session?.user?.id;
-  if (!userId) return redirect(loginWithNext(url.pathname + url.search), url.origin);
+  if (!userId) return redirect(loginWithNext(url.pathname + url.search, "email-link"), url.origin);
 
   if (kind === "file" ? !VAULT_ID.test(id) : !OBJECT_ID.test(id)) return notFound();
   const asked = url.searchParams.get("to") ?? "";

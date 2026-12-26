@@ -134,6 +134,8 @@ export interface AdminUserDetail {
   streakActions: { at: string; kind: string; day: string }[];
   /** Every payment they started, newest first (the last 50). Absent from an older backend. */
   checkouts?: CheckoutBrief[];
+  /** How they got here and whether they paid (journeyTypes.ts). Absent from an older backend. */
+  journey?: import("./journeyTypes").UserJourney | null;
 }
 
 /**

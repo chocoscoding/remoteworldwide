@@ -155,7 +155,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     q: "How do I get started?",
     a: (
       <>
-        <Link href="/signup" className="font-bold underline decoration-secondary2 decoration-2 underline-offset-2 hover:decoration-primary">
+        <Link href="/signup?via=pricing" className="font-bold underline decoration-secondary2 decoration-2 underline-offset-2 hover:decoration-primary">
           Create a free account
         </Link>
         , and you start on Free straight away. Choose a plan whenever you&apos;re ready: you pay by card on Stripe&apos;s secure
@@ -413,7 +413,7 @@ export default async function PricingPage() {
                 {sale ? `Holiday prices on every paid plan end ${lastDay}.` : <>Upgrade when your search picks up, or don&apos;t.</>}
               </p>
               <Link
-                href="/signup"
+                href="/signup?via=pricing"
                 className="group mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-secondary px-7 text-sm font-bold text-primary transition-colors duration-150 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-primary">
                 Create a free account
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />

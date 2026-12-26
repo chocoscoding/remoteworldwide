@@ -24,12 +24,19 @@ import {
   type UserSort,
   type UsersSummary,
 } from "@/app/lib/tracking/types";
+import { JOURNEY_RANGES, type JourneyRange, type JourneySummary } from "@/app/lib/tracking/journeyTypes";
 
 const analytics = <T>(path: string, init: Omit<BackendInit, "session"> = {}) => backend<T>(`/admin/analytics${path}`, { ...init, session: true });
 /** The mail system's analytics (MAIL-BUILD-SPEC.md section 7), behind the same isAdmin. */
 const mailAnalytics = <T>(path: string) => backend<T>(`/admin/mail/analytics${path}`, { session: true });
 
 const int = (value: unknown, fallback: number, min: number, max: number) => Math.min(max, Math.max(min, Math.floor(Number(value)) || fallback));
+
+/** How people reach us and whether they pay: the journey map, heard-from, countries and sign-in prompts. */
+export const getJourney = async (range: JourneyRange = "30") => {
+  await requireAdminAction();
+  return analytics<JourneySummary>(`/journey?range=${(JOURNEY_RANGES as readonly string[]).includes(range) ? range : "30"}`);
+};
 
 export const getActivityOverview = async (days = 30) => {
   await requireAdminAction();

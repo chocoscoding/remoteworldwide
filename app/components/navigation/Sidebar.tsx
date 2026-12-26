@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { Menu, Home, Briefcase, Building, List, User, LogOut, ChevronDown, Book, Globe, LoaderCircle, BotIcon, AudioLines, Sparkles, LifeBuoy, Hourglass, Users, Activity, Megaphone, Mail, Inbox } from "lucide-react";
+import { Menu, Home, Briefcase, Building, List, User, LogOut, ChevronDown, Book, Globe, LoaderCircle, BotIcon, AudioLines, Sparkles, LifeBuoy, Hourglass, Users, Activity, Megaphone, Mail, Inbox, Route } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 // Hover-only prefetch: every link here is a per-user page, so a plain <Link> made one server render
 // per link on every page load (~18 per dashboard view, Vercel logs 2026-12-23).
@@ -28,6 +28,8 @@ const menuItemsForAdmin: MenuItem[] = [
   { name: "Users", icon: Users, path: "/users", section: "users" },
   // What everyone is doing: active people, features, pages, presses, the live feed.
   { name: "Activity", icon: Activity, path: "/activity", section: "activity" },
+  // How people reach us and whether they pay: the journey map, sign-in prompts, heard-from, countries.
+  { name: "Journey", icon: Route, path: "/journey", section: "journey" },
   // Outreach: campaigns, playbooks, offers, templates, audiences, the inbox and mail analytics.
   { name: "Outreach", icon: Mail, path: "/outreach", section: "outreach" },
   {
@@ -139,6 +141,8 @@ const Sidebar = ({ hasAuthorProfile, sttLab, openRequests = 0 }: { hasAuthorProf
       setOpenAccordion("users");
     } else if (pathname.includes("/heroshima/activity")) {
       setOpenAccordion("activity");
+    } else if (pathname.includes("/heroshima/journey")) {
+      setOpenAccordion("journey");
     } else if (pathname.includes("/heroshima/ads")) {
       setOpenAccordion("ads");
     } else {

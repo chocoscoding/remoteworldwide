@@ -6,7 +6,7 @@ import { getBillingOverview } from "@/libs/billing";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
-  if (!session?.user) redirect("/login");
+  if (!session?.user) redirect("/login?via=dashboard-gate");
   // Asked to be deleted: the account is locked until the date it goes, and the only screen it may
   // open is the one that says when — and cancels. The API answers 423 everywhere else, so this
   // redirect is the courtesy, not the enforcement.

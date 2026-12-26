@@ -4,6 +4,7 @@ import React, { FC, useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { bookmarksApi } from "@/app/lib/bookmarks/api";
 import { toast } from "react-toastify";
+import { promptSeen } from "@/app/lib/tracking/journey";
 
 const BookmarkStatus: FC<{ jobId: string; hasUserBookmarked?: boolean; onLogin?: () => void }> = ({ jobId, hasUserBookmarked, onLogin }) => {
   const [isBookmarked, setIsBookmarked] = useState(hasUserBookmarked ?? false);
@@ -55,6 +56,7 @@ const BookmarkStatus: FC<{ jobId: string; hasUserBookmarked?: boolean; onLogin?:
   const toggleBookmark = () => {
     toast.dismiss("bookmarkErr");
     if (status === "unauthenticated") {
+      promptSeen("job-bookmark");
       if (onLogin) { onLogin(); return; }
       toast.error("Sign in to bookmark this job", {
         position: "top-center",

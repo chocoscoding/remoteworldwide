@@ -28,13 +28,20 @@ export function requiresSession(path: string): boolean {
   return path.startsWith("/dashboard") || path === LEGACY_ONBOARDING_PATH || path.startsWith(`${LEGACY_ONBOARDING_PATH}/`);
 }
 
-export function loginWithNext(next: string): string {
-  return next === DEFAULT_NEXT ? "/login" : `/login?next=${encodeURIComponent(next)}`;
+/**
+ * `via` names the sign-in prompt the link sits in (app/lib/tracking/journey.ts SigninPrompt); the
+ * login and signup pages count it as opened. A plain string here so server code needs no import.
+ */
+export function loginWithNext(next: string, via?: string): string {
+  return withViaParam(next === DEFAULT_NEXT ? "/login" : `/login?next=${encodeURIComponent(next)}`, via);
 }
 
-export function signupWithNext(next: string): string {
-  return next === DEFAULT_NEXT ? "/signup" : `/signup?next=${encodeURIComponent(next)}`;
+export function signupWithNext(next: string, via?: string): string {
+  return withViaParam(next === DEFAULT_NEXT ? "/signup" : `/signup?next=${encodeURIComponent(next)}`, via);
 }
+
+const withViaParam = (href: string, via?: string): string =>
+  via && /^[a-z-]{1,30}$/.test(via) ? `${href}${href.includes("?") ? "&" : "?"}via=${via}` : href;
 
 const AUTH_PAGES = ["/login", "/signup"];
 

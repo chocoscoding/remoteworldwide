@@ -68,7 +68,7 @@ function Watch({ company }: { company: Company }) {
   if (status === "loading") return <p>Checking your account…</p>;
   if (status !== "authenticated")
     return (
-      <Link className="rw-btn" href={loginWithNext("/companies/" + company.slug)}>
+      <Link className="rw-btn" href={loginWithNext("/companies/" + company.slug, "discovery")}>
         Sign in to watch {company.name}
       </Link>
     );
@@ -625,7 +625,7 @@ function Planner({ routine }: { routine: boolean }) {
               ? "Choose a CV, daily limit and tailoring policy in your dashboard. Review the routine before authorizing it."
               : "Select a matching role from the job board in your application workspace, then choose your resume."}
           </p>
-          <Link className="rw-btn" href={status === "authenticated" ? href : signupWithNext(href)}>
+          <Link className="rw-btn" href={status === "authenticated" ? href : signupWithNext(href, "discovery")}>
             {routine ? "Review routine" : "Continue to applications"}
             <ArrowUpRight size={16} />
           </Link>

@@ -19,6 +19,8 @@ import { registerRefusal } from "@/app/lib/auth/signup-error";
 import { DEFAULT_NEXT, loginWithNext } from "@/app/lib/next-url";
 import { AuthLogo, GitHubIcon, GoogleIcon } from "./AuthIcons";
 import PasswordStrength from "./PasswordStrength";
+import { CountryField, HeardFromField, useCountryGuess } from "./OriginFields";
+import type { HeardFrom } from "@/app/lib/tracking/journey";
 import {
   AuthDivider,
   AuthFieldError,
@@ -77,6 +79,14 @@ export default function SignupForm({
   // the user is still reading.
   const [passwordTouched, setPasswordTouched] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  // Where they are from and how they found us (owner, 2026-12-26): both required. The country starts
+  // on the one their IP points to, until they pick (app/api/geo).
+  const guess = useCountryGuess();
+  const [countryPick, setCountryPick] = useState("");
+  const country = countryPick || guess || "";
+  const [heardFrom, setHeardFrom] = useState<HeardFrom | "">("");
+  const [heardOther, setHeardOther] = useState("");
+  const [originError, setOriginError] = useState<{ country?: string; heardFrom?: string }>({});
   const [submitting, setSubmitting] = useState(false);
   /** Why the last attempt was refused, shown above the button; cleared when a field changes. */
   const [error, setError] = useState<string | null>(initialError);
@@ -116,6 +126,14 @@ export default function SignupForm({
       setEmailChecked(true);
       return;
     }
+    if (!country) {
+      setOriginError({ country: "Choose the country you are from" });
+      return;
+    }
+    if (!heardFrom || (heardFrom === "other" && !heardOther.trim())) {
+      setOriginError({ heardFrom: "Tell us where you heard about us" });
+      return;
+    }
     if (!strength.meetsRequirements) {
       setPasswordTouched(true);
       setError("Your password doesn't meet the requirements yet");
@@ -139,7 +157,7 @@ export default function SignupForm({
         response = await fetch("/api/users/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ firstName, lastName, email, password }),
+          body: JSON.stringify({ firstName, lastName, email, password, country, heardFrom, heardFromOther: heardFrom === "other" ? heardOther.trim() : undefined }),
         });
       } catch {
         setError("Couldn't reach the server. Check your connection and try again.");
@@ -152,6 +170,14 @@ export default function SignupForm({
       }
       const payload = (await response.json().catch(() => null)) as { message?: string; code?: string } | null;
       if (!response.ok) {
+        if (payload?.code === "country_required") {
+          setOriginError({ country: payload.message ?? "Choose the country you are from" });
+          return;
+        }
+        if (payload?.code === "heard_from_required") {
+          setOriginError({ heardFrom: payload.message ?? "Tell us where you heard about us" });
+          return;
+        }
         const refusal = registerRefusal(payload);
         setEmailRefused(refusal.emailMessage);
         setError(refusal.formMessage);
@@ -335,6 +361,32 @@ export default function SignupForm({
               </p>
             )}
           </div>
+
+          {/* One under the other, each on its own line (owner, 2026-12-26). */}
+          <CountryField
+            error={originError.country}
+            id={`country-${idPrefix}`}
+            label="Country"
+            onChange={(code) => {
+              setCountryPick(code);
+              setOriginError({});
+            }}
+            value={country}
+          />
+          <HeardFromField
+            error={originError.heardFrom}
+            id={`heard-${idPrefix}`}
+            onChange={(value) => {
+              setHeardFrom(value);
+              setOriginError({});
+            }}
+            onOtherChange={(text) => {
+              setHeardOther(text);
+              setOriginError({});
+            }}
+            other={heardOther}
+            value={heardFrom}
+          />
 
           <div className="flex items-center gap-2">
             <Checkbox
