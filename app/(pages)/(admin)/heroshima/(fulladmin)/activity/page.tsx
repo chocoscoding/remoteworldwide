@@ -6,6 +6,7 @@ import { getPageCounts } from "@/libs/sales-admin";
 import { cardRowHref, type ActivityOverview } from "@/app/lib/tracking/types";
 import { BarList, DayColumns, Panel, StatTile } from "@/app/components/ADMIN/analytics/Charts";
 import EventRow from "@/app/components/ADMIN/analytics/EventRow";
+import ActivityTabs from "@/app/components/ADMIN/analytics/ActivityTabs";
 
 // Everything happening on the platform: who is active, what they use, which pages and presses, and
 // the latest things people did. A row of the use, pages, presses and changes cards opens its own
@@ -36,6 +37,7 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ days?: string }>
 
   return (
     <div className="w-full min-h-screen p-4">
+      <ActivityTabs current="everyone" />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Activity</h1>

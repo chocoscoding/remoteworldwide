@@ -47,4 +47,15 @@ export interface UserJourney {
   firstPaidAt: string | null;
   firstPaidKind: string | null;
   firstPaidPlan: string | null;
+  /** Everything on their way, oldest first. Absent from an older backend. */
+  steps?: JourneyStep[];
+}
+
+export type JourneyStepKind = "first-visit" | "prompt" | "signed-up" | "origin" | "first-use" | "checkout" | "paid";
+
+export interface JourneyStep {
+  kind: JourneyStepKind;
+  at: string;
+  title: string;
+  detail: string | null;
 }

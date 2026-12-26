@@ -12,6 +12,7 @@ import MailPanel from "./MailPanel";
 import Timeline from "./Timeline";
 import GrantPlan from "./GrantPlan";
 import UserJourneyStrip from "@/app/components/ADMIN/analytics/UserJourneyStrip";
+import UserJourneyPath from "@/app/components/ADMIN/analytics/UserJourneyPath";
 
 // One person: their plan and credits, what they use and how much, where and on what, what they
 // spent credits on, the payments they started and how each ended, their mail (MailPanel.tsx), their
@@ -134,8 +135,13 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
       </div>
 
       {detail.journey ? (
-        <Panel title="How they got here" className="mb-4">
+        <Panel title="Their journey" className="mb-4" aside={<span className="text-xs text-gray-500">oldest first · times in UTC</span>}>
           <UserJourneyStrip journey={detail.journey} />
+          {detail.journey.steps ? (
+            <div className="mt-4 border-t border-gray-200 pt-4">
+              <UserJourneyPath steps={detail.journey.steps} />
+            </div>
+          ) : null}
         </Panel>
       ) : null}
 
