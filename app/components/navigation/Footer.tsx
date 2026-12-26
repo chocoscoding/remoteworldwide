@@ -6,7 +6,7 @@ import HolidayHat, { holidayHatOn } from "../svg/HolidayHat";
 import { FaTelegram } from "react-icons/fa6";
 import { InstagramIcon, LinkedInIcon, TwitterIcon, socialLink } from "./SocialIcons";
 import CookieSettingsButton from "@/app/components/consent/CookieSettingsButton";
-import { JOB_BROWSE, SITE_NAV } from "@/app/lib/navigation/siteNav";
+import { INTERVIEW_PREP_NAV, JOB_BROWSE, SITE_NAV } from "@/app/lib/navigation/siteNav";
 import { FOOTER_LANDINGS } from "@/app/lib/landing/catalogue";
 
 // The site's crawlable links in columns (owner, 2026-10-15): the navbar's three groups (SITE_NAV, so
@@ -19,6 +19,8 @@ type FooterLink = { title: string; href: string; external?: boolean };
 type FooterSection = { heading: string; links: FooterLink[] };
 
 const FOOTER_ONLY: Record<string, FooterLink[]> = {
+  // In the footer only, not the navbar (owner, 2026-12-26).
+  Features: [INTERVIEW_PREP_NAV],
   Jobs: [{ title: "Daily jobs on Telegram", href: "https://t.me/worldwideremote", external: true }],
   Company: [
     // "Compare" (app/lib/compare/rivals.ts) comes from SITE_NAV's Company group; listed here too it showed twice.

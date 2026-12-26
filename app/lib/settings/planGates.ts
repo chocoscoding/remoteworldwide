@@ -53,6 +53,7 @@ export const ULTRA_GATES = {
 export const FREE_ALLOWANCE_GATES = {
   resumeBuild: { plan: "basic", message: "Building a resume with AI is on Basic and up.", freeMonthly: 1 },
   resumeAi: { plan: "basic", message: "AI help with your resume is on Basic and up.", freeMonthly: 3 },
-  prep: { plan: "pro", message: "Interview prep is on Pro and up.", freeMonthly: 1 },
-  likelyQuestions: { plan: "pro", message: "Likely interview questions is on Pro and up.", freeMonthly: 1 },
+  // Free has one interview prep session in all, not a month (owner, 2026-12-26); the AI service counts it.
+  prep: { plan: "basic", message: "Interview prep is on Basic and up.", freeMonthly: 1 },
+  likelyQuestions: { plan: "basic", message: "Likely interview questions is on Basic and up.", freeMonthly: 1 },
 } as const satisfies Record<string, PlanGateSpec>;

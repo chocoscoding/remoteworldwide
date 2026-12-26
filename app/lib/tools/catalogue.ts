@@ -327,12 +327,12 @@ export const TOOLS: Tool[] = [
       { title: "Practise the weak spots", body: "Start a new session on the questions you want another go at, straight from the report." },
     ],
     cost: {
-      heading: "Try the demo free. Practise monthly on Basic.",
-      body: "Pro and Ultra include more practice. Sessions use AI credits and can last 6, 15 or 25 minutes.",
+      heading: "Your first interview is free. Practise as often as you like on Basic.",
+      body: "Every plan gets the full report. Salary negotiation practice is on Pro and Ultra. Sessions use AI credits and can last 6, 15 or 25 minutes.",
     },
-    priceNote: "Free demo. Basic includes one session a month. Pro and Ultra include full reports.",
+    priceNote: "One full mock interview free. Basic and up practise as often as they like. Salary practice on Pro and Ultra.",
     faq: [
-      { q: "Which plan includes mock interviews?", a: "Free includes a demo. Basic includes one session per month. Pro and Ultra include more practice. Sessions use AI credits." },
+      { q: "Which plan includes mock interviews?", a: "Every plan. Free includes one full mock interview with the full report. Basic and up practise as often as they like, and Pro and Ultra add salary negotiation practice. Sessions use AI credits." },
       { q: "What kinds of interview can I practise?", a: "Behavioural questions, a portfolio walkthrough and a salary conversation, on their own or combined, at three difficulties." },
       { q: "What does the report cover?", a: "Four tabs: Overall (scores, feedback per question and action items), Transcript, Delivery (pace, pauses, filler words, pitch and energy) and Positioning (how you come across, rated in words)." },
       { q: "Is the interview recorded?", a: "Yes, so the report can play back the moments it talks about, alongside a synced transcript." },

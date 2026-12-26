@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useMemo, useState } from "react";
+import { FC, useEffect, useMemo, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Mic, Plus, Search, Target } from "lucide-react";
 import { differenceInCalendarDays, format as formatDate } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ import AddTrackDialog from "./AddTrackDialog";
 import TrackMark from "./TrackMark";
 import TrackStateChip from "./TrackStateChip";
 import { trackState } from "./track-state";
+import { FREE_PREP_FROM, freePrepStep, startsNewTrack } from "@/app/lib/tracking/freePrepFunnel";
 import { BUTTON_ACCENT, BUTTON_SOLID, FIELD_SHELL, ICON_BUTTON, ICON_BUTTON_PRESS, PANEL, RAISED_DARK } from "./prep-styles";
 
 const PAGE_SIZE = 5;
@@ -49,7 +50,11 @@ const PrepIndex: FC<PrepIndexProps> = ({ tracks, now, onOpenTrack, onQuickPracti
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [page, setPage] = useState(1);
-  const [addOpen, setAddOpen] = useState(false);
+  // The free interview prep page's button lands here with the add-a-role dialog open (`?start=new`).
+  const [addOpen, setAddOpen] = useState(startsNewTrack);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("from") === FREE_PREP_FROM) freePrepStep("arrived");
+  }, []);
 
   function setQueryAndResetPage(v: string) {
     setQuery(v);

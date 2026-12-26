@@ -66,7 +66,14 @@ export default async function Home() {
           <ol className="rw-steps">
             <li>Find a role you can take from where you live.</li>
             <li>Check your resume against the posting and tailor your application.</li>
-            <li>Track replies and practise for the interview.</li>
+            <li>
+              <span>
+                Track replies and practise for the interview.{" "}
+                <Link href="/free-interview-prep" className="text-secondary underline decoration-secondary/50 underline-offset-4 hover:decoration-secondary">
+                  Interview prep is free
+                </Link>
+              </span>
+            </li>
           </ol>
         </div>
       </section>

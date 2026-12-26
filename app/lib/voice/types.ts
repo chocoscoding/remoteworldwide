@@ -563,6 +563,8 @@ export interface PrepReportPayload {
   positioning?: PositioningSection;
   /** Absent: analysed before this section existed. */
   diction?: DictionSection;
+  /** Absent: analysed before this section existed. */
+  consistency?: ConsistencySection;
 }
 
 /** A rubric dimension listed instead of scored: its gate, and a line to show. */
@@ -763,6 +765,34 @@ export interface DictionSection {
 export interface DictionCleaner {
   turnId: string;
   text: string;
+}
+
+/**
+ * The consistency check: what was said against the candidate's own record (resume, profile,
+ * what they sent on the application) and the posting. Both sides of a flag are quoted word for
+ * word. `checked` empty means there was nothing to check against, never "all clear".
+ */
+export const CONSISTENCY_SOURCES = ["resume", "application", "profile", "posting"] as const;
+export type ConsistencySource = (typeof CONSISTENCY_SOURCES)[number];
+
+export interface ConsistencyFlag {
+  id: string;
+  quote: string;
+  turnId: string;
+  question?: string;
+  atMs?: number;
+  endMs?: number;
+  source: ConsistencySource;
+  record: string;
+  note: string;
+  fix: string;
+}
+
+export interface ConsistencySection {
+  status: ReportSectionStatus;
+  failure: ReportSectionFailure | null;
+  checked: ConsistencySource[];
+  flags: ConsistencyFlag[];
 }
 
 // ---------------------------------------------------------------------------

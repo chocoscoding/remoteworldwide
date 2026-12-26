@@ -40,6 +40,7 @@ export async function sitemapSection(
       "/mcp",
       "/sprint",
       "/land-this-role",
+      "/free-interview-prep",
       "/terms",
       "/privacy-policy",
       "/how-we-list-jobs",

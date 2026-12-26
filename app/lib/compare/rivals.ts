@@ -99,7 +99,7 @@ export const RWW_CELLS: Cells = {
   tracker: { has: true, text: "On every plan, Free included." },
   interview: {
     has: true,
-    text: "Try a free demo. Basic includes one mock interview a month. Pro and Ultra add delivery analysis and full reports.",
+    text: "One full mock interview free, report included. Basic and up practise as often as they like. Salary negotiation practice on Pro and Ultra.",
   },
   extension: { has: true, text: "Chrome: fills application forms from your profile and saved answers, only after you click. Every plan." },
   human: {

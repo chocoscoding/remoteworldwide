@@ -285,6 +285,8 @@ export interface FreeAllowance {
   allowance: number;
   used: number;
   left: number;
+  /** Free's interview prep: one session in all, never back next month (owner, 2026-12-26). */
+  lifetime?: boolean;
 }
 
 /** GET /api/ai/plan/usage: only the features the account is below; empty from Pro up or when unknown. */
@@ -297,7 +299,9 @@ export interface FreeUsage {
 
 /** "1 of 1 free interview prep session used this month" style counter text, kept short. */
 export const freeLeftLabel = (a: FreeAllowance, noun: string): string =>
-  a.left > 0 ? `${a.left} of ${a.allowance} free ${noun} left this month` : `You've used this month's free ${noun}`;
+  a.lifetime
+    ? a.left > 0 ? `Your free ${noun} is ready` : `You've used your free ${noun}`
+    : a.left > 0 ? `${a.left} of ${a.allowance} free ${noun} left this month` : `You've used this month's free ${noun}`;
 
 /** When this month's free uses come back: the 1st of next month (UTC), as "Nov 1". */
 export const freeResetsLabel = (month: string): string => {

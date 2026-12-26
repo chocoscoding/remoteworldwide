@@ -121,14 +121,14 @@ describe("the comparison table's gates", () => {
     assert.deepEqual(row("Resume builder").values, { free: "1 resume", basic: "Unlimited", pro: "Unlimited", ultra: "Unlimited" });
   });
 
-  it("offers a demo on Free, one Basic mock and full feedback on Pro", () => {
-    assert.deepEqual(plansWith("Likely interview questions"), ["basic","pro","ultra"]);
-    assert.deepEqual(row("Voice mock interviews").values, { free:"Demo", basic:"1 a month" });
-    for (const label of ["Delivery analysis", "Positioning, diction and grammar", "Salary negotiation prep"])
-      assert.deepEqual(plansWith(label), ["pro","ultra"]);
+  it("offers one full interview on Free, full prep from Basic and salary practice on Pro", () => {
+    assert.equal(row("Likely interview questions").plans, "all");
+    assert.deepEqual(row("Voice mock interviews").values, { free: "1 free session" });
+    for (const label of ["Full interview reports", "Delivery analysis", "Positioning, diction and grammar"]) assert.equal(row(label).plans, "all", label);
+    assert.deepEqual(plansWith("Salary negotiation prep"), ["pro","ultra"]);
     const interviews = ESTIMATOR_ITEMS.find(item => item.key === "interviews");
-    assert.deepEqual(interviews.plans, ["basic","pro","ultra"]);
-    assert.deepEqual(interviews.limits, {basic:1});
+    assert.equal(interviews.plans, undefined);
+    assert.deepEqual(interviews.limits, { free: 1 });
   });
 
   it("Ultra: recommendations to partner companies, the human CV review and priority support", () => {
@@ -187,9 +187,12 @@ describe("the tiers on the site", () => {
   });
 
   it("count free uses in plain words, back on the 1st", () => {
-    const a = { feature: "prep", plan: "pro", allowance: 1, used: 0, left: 1 };
-    assert.equal(freeLeftLabel(a, "interview prep session"), "1 of 1 free interview prep session left this month");
-    assert.equal(freeLeftLabel({ ...a, used: 1, left: 0 }, "interview prep session"), "You've used this month's free interview prep session");
+    const a = { feature: "likelyQuestions", plan: "basic", allowance: 1, used: 0, left: 1 };
+    assert.equal(freeLeftLabel(a, "set of likely questions"), "1 of 1 free set of likely questions left this month");
+    assert.equal(freeLeftLabel({ ...a, used: 1, left: 0 }, "set of likely questions"), "You've used this month's free set of likely questions");
+    const once = { feature: "prep", plan: "basic", allowance: 1, used: 0, left: 1, lifetime: true };
+    assert.equal(freeLeftLabel(once, "interview prep session"), "Your free interview prep session is ready");
+    assert.equal(freeLeftLabel({ ...once, used: 1, left: 0 }, "interview prep session"), "You've used your free interview prep session");
     assert.equal(freeResetsLabel("2026-10"), "Nov 1");
     assert.equal(freeResetsLabel("2026-12"), "Jan 1");
   });
@@ -252,8 +255,8 @@ describe("the AI service's gates (remoteworldwideai services/planService.ts)", {
     ["app/(pages)/(dashboard)/dashboard/resume/Client.tsx", "FREE_ALLOWANCE_GATES.resumeBuild", "resumeBuildService.ts", /requireTierOrFree\(\w+, "basic", "Building a resume with AI", "resumeBuild"\)/],
     ["app/components/dashboard/resume/ResumeScreenBody.tsx", "FREE_ALLOWANCE_GATES.resumeAi", "suggestionService.ts", /requireTierOrFree\([\w.]+, "basic", "AI help with your resume", "resumeHelp"\)/],
     ["app/(pages)/(dashboard)/dashboard/resume/Client.tsx", "usePlanLock", "planService.ts", /upgrade to Basic to build more\.", "basic", tier\)/],
-    ["app/components/dashboard/prep/PrepSetup.tsx", "FREE_ALLOWANCE_GATES.prep", "prepSessionService.ts", /requireTierOrFree\(\w+, "pro", "Interview prep", "prep"\)/],
-    ["app/components/dashboard/prep/LikelyQuestions.tsx", "FREE_ALLOWANCE_GATES.likelyQuestions", "likelyQuestionService.ts", /requireTierOrFree\(\w+, "pro", "Likely interview questions", "likelyQuestions"\)/],
+    ["app/components/dashboard/prep/PrepSetup.tsx", "FREE_ALLOWANCE_GATES.prep", "prepSessionService.ts", /PlanService\.requirePrepStart\(\w+\)/],
+    ["app/components/dashboard/prep/LikelyQuestions.tsx", "FREE_ALLOWANCE_GATES.likelyQuestions", "likelyQuestionService.ts", /requireTierOrFree\(\w+, "basic", "Likely interview questions", "likelyQuestions"\)/],
   ]) {
     it(`${lock.split("/").pop()} locks at the tier ${service} refuses below`, () => {
       assert.ok(site(lock).includes(allows), `${lock} no longer says ${allows}`);

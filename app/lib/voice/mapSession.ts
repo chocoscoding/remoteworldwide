@@ -102,6 +102,7 @@ export function detailToPrepSession(detail: PrepSessionDetail): PrepSession {
     ...(report?.unscoredDimensions ? { unscoredDimensions: report.unscoredDimensions } : {}),
     ...(report?.positioning ? { positioning: report.positioning } : {}),
     ...(report?.diction ? { diction: report.diction } : {}),
+    ...(report?.consistency ? { consistency: report.consistency } : {}),
     mode: detail.mode,
     status: detail.status,
     ...(detail.delivery ? { delivery: detail.delivery } : {}),

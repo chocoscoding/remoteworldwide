@@ -14,6 +14,7 @@ import type {
   BillingState,
   DeliveryReport,
   DeliverySummaryLine,
+  ConsistencySection,
   DictionSection,
   LiveSttProvider,
   PositioningSection,
@@ -151,6 +152,8 @@ export interface PrepSession {
   positioning?: PositioningSection;
   /** The report's Diction and Grammar section. Absent: analysed before it existed. */
   diction?: DictionSection;
+  /** What was said against the CV, the application and the job. Absent: analysed before it existed. */
+  consistency?: ConsistencySection;
   /** The AI service's id for the session. Every session is a saved one now; the field stays optional for the report's own previews. */
   serverId?: string;
   mode?: PrepSessionMode;

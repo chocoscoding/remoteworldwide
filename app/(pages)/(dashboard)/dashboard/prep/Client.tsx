@@ -17,6 +17,7 @@ import { TrackLoadError, TrackLoading } from "@/app/components/dashboard/prep/Pr
 import NotificationBell from "@/app/components/dashboard/notifications/NotificationBell";
 import { announceTrackerChange } from "@/app/components/dashboard/prep/announceTrackerChange";
 import type { CreatePrepTrackInput } from "@/app/lib/prep/types";
+import { freePrepStep } from "@/app/lib/tracking/freePrepFunnel";
 
 const PrepClient: FC = () => {
   const router = useRouter();
@@ -30,6 +31,7 @@ const PrepClient: FC = () => {
   // a track answers with that track, and the page opens it all the same.
   async function handleAddTrack(input: CreatePrepTrackInput) {
     const { track, alreadyTracked, tracker }: AddedTrack = await addTrack(input);
+    freePrepStep("track-added");
     router.push(`/dashboard/prep/${track.id}`);
     // The dialog previewed this; the toast confirms what the server actually did.
     announceTrackerChange({ company: track.company, role: track.role, alreadyTracked, tracker }, () => router.push("/dashboard/tracker"));

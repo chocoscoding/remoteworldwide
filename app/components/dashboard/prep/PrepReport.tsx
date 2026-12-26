@@ -3,8 +3,7 @@
 import { FC, useEffect, useId, useState, type ReactNode } from "react";
 import { usePlanGate } from "@/app/components/dashboard/billing/UpgradeModal";
 import { useFreeUsage } from "@/hooks/queries/useFreeUsage";
-import { freeResetsLabel } from "@/app/lib/settings/types";
-import { FALLBACK_CATALOGUE } from "@/app/lib/pricing/catalogue";
+import { freePrepStep } from "@/app/lib/tracking/freePrepFunnel";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,6 +20,7 @@ import SummaryLines from "./delivery/SummaryLines";
 import type { SessionQuestionRef } from "./report/answerNotes";
 import DeliveryTab from "./report/DeliveryTab";
 import FixChecklist from "./report/FixChecklist";
+import ConsistencyCheck from "./report/ConsistencyCheck";
 import PositioningPanel from "./report/PositioningPanel";
 import QuestionByQuestion from "./report/QuestionByQuestion";
 import { deliverySummary, formatScore } from "./report/reportScales";
@@ -171,6 +171,8 @@ const PrepReport: FC<PrepReportProps> = ({
   // Leaving the report sends the track's checklist for a fresh read: "Add all
   // to my plan" here may have put this report's actions on it.
   useEffect(() => () => void queryClient.invalidateQueries({ queryKey: qk.prep.tracks() }), [queryClient]);
+  // Only for a browser that came from /free-interview-prep, once.
+  useEffect(() => freePrepStep("report-viewed"), []);
 
   // Since last time, only between two full scores: a provisional one is a
   // first read, not a verdict to measure progress against.
@@ -239,6 +241,8 @@ const PrepReport: FC<PrepReportProps> = ({
               onOpen={(pick) => setDetail(pick)}
             />
           )}
+
+          <ConsistencyCheck section={session.consistency} mode={session.mode} poll={sectionsPoll} />
 
           <QuestionByQuestion
             turns={session.transcript}
@@ -399,9 +403,9 @@ const PrepReport: FC<PrepReportProps> = ({
 };
 
 /**
- * The Pro moment (owner, 2026-10-17): a report from this month's free session, read by an account
- * below Pro. One slim line, only once the free session is known to be used; it opens the upgrade
- * popup, which leads with Pro. Nothing on Pro and up, or when the count is unknown.
+ * The upgrade moment: a report from Free's one interview prep session (owner, 2026-12-26: one in
+ * all, reports readable forever). One slim line, only once the free session is known to be used;
+ * it opens the upgrade popup on Basic. Nothing on Basic and up, or when the count is unknown.
  */
 const ProPrepNudge: FC = () => {
   const usage = useFreeUsage();
@@ -414,23 +418,22 @@ const ProPrepNudge: FC = () => {
       data-pro-nudge
       className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#222325] px-5 py-3.5 text-white">
       <p className="min-w-0 flex-[1_1_280px] text-[13px] leading-relaxed text-white/75">
-        <b className="font-bold text-white">That was this month&apos;s free session.</b> Practise the fixes before the real interview: Pro has no monthly cap on
-        sessions, and gives you {PRO_CREDITS_LINE}. Your next free one is on {freeResetsLabel(usage.month)}.
+        <b className="font-bold text-white">That was your free session.</b> Practise the fixes before the real interview: Basic lets you practise as
+        often as you like, and this report stays yours either way.
       </p>
       <button
         type="button"
-        onClick={() =>
-          openUpgrade({ kind: "plan", requiredPlan: "pro", message: "You've used this month's free interview prep session. Interview prep is on Pro and up." })
-        }
+        onClick={() => {
+          freePrepStep("upgrade-pressed");
+          openUpgrade({ kind: "plan", requiredPlan: "basic", message: "You've used your free interview prep session. Upgrade to Basic to practise as often as you like." });
+        }}
         className="inline-flex h-9 flex-none cursor-pointer items-center rounded-lg bg-[#e1f073] px-4 text-[13px] font-extrabold text-[#222325] br-shadow-press">
-        Get Pro
+        Get Basic
       </button>
     </aside>
   );
 };
 
-/** Pro's monthly credits in words, from the fallback catalogue the pricing page also reads. */
-const PRO_CREDITS_LINE = `${FALLBACK_CATALOGUE.plans.find((p) => p.key === "pro")?.monthlyCredits ?? 200} credits a month`;
 
 /** The mockup's tab size: taller and wider than the bar's default. */
 const TAB_CLASS = "px-[18px] py-2.5 text-[13px]";

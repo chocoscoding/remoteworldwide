@@ -17,6 +17,7 @@ import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-q
 import { toast } from "sonner";
 import { BackendError, apiMessage } from "@/app/lib/api/core";
 import { qk } from "@/app/lib/query/keys";
+import { freePrepStep } from "@/app/lib/tracking/freePrepFunnel";
 import {
   createPrepSession,
   deletePrepSession,
@@ -58,7 +59,11 @@ export function useCreatePrepSession() {
   const queryClient = useQueryClient();
   return useMutation<CreatePrepSessionResult, unknown, CreatePrepSessionInput>({
     mutationFn: createPrepSession,
-    onSuccess: () => refreshLists(queryClient),
+    onSuccess: () => {
+      refreshLists(queryClient);
+      // Counted only for a browser that came from /free-interview-prep (tracking/freePrepFunnel.ts).
+      freePrepStep("session-started");
+    },
     onError: (error) => {
       if (insufficientCreditsOf(error)) refreshBalance(queryClient);
     },

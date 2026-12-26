@@ -465,7 +465,7 @@ const SECTIONS_POLL = {
 
 /** A shown report with a section still being written. An absent section (an older session) is not pending: it never arrives. */
 const sectionsPending = (detail: PrepSessionDetail): boolean =>
-  layoutOf(detail) === "report" && (detail.report?.positioning?.status === "pending" || detail.report?.diction?.status === "pending");
+  layoutOf(detail) === "report" && (detail.report?.positioning?.status === "pending" || detail.report?.diction?.status === "pending" || detail.report?.consistency?.status === "pending");
 
 /** The wait so far, as a poll interval: the session query's own quick-then-slower rate, then twice a minute once late. */
 const sectionsInterval = (waitedMs: number): number =>

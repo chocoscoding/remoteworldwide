@@ -24,18 +24,20 @@ const FreeUsesNote: FC<{ feature: FreeFeature; noun: string; tone?: "light" | "d
       data-free-uses={feature}
       className={cn("text-xs leading-relaxed tabular-nums", tone === "dark" ? "text-white/55" : "text-black/50", className)}>
       {freeLeftLabel(allowance, noun)}
-      {spent ? `. More on ${freeResetsLabel(usage.month)}, or ` : ". "}
+      {spent ? (allowance.lifetime ? ". " : `. More on ${freeResetsLabel(usage.month)}, or `) : ". "}
       <button
         type="button"
         onClick={() =>
           openUpgrade({
             kind: "plan",
             requiredPlan: allowance.plan,
-            message: spent ? `You've used this month's free ${noun}. ${plan} and up have no monthly cap.` : `${plan} and up have no monthly cap on this.`,
+            message: allowance.lifetime
+              ? spent ? `You've used your free ${noun}. ${plan} and up have no cap.` : `${plan} and up have no cap on this.`
+              : spent ? `You've used this month's free ${noun}. ${plan} and up have no monthly cap.` : `${plan} and up have no monthly cap on this.`,
           })
         }
         className={cn("cursor-pointer font-bold underline underline-offset-2", tone === "dark" ? "text-[#e1f073]" : "text-primary")}>
-        {spent ? `upgrade now` : `No cap on ${plan}`}
+        {spent ? (allowance.lifetime ? `Upgrade to ${plan}` : `upgrade now`) : `No cap on ${plan}`}
       </button>
     </p>
   );

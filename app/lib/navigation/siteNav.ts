@@ -49,6 +49,12 @@ export const SITE_NAV: SiteNavGroup[] = [
  * for the same reason as the feature pages; tests/site-nav.test.mjs checks each one is a real
  * landing page.
  */
+/**
+ * The free interview prep page (owner, 2026-12-26): linked from the footer only, not the navbar
+ * or its Features list ("remove interview prep from navbar and put on footer").
+ */
+export const INTERVIEW_PREP_NAV: SiteNavLink = { title: "Free interview prep", href: "/free-interview-prep" };
+
 export const JOB_BROWSE: { label: string; links: SiteNavLink[] }[] = [
   {
     label: "Browse by region",

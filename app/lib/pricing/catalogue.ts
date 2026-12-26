@@ -207,7 +207,7 @@ export const FALLBACK_CATALOGUE: PricingCatalogue = {
       interval: "month",
       monthlyCredits: 15,
       prioritySupport: false,
-      features: ["Search and save jobs worldwide","Autofill from your profile and track applications","1 resume, 1 cover letter and 3 monthly fit checks","Connect your AI assistant with MCP","15 AI credits a month"],
+      features: ["Search and save jobs worldwide","Autofill from your profile and track applications","1 resume, 1 cover letter and 3 monthly fit checks","1 free interview prep with the full report","Connect your AI assistant with MCP","15 AI credits a month"],
     },
     {
       key: "basic",
@@ -219,7 +219,7 @@ export const FALLBACK_CATALOGUE: PricingCatalogue = {
       interval: "month",
       monthlyCredits: 100,
       prioritySupport: false,
-      features: ["Everything in Free, without ads","Unlimited resumes and cover letters","AI form answers and detailed ATS feedback","Daily matches and 1 Agent project","1 mock interview a month","100 AI credits a month"],
+      features: ["Everything in Free, without ads","Unlimited resumes and cover letters","AI form answers and detailed ATS feedback","Daily matches and 1 Agent project","Interview prep with full reports","100 AI credits a month"],
     },
     {
       key: "pro",
@@ -231,7 +231,7 @@ export const FALLBACK_CATALOGUE: PricingCatalogue = {
       interval: "month",
       monthlyCredits: 200,
       prioritySupport: false,
-      features: ["Everything in Basic","Referral contacts and hiring intelligence","AI applications with your approval","5 Agent projects and 3 active routines","Full interview reports and salary practice","200 AI credits a month"],
+      features: ["Everything in Basic","Referral contacts and hiring intelligence","AI applications with your approval","5 Agent projects and 3 active routines","Salary negotiation prep","200 AI credits a month"],
     },
     {
       key: "ultra",
@@ -309,7 +309,7 @@ export interface EstimatorItem {
 export const ESTIMATOR_ITEMS: EstimatorItem[] = [
   { key: "applications", label: "AI-assisted applications", unit: "job", credits: 4, max: 80, initial: 10, plans: ["pro","ultra"] },
   { key: "letters", label: "Cover letters", unit: "letter", credits: 2, max: 40, initial: 10, limits: { free: 1 } },
-  { key: "interviews", label: "Voice mock interviews", unit: "interview", credits: 5, max: 30, initial: 6, plans: PAID_PLANS, limits: { basic: 1 } },
+  { key: "interviews", label: "Voice mock interviews", unit: "interview", credits: 5, max: 30, initial: 6, limits: { free: 1 } },
 ];
 
 export interface FeatureRow {
@@ -420,11 +420,11 @@ export const FEATURE_GROUPS: { title: string; rows: FeatureRow[] }[] = [
     title: "Interview prep",
     rows: [
       { label: "Prep tracks for each role", note: "Built on the real posting, synced with your tracker", plans: "all" },
-      { label: "Likely interview questions", note: "A tailored set for the role", plans: PAID_PLANS, values: { basic: "1 set a month" } },
-      { label: "Voice mock interviews", note: "Practise out loud with your likely interviewer", plans: "all", values: {free:"Demo",basic:"1 a month"} },
-      { label: "Interview reports", plans: "all", values: { free:"Preview",basic:"Basic",pro:"Full",ultra:"Full" } },
-      { label: "Delivery analysis", note: "Long pauses, filler words and pitch", plans: ["pro","ultra"] },
-      { label: "Positioning, diction and grammar", note: "Every point backed by a quote from your answers", plans: ["pro","ultra"] },
+      { label: "Likely interview questions", note: "A tailored set for the role", plans: "all", values: { free: "1 set a month" } },
+      { label: "Voice mock interviews", note: "Practise out loud with your likely interviewer", plans: "all", values: { free: "1 free session" }, href: "/free-interview-prep" },
+      { label: "Full interview reports", note: "Yours to reread any time, on every plan", plans: "all" },
+      { label: "Delivery analysis", note: "Long pauses, filler words and pitch", plans: "all" },
+      { label: "Positioning, diction and grammar", note: "Every point backed by a quote from your answers", plans: "all" },
       { label: "Salary negotiation prep", note: "Rehearse the offer conversation for the role", plans: ["pro", "ultra"] },
     ],
   },

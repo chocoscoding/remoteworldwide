@@ -31,6 +31,7 @@ import { usePlanLock } from "@/app/components/dashboard/billing/PlanLock";
 import FreeUsesNote from "@/app/components/dashboard/billing/FreeUsesNote";
 import { usePlanGate } from "@/app/components/dashboard/billing/UpgradeModal";
 import { useFreeUsage } from "@/hooks/queries/useFreeUsage";
+import { freePrepStep } from "@/app/lib/tracking/freePrepFunnel";
 import { FREE_ALLOWANCE_GATES } from "@/app/lib/settings/planGates";
 import SalaryBenchmark from "./SalaryBenchmark";
 
@@ -124,10 +125,10 @@ const PrepSetup: FC<PrepSetupProps> = ({ track, initialFormats, onBack, onOpenQu
   const [salaryContext, setSalaryContext] = useState("");
   const [salaryBenchmarkContext, setSalaryBenchmarkContext] = useState("");
   const [formats, setFormats] = useState<SessionFormat[]>(initialFormats?.length ? initialFormats : ["behavioural"]);
-  // One free session a month below Pro: only the chip says it is a Pro feature, and the AI service's
-  // refusal past the free session opens the upgrade popup.
+  // Free has one session in all (owner, 2026-12-26): only the chip says it is a Basic feature, and
+  // the AI service's refusal past the free session opens the upgrade popup.
   const prepLock = usePlanLock(FREE_ALLOWANCE_GATES.prep);
-  // This month's free session, once it is known to be used: the popup up front, before the mic.
+  // The free session, once it is known to be used: the popup up front, before the mic.
   const freeUsage = useFreeUsage();
   const { allows, openUpgrade } = usePlanGate();
   const prepFree = freeUsage.of("prep");
@@ -292,15 +293,16 @@ const PrepSetup: FC<PrepSetupProps> = ({ track, initialFormats, onBack, onOpenQu
 
   async function startSession() {
     if (blocked || configLoading || resumeBlocked || resumeBusy) return;
-    // Interview prep is on Pro: below it, the upgrade popup rather than a session the AI
-    // service would refuse once the microphone is already asked for.
+    // Salary practice is on Pro, and Free's one session can be used up: the upgrade popup rather
+    // than a session the AI service would refuse once the microphone is already asked for.
     if(formats.includes("salary") && !allows("pro")){
       openUpgrade({kind:"plan",requiredPlan:"pro",message:"Practise salary negotiation on Pro."});
       return;
     }
     if (prepLocked) {
+      freePrepStep("limit-hit");
       if (prepFree?.left === 0)
-        openUpgrade({ kind: "plan", requiredPlan: "pro", message: "You've used this month's free interview prep session. Interview prep is on Pro and up." });
+        openUpgrade({ kind: "plan", requiredPlan: "basic", message: "You've used your free interview prep session. Upgrade to Basic to practise as often as you like." });
       else prepLock.upgrade();
       return;
     }
@@ -318,16 +320,6 @@ const PrepSetup: FC<PrepSetupProps> = ({ track, initialFormats, onBack, onOpenQu
     });
   }
 
-  if(!allows("basic")) return <div className="mx-auto max-w-xl rounded-2xl border border-black/15 bg-white p-6">
-    <button className="text-sm underline" onClick={onBack}>Back to interview prep</button>
-    <h2 className="mt-6 text-2xl font-bold">Try a practice question</h2>
-    <p className="my-4">Tell me about a time a remote teammate disagreed with your approach. What did you do, and what changed?</p>
-    <p className="text-sm">Give yourself one minute to answer out loud. This demo doesn’t record you or use credits.</p>
-    <details className="my-5 rounded-xl bg-[#f9f8f1] p-4"><summary className="cursor-pointer font-semibold">Check your answer</summary>
-      <p className="mt-3 text-sm">Did you explain both perspectives, describe your own decision and give a concrete outcome? Try again with one detail that shows the result.</p>
-    </details>
-    <button className="rounded-xl bg-[#222325] px-5 py-3 font-bold text-white" onClick={()=>openUpgrade({kind:"plan",requiredPlan:"basic",message:"Basic includes one personalised mock interview a month."})}>Practise with Basic</button>
-  </div>;
   return (
     <div className="max-w-[720px] mx-auto flex flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
