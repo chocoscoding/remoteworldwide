@@ -70,7 +70,7 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ range?: string }
             <StatTile label="Country still to say" value={data.countryMissing} hint={`${n(data.countryAnswered)} have answered`} />
           </div>
 
-          <Panel aside={<span className="text-xs text-gray-500">hover for numbers</span>} title="Journey map">
+          <Panel title="Journey map">
             <JourneyMap data={data} />
           </Panel>
 
