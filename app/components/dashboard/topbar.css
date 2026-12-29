@@ -1,0 +1,40 @@
+/* One height for the dashboard headers, the wordmark and the plan overlay.
+   Multi-line bars can grow when their controls wrap. The application wizard
+   has a separate progress row, so only its main row uses this height. */
+.dashboard-shell {
+  --dashboard-bar-height: 3.2rem;
+}
+
+.dashboard-shell > aside > .h-16:first-child,
+.dashboard-shell header.sticky.top-0.h-16,
+.dashboard-shell header.sticky.top-0 > .h-16:first-child {
+  height: var(--dashboard-bar-height);
+}
+
+.dashboard-shell header.sticky.top-0.min-h-16 {
+  min-height: var(--dashboard-bar-height);
+  padding-block: 0.375rem;
+}
+
+.dashboard-shell header.sticky.top-0 {
+  column-gap: 0.75rem;
+}
+
+.dashboard-shell header.sticky.top-0 h1 {
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+
+.dashboard-shell header.sticky.top-0 :is(.gap-3, .gap-4) {
+  column-gap: 0.5rem;
+}
+
+.dashboard-shell header.sticky.top-0 .text-sm {
+  font-size: 0.8125rem;
+}
+
+/* Compact text buttons only. Leave square controls like the bell intact. */
+.dashboard-shell header.sticky.top-0 :is(button, a).h-9:not(.w-9) {
+  height: 2rem;
+  padding-inline: 0.75rem;
+}

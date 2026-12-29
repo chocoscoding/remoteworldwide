@@ -1,11 +1,11 @@
 "use client";
 
-import { type FC } from "react";
-import { ArrowRight, Gift, Flame, Share2, Trophy } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, Check, ChevronRight, Gift, Moon, Plus, Share2, Snowflake, Trophy } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import StickerButton from "@/app/components/dashboard/ui/StickerButton";
+import { cn } from "@/lib/utils";
 import ProgressBar from "@/app/components/dashboard/ui/ProgressBar";
-import { milestoneProgress, nextMilestone, tierFor } from "@/app/lib/dashboard/streak";
+import { addDays, dayKey, dayVisual, fromDayKey, nextUnearnedMilestone, shortDateLabel, tierFor, weekdayIndex } from "@/app/lib/dashboard/streak";
 import { hasWeekToShare } from "@/app/lib/dashboard/week-card";
 import { streakStatus } from "@/app/lib/dashboard/streak-status";
 import { useStreak } from "./StreakContext";
@@ -18,60 +18,158 @@ export interface StreakPanelProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const StreakPanel: FC<StreakPanelProps> = ({ open, onOpenChange }) => {
-  const streak = useStreak();
-  const { current, longest, freezes, freeFreezes, giftsWaiting, loggedToday, openLog, openGifts, weeks, openWeekCard, repair, openRepair, streakLoading, claimed } = streak;
-  const status = streakStatus(streak);
+const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function ThisWeek() {
+  const { todayKey, byKey, goals, current } = useStreak();
+  const today = fromDayKey(todayKey);
+  const monday = addDays(today, -weekdayIndex(today));
   const tier = tierFor(current);
-  const upcoming = nextMilestone(current);
-  const alreadyEarned = claimed.includes(upcoming.days);
-  const shareWeek = hasWeekToShare(weeks?.current) ? "current" : hasWeekToShare(weeks?.previous) ? "previous" : null;
 
   return (
+    <ol className="mt-3 flex justify-between">
+      {weekdays.map((weekday, i) => {
+        const date = addDays(monday, i);
+        const key = dayKey(date);
+        const restDays = goals.restDaysFrom && key < goals.restDaysFrom ? goals.restDaysBefore ?? goals.restDays : goals.restDays;
+        const recorded = byKey.get(key)?.status;
+        const status = key >= todayKey && restDays.includes(i) && (!recorded || recorded === "today" || recorded === "future")
+          ? "rest" : recorded ?? (key > todayKey ? "future" : key === todayKey ? "today" : null);
+        const label = status ? dayVisual(status, tier).label : "No activity";
+        const description = `${shortDateLabel(key)} · ${label}`;
+        const done = status === "logged" || status === "backfilled";
+        return (
+          <li key={key} title={description} aria-current={key === todayKey ? "date" : undefined}
+            className="flex flex-col items-center gap-2 text-[11px] font-semibold text-black/55 aria-[current=date]:text-primary">
+            {weekday}
+            <span className="sr-only">{description}</span>
+            <span aria-hidden className={cn(
+              "grid size-9 place-items-center rounded-full bg-[#f3f4ef] text-[13px] font-bold",
+              done && "bg-secondary text-primary",
+              status === "backfilled" && "border border-dashed border-primary bg-white",
+              status === "freeze" && "bg-blue-50 text-blue-700",
+              key === todayKey && "ring-1 ring-primary ring-offset-2",
+            )}>
+              {done ? <Check className="size-4" /> : status === "rest" ? <Moon className="size-4" />
+                : status === "freeze" ? <Snowflake className="size-4" /> : date.getDate()}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+type View = "overview" | "calendar" | "milestones";
+
+export default function StreakPanel({ open, onOpenChange }: StreakPanelProps) {
+  return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-[#f7f8f2] rounded-[16px] border border-[#222325] p-0 max-w-3xl gap-0 max-h-[92vh] overflow-y-auto scrollbar-neo">
-        <div className="relative overflow-hidden rounded-t-[15px] bg-[#202820] px-6 pb-6 pt-6 text-white sm:px-8">
-          <DialogTitle className="pr-6 text-[10px] font-bold tracking-[0.18em] uppercase text-secondary">Your streak · built one day at a time</DialogTitle>
-          <div className="mt-4 grid grid-cols-[110px_1fr] items-center gap-4 sm:grid-cols-[170px_1fr] sm:gap-6">
-            <StreakEmblem days={current} className="h-[110px] w-[110px] sm:h-[170px] sm:w-[170px]" />
-            <div>
-              <p className="mb-2 text-xs font-semibold text-orange-200">{current === 0 ? "Your fire starts here" : tier.label + " · " + status.label}</p>
-              <div className="flex items-baseline gap-2.5"><span className="text-[60px] font-extrabold leading-none tracking-tight tabular-nums sm:text-[76px]">{streakLoading ? "—" : current}</span><span className="text-lg text-white/60">{current === 1 ? "day" : "days"}</span></div>
-              <DialogDescription className="mt-3 max-w-sm text-sm leading-relaxed text-white/65">{streakLoading ? "Every run begins with one action." : status.detail}</DialogDescription>
-            </div>
-          </div>
-          {!streakLoading && <div className="mt-4 rounded-xl border border-secondary/30 bg-secondary/[0.08] p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div><p className="text-[9px] font-bold uppercase tracking-[0.16em] text-secondary">{alreadyEarned ? "Reach again" : "Your next milestone"}</p><h3 className="mt-1 text-2xl font-bold">{upcoming.label}</h3></div>
-              <div className="text-right"><p className="text-2xl font-bold text-secondary tabular-nums">{upcoming.days - current}<span className="ml-1 text-xs font-medium">{upcoming.days - current === 1 ? "day" : "days"} away</span></p><p className="mt-1 text-[11px] text-white/55">Day {upcoming.days}</p></div>
-            </div>
-            <p className="mb-3 mt-2 text-xs text-white/70">{alreadyEarned ? "You've earned this milestone before. Rebuild your run toward it." : upcoming.giftTier ? "Reach this milestone to reveal your surprise gift." : "Earn your Spark milestone. Your first surprise gift follows at day 7."}</p>
-            <ProgressBar value={milestoneProgress(current)} dark height="h-2" />
-          </div>}
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <StickerButton variant="secondary" size="md" onClick={() => { onOpenChange(false); openLog(); }}><Flame className="h-4 w-4" />{loggedToday ? "Log another action" : current === 0 ? "Earn day one" : "Keep it going"}<ArrowRight className="h-4 w-4" /></StickerButton>
-            <button type="button" className="flex items-center gap-2 rounded-md px-2 py-2 text-xs font-semibold text-white/80 hover:text-secondary" onClick={() => { onOpenChange(false); openGifts(); }}><Gift className="h-4 w-4" />Your gifts{giftsWaiting > 0 && <span className="rounded-full bg-secondary px-1.5 py-0.5 text-primary">{giftsWaiting}</span>}</button>
-            {longest > 0 && <span className="ml-auto flex items-center gap-1.5 text-xs text-white/50"><Trophy className="h-3.5 w-3.5" />Best {longest} days</span>}
-          </div>
-          {repair && <p className="mt-4 text-xs text-white/65">Your previous {repair.brokenStreak}-day run has recovery options. <button type="button" className="font-semibold text-secondary underline underline-offset-2" onClick={() => { onOpenChange(false); openRepair(); }}>View options</button></p>}
-        </div>
-        <div className="px-6 py-6 sm:px-8">
-          <div className="mb-4 flex items-baseline justify-between gap-3"><div><h3 className="text-lg font-bold text-primary">Grow your flame.</h3><p className="mt-1 text-xs text-black/55">New milestones. Bigger gifts. A run worth keeping.</p></div><span className="text-[10px] text-black/45">Rewards earned once</span></div>
-          <StreakRewards />
-          <details className="mt-5 border-t border-black/10 pt-4">
-            <summary className="cursor-pointer text-xs font-semibold text-black/60">Your activity & streak details</summary>
-            <div className="mt-5 grid gap-6 sm:grid-cols-[1fr_220px]">
-              <StreakCalendar />
-              <div className="space-y-4 text-xs leading-relaxed text-black/60">
-                <p><strong className="block text-primary">Backup freezes: {freezes}</strong>{freeFreezes} free this week. A freeze is a last resort for one missed day; it does not earn a streak day.</p>
-                <p>Milestone gifts are revealed when earned. Returning to a milestone does not award the same gift twice.</p>
-                {shareWeek && <button type="button" className="flex items-center gap-2 font-semibold text-primary" onClick={() => { onOpenChange(false); openWeekCard(shareWeek); }}><Share2 className="h-4 w-4" />Share your week</button>}
-              </div>
-            </div>
-          </details>
-        </div>
+      <DialogContent className="max-h-[90dvh] w-[min(460px,94vw)] gap-0 overflow-y-auto rounded-2xl border-primary bg-white p-0 text-primary scrollbar-neo sm:rounded-2xl">
+        <StreakContent close={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
-};
-export default StreakPanel;
+}
+
+// DialogContent unmounts on close, so each visit starts at the overview.
+function StreakContent({ close }: { close: () => void }) {
+  const [view, setView] = useState<View>("overview");
+  const streak = useStreak();
+  const { current, longest, freezes, freeFreezes, giftsWaiting, openLog, openGifts, weeks, openWeekCard, repair, openRepair, claimed } = streak;
+  const status = streakStatus(streak);
+  const next = nextUnearnedMilestone(current, claimed);
+  const remaining = next.days - current;
+  const shareWeek = hasWeekToShare(weeks?.current) ? "current" : hasWeekToShare(weeks?.previous) ? "previous" : null;
+
+  if (view !== "overview") {
+    return (
+      <div className="px-6 pb-5">
+        <div className="sticky top-0 z-10 flex items-center gap-3 bg-white py-4">
+          <button type="button" aria-label="Back to streak" onClick={() => setView("overview")}
+            className="grid size-8 place-items-center rounded-lg hover:bg-black/5">
+            <ArrowLeft className="size-4" />
+          </button>
+          <DialogTitle>{view === "calendar" ? "Activity calendar" : "Milestones"}</DialogTitle>
+        </div>
+        {view === "calendar" ? (
+          <>
+            <StreakCalendar className="mx-auto" />
+            <DialogDescription className="mt-5 border-t border-black/10 pt-4 text-[13px] leading-relaxed text-black/65">
+              <strong className="block text-primary">{freezes} backup {freezes === 1 ? "freeze" : "freezes"} · {freeFreezes} free this week</strong>
+              A freeze protects your streak for a missed day. It doesn’t add a day.
+            </DialogDescription>
+            {shareWeek && (
+              <button type="button" onClick={() => { close(); openWeekCard(shareWeek); }}
+                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold br-plain-press">
+                <Share2 aria-hidden className="size-4" /> Share your week
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <DialogDescription className="mb-2 text-[13px] text-black/65">
+              You earn each reward once. Select a gift to see what’s included.
+            </DialogDescription>
+            <StreakRewards />
+          </>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="flex items-center gap-4 bg-[#222e25] py-6 pl-5 pr-12 text-white">
+        <StreakEmblem days={current} className="size-20 shrink-0" />
+        <div>
+          <DialogTitle className="text-[28px] font-bold leading-tight tracking-tight">{current}-day streak</DialogTitle>
+          <DialogDescription className="mt-1 text-[13px] leading-5 text-white/80">{status.detail}</DialogDescription>
+        </div>
+      </div>
+      <div className="px-6 py-5">
+        {repair && (
+          <button type="button" className="mb-5 flex w-full items-center justify-between rounded-lg bg-[#fff1d2] p-3 text-sm font-bold"
+            onClick={() => { close(); openRepair(); }}>
+            Options for your {repair.brokenStreak}-day streak <ChevronRight aria-hidden className="size-4" />
+          </button>
+        )}
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold">This week</h3>
+          <button type="button" onClick={() => setView("calendar")} className="inline-flex items-center gap-1 py-1 text-xs font-semibold hover:underline">
+            View calendar <ChevronRight aria-hidden className="size-3.5" />
+          </button>
+        </div>
+        <ThisWeek />
+        <div className="mt-5 border-t border-black/10 pt-4">
+          <button type="button" className="group flex w-full items-center justify-between gap-2" onClick={() => setView("milestones")}>
+            <span className="text-sm font-bold">Next milestone · {next.label}</span>
+            <span className="flex items-center gap-1 text-xs font-semibold group-hover:underline">
+              View all <ChevronRight aria-hidden className="size-3.5" />
+            </span>
+          </button>
+          <ProgressBar value={(current / next.days) * 100} className="my-3" />
+          <span className="flex items-center justify-between text-xs text-black/60">
+            <span>{remaining} {remaining === 1 ? "day" : "days"} to go</span>
+            {longest > 0 && (
+              <span className="inline-flex items-center gap-1.5">
+                <Trophy aria-hidden className="size-3.5" /> Best · {longest} {longest === 1 ? "day" : "days"}
+              </span>
+            )}
+          </span>
+        </div>
+        <div className="mt-6 flex items-center gap-3">
+          <button type="button" onClick={() => { close(); openLog(); }}
+            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-secondary text-sm font-bold br-shadow-press">
+            <Plus aria-hidden className="size-4" /> Log an application
+          </button>
+          <button type="button" onClick={() => { close(); openGifts(); }}
+            className="inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold br-plain-press">
+            <Gift aria-hidden className="size-4" /> Gifts
+            {giftsWaiting > 0 && <span className="rounded-full bg-[#f0f1e9] px-2 py-0.5 text-xs">{giftsWaiting}</span>}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}

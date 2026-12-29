@@ -7,8 +7,7 @@
 // Micro-interactions: the chip presses down into its own offset shadow on
 // hover — it slides by exactly the shadow's offset while the shadow collapses
 // to nothing, so it reads as being pushed into the surface rather than
-// sliding across it. The number rolls when it changes, and the flame bursts
-// whenever a day is logged from anywhere in the app.
+// sliding across it. The count rolls when it changes.
 
 import { useState, type FC } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
@@ -16,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { tierFor } from "@/app/lib/dashboard/streak";
 import { streakStatus } from "@/app/lib/dashboard/streak-status";
 import { useStreak } from "./StreakContext";
-import StreakFlame from "./StreakFlame";
+import StreakEmblem from "./StreakEmblem";
 import StreakPanel from "./StreakPanel";
 
 export interface StreakPillProps {
@@ -25,7 +24,7 @@ export interface StreakPillProps {
 
 const StreakPill: FC<StreakPillProps> = ({ className }) => {
   const streak = useStreak();
-  const { current, logPulse, repair, streakLoading } = streak;
+  const { current, repair, streakLoading } = streak;
   const status = streakStatus(streak);
   const label = repair ? "Recovery available" : status.label;
   const reduceMotion = useReducedMotion();
@@ -45,12 +44,12 @@ const StreakPill: FC<StreakPillProps> = ({ className }) => {
         onClick={() => setOpen(true)}
         aria-label={`${current}-day streak. ${label}. Open streak details`}
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer",
-          tier.chip,
-          reduceMotion ? tier.shadow : tier.press,
+          "inline-flex items-center gap-1 rounded-lg pl-1.5 pr-3 py-1 text-[13px] font-bold whitespace-nowrap cursor-pointer",
+          current ? tier.chip : "bg-white text-primary",
+          current ? (reduceMotion ? tier.shadow : tier.press) : (reduceMotion ? "br-shadow" : "br-shadow-press"),
           className,
         )}>
-        <StreakFlame tier={tier} size={15} pulse={logPulse} dimmed={current === 0} />
+        <StreakEmblem days={current} className="mr-0.5 size-7" />
 
         {/* The count rolls up when the streak grows */}
         <span className="relative inline-flex h-4 items-center overflow-hidden tabular-nums">
@@ -66,9 +65,9 @@ const StreakPill: FC<StreakPillProps> = ({ className }) => {
             </motion.span>
           </AnimatePresence>
         </span>
-        <span>{current === 1 ? "day" : "days"}</span>
+        <span>day streak</span>
 
-        {label !== "Secured today" && <span className="hidden sm:inline border-l border-current/25 pl-2 ml-0.5 text-[10px]">{label}</span>}
+        {label !== "Secured today" && <span className="hidden lg:inline border-l border-current/25 pl-2 ml-1 text-[11px] font-medium">{label}</span>}
       </button>
 
       <StreakPanel open={open} onOpenChange={setOpen} />

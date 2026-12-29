@@ -70,7 +70,7 @@ const PlanPageLock: FC<PlanPageLockProps> = ({ gate, title, heading, body, foote
         <Ghost />
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 top-16 z-10 flex items-start justify-center bg-[#f6f6f6]/40 px-4 pt-16 md:pt-24">
+      <div className="absolute inset-x-0 bottom-0 top-[var(--dashboard-bar-height,4rem)] z-10 flex items-start justify-center bg-[#f6f6f6]/40 px-4 pt-16 md:pt-24">
         <div
           ref={card}
           role="dialog"

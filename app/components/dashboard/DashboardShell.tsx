@@ -13,6 +13,7 @@ import type { FC, ReactNode } from "react";
 import type { BillingOverview, Settings } from "@/app/lib/settings/types";
 import { Toaster } from "@/components/ui/sonner";
 import DashboardSidebar from "./DashboardSidebar";
+import "./topbar.css";
 import { SidebarCollapseProvider } from "./SidebarCollapseContext";
 import { ActivityProvider } from "./activity/ActivityProvider";
 import { AnswersProvider } from "./answers/AnswersProvider";
@@ -67,7 +68,7 @@ const DashboardShell: FC<{ settings: Settings; billing: BillingOverview; childre
       {/* Desktop-only workspace: below md the gate covers the screen and the shell is display:none
           (still mounted, so nothing remounts on rotate or resize). Pure CSS, no flash. */}
       <SmallScreenGate />
-      <div className="w-full hidden md:flex">
+      <div className="dashboard-shell w-full hidden md:flex">
         <DashboardSidebar />
         <div className="flex-1 min-w-0">
           {/* Above every screen, never instead of one: setup is guidance, not

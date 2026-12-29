@@ -324,6 +324,14 @@ export function nextMilestone(days: number): StreakMilestone {
   return generatedMilestone(Math.floor(days / TIER_REPEAT_DAYS) + 1);
 }
 
+/** One-time rewards already earned on an earlier run stay earned after a reset. */
+export function nextUnearnedMilestone(current: number, claimed: readonly number[]): StreakMilestone {
+  const earned = new Set(claimed);
+  let next = nextMilestone(current);
+  while (earned.has(next.days)) next = nextMilestone(next.days);
+  return next;
+}
+
 /**
  * Rungs crossed by growing from `from` to `to` that haven't been claimed yet.
  * Returns them in ascending order, so a single jump that clears two rungs
