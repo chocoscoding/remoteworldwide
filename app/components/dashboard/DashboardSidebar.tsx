@@ -14,6 +14,7 @@ import {
   FileText,
   FolderOpen,
   Gift,
+  Hammer,
   HelpCircle,
   Home,
   Kanban,
@@ -98,6 +99,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: "apply", label: "Apply to a job", href: "/dashboard/apply", icon: Send },
       { id: "resume", label: "Resume creator", href: "/dashboard/resume", icon: FileText },
+      { id: "work", label: "My work", href: "/dashboard/work", icon: Hammer },
       { id: "cover", label: "Cover letters", href: "/dashboard/cover", icon: Mail },
       { id: "ats", label: "ATS scorer", href: "/dashboard/ats", icon: ScanSearch },
     ],

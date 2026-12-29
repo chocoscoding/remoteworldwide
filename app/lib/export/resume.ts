@@ -11,6 +11,7 @@
 // Pure: no DOM, no next/font (the registry comes from `font-meta.ts`), so a
 // route handler can build the same file the browser saves.
 
+import { projectLines } from "@/app/lib/resume/project-lines";
 import {
   AlignmentType,
   BorderStyle,
@@ -213,7 +214,9 @@ export function buildResumeDocx(content: ResumeContent, design: ResumeDesign, se
           const link = clean(project.link);
           if (link && /^https?:\/\//i.test(link)) title.push(new TextRun("  "), new ExternalHyperlink({ link, children: [new TextRun({ text: link, color: accent })] }));
           children.push(new Paragraph({ keepNext: true, spacing: { before: 120, after: 20 }, children: title }));
-          if (clean(project.detail)) children.push(new Paragraph({ spacing: { after: 30 }, children: [new TextRun(clean(project.detail))] }));
+          const lines = projectLines(project.detail);
+          if (lines.length > 1) lines.forEach((line) => children.push(bullet(line)));
+          else if (lines[0]) children.push(new Paragraph({ spacing: { after: 30 }, children: [new TextRun(lines[0])] }));
         }
         break;
       }
@@ -333,7 +336,9 @@ export function resumeToMarkdown(content: ResumeContent, sections: SectionConfig
         for (const p of content.projects) {
           if (!clean(p.name) && !clean(p.detail)) continue;
           block.push(`### ${clean(p.name)}${clean(p.link) ? ` (${clean(p.link)})` : ""}`);
-          if (clean(p.detail)) block.push(clean(p.detail));
+          const lines = projectLines(p.detail);
+          if (lines.length > 1) lines.forEach((line) => block.push(`- ${line}`));
+          else if (lines[0]) block.push(lines[0]);
           block.push("");
         }
         break;

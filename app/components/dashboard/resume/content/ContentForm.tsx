@@ -46,6 +46,8 @@ import LinksEditor from "./LinksEditor";
 import EntryListEditor, { type EntrySummary } from "./EntryListEditor";
 import BulletsEditor from "./BulletsEditor";
 import SkillsField from "./SkillsField";
+import AddFromWork from "./AddFromWork";
+import { withWork } from "@/app/lib/work/records";
 import DateRangeField from "./DateRangeField";
 import Collapse from "../controls/Collapse";
 
@@ -347,6 +349,7 @@ const ContentForm: FC<ContentFormProps> = ({
             content.experience.map((e) => e.company.trim() || e.role.trim()),
             "",
           )}`,
+      <>
       <EntryListEditor<ResumeExperienceEntry>
         items={content.experience}
         onChange={(items) => setField("experience", items)}
@@ -380,7 +383,9 @@ const ContentForm: FC<ContentFormProps> = ({
             </div>
           </>
         )}
-      />,
+      />
+      <AddFromWork as="experience" onAdd={(work) => setField("experience", withWork(content.experience.filter((e) => e.role.trim() || e.company.trim() || e.bullets.some((b) => b.trim())), { id: work.id, role: work.title, company: work.organisation, dates: work.dates, bullets: work.bullets }))} />
+      </>,
       {
         meta:
           content.experience.length === 0
@@ -447,6 +452,7 @@ const ContentForm: FC<ContentFormProps> = ({
           content.projects.map((p) => p.name.trim()),
           "None yet",
         ),
+        <>
         <EntryListEditor<ResumeProjectEntry>
           items={content.projects}
           onChange={(items) => setField("projects", items)}
@@ -463,13 +469,15 @@ const ContentForm: FC<ContentFormProps> = ({
                 label="Detail"
                 value={item.detail}
                 onChange={(v) => update({ detail: v })}
-                placeholder="What it does, and your impact"
-                rows={2}
+                placeholder="What it does, and your impact. Start a new line for each bullet."
+                rows={Math.min(8, Math.max(2, item.detail.split("\n").length + 1))}
               />
               <TextField label="Link" value={item.link ?? ""} onChange={(v) => update({ link: v })} placeholder="Optional" />
             </>
           )}
-        />,
+        />
+        <AddFromWork as="project" onAdd={(work) => setField("projects", withWork(content.projects.filter((p) => p.name.trim() || p.detail.trim()), { id: work.id, name: work.title, detail: work.bullets.join("\n"), link: work.link }))} />
+        </>,
         { meta: content.projects.length > 0 ? count(content.projects.length, "project") : undefined },
       ),
     );

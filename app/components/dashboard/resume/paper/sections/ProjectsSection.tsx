@@ -2,7 +2,8 @@ import type { FC } from "react";
 import type { ResumeContent } from "@/app/lib/dashboard/types";
 import type { ResumeDesign } from "@/app/lib/dashboard/resume/design-types";
 import { ICON_SETS } from "@/app/lib/dashboard/resume/icon-sets";
-import EntryHeader from "../EntryHeader";
+import EntryHeader, { EntryBullets } from "../EntryHeader";
+import { projectLines } from "@/app/lib/resume/project-lines";
 import { EntryFrame, UnderlinedText } from "../highlight";
 
 export interface ProjectsSectionProps {
@@ -29,7 +30,9 @@ const ProjectsSection: FC<ProjectsSectionProps> = ({ content, design }) => {
         <div key={proj.id} className="relative">
           <EntryFrame entryId={proj.id} />
           <EntryHeader primary={proj.name} secondary="" design={design} />
-          {proj.detail && (
+          {projectLines(proj.detail).length > 1 ? (
+            <EntryBullets items={projectLines(proj.detail)} design={design} />
+          ) : proj.detail && (
             <p className="mt-[2pt] text-[length:var(--r-fs-base)] leading-[var(--r-lh)] text-[color:var(--r-text)]">
               <UnderlinedText at={{ field: "project", entryId: proj.id }} text={proj.detail} />
             </p>

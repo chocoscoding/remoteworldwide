@@ -393,6 +393,7 @@ export const FEATURE_GROUPS: { title: string; rows: FeatureRow[] }[] = [
       { label: "Resume fit checks", plans: "all", values:freeMonthly("3") },
       { label: "Detailed ATS advice and job comparisons", plans: PAID_PLANS },
       { label: "GitHub contributions", plans: "all", values:{free:"Preview"} },
+      { label: "Projects turned into CV entries", note: "From a chat folder, a repository or GitHub", plans: "all", values: { free: "1 project", basic: "3 projects", pro: "Unlimited", ultra: "Unlimited" } },
       { label: "Career Evidence Library", plans: ["pro","ultra"] },
       { label: "Automatic CV selection", plans: PAID_PLANS },
       { label: "Bulk CV tailoring", plans: ["ultra"] },
