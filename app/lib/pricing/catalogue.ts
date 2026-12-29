@@ -205,9 +205,9 @@ export const FALLBACK_CATALOGUE: PricingCatalogue = {
       priceCents: 0,
       currency: "USD",
       interval: "month",
-      monthlyCredits: 15,
+      monthlyCredits: 10,
       prioritySupport: false,
-      features: ["Search and save jobs worldwide","Autofill from your profile and track applications","1 resume, 1 cover letter and 3 monthly fit checks","1 free interview prep with the full report","Connect your AI assistant with MCP","15 AI credits a month"],
+      features: ["Search and save jobs worldwide","Autofill from your profile and track applications","1 resume, 1 cover letter and 3 monthly fit checks","1 free interview prep with the full report","Connect your AI assistant with MCP","10 AI credits a month"],
     },
     {
       key: "basic",

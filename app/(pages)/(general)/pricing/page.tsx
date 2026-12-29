@@ -93,7 +93,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   {q:"Does referral search use credits?", a:"You can draft a referral request for free. Contact searches start on Pro and can use credits. A search that finds no contacts costs nothing."},
   {
     q: "What do I get on Free?",
-    a: "The job board, autofill from your profile and saved answers, application tracking and drafts, one resume and one cover letter, and 15 AI credits a month, topped back up to 15 at the start of each month. You can check your resume against three jobs a month and get five Agent replies. Basic adds AI answers and daily planning. Pro adds referral research and applications you approve.",
+    a: "The job board, autofill from your profile and saved answers, application tracking and drafts, one resume and one cover letter, and 10 AI credits a month, topped back up to 10 at the start of each month. You can check your resume against three jobs a month and get five Agent replies. Basic adds AI answers and daily planning. Pro adds referral research and applications you approve.",
   },
   {
     q: "Is autofill on every plan?",
@@ -409,7 +409,7 @@ export default async function PricingPage() {
                 Not ready to pick? <span className="text-secondary">Start free.</span>
               </h2>
               <p className="mx-auto mt-4 max-w-[520px] text-white/75">
-                15 credits a month, no card needed.{" "}
+                10 credits a month, no card needed.{" "}
                 {sale ? `Holiday prices on every paid plan end ${lastDay}.` : <>Upgrade when your search picks up, or don&apos;t.</>}
               </p>
               <Link
