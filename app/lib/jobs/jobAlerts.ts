@@ -1,6 +1,6 @@
 // "Jobs like this by email" on the public job page: what this browser remembers about it, and the
-// request that joins the list. Kept apart from the component so both places on the page (the box
-// under the job and the slide-in) read one answer.
+// request that joins the list. Kept apart from the component so both places on the page (the strip
+// under its buttons and the slide-in) read one answer.
 
 const STATE_KEY = "rww:job-alerts";
 const VIEWED_KEY = "rww:job-alerts-viewed";

@@ -3,6 +3,7 @@ import { cache } from "react";
 import Link from "next/link";
 import type { JobAndCompany } from "@/types/main";
 import OneJobClient from "./Client";
+import { JobAlertBox } from "@/app/components/main/job/JobAlerts";
 import { absoluteUrl, breadcrumbJsonLd, jsonLd } from "@/app/lib/seo";
 import { jobPostingJsonLd } from "@/app/lib/jobs/jobPostingJsonLd";
 import { isJobLive, isJobIndexable, effectiveExpiry } from "@/app/lib/jobs/jobLifetime";
@@ -63,9 +64,10 @@ export async function Listing({ slug }: { slug: string }) {
     {live && facts ? <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(jobPostingJsonLd(job,facts))}} /> : null}
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(breadcrumbs)}} />
     <OneJobClient Job={job} />
-    <nav className="mx-auto flex max-w-[1200px] flex-wrap gap-4 px-4 py-8" aria-label="Browse more jobs">
+    <nav className="mx-auto flex max-w-[1280px] flex-wrap gap-4 px-4 py-8 md:px-6 min-[1101px]:px-8" aria-label="Browse more jobs">
       <Link href="/jobs" className="inline-flex items-center justify-center rounded-full border-2 border-black bg-secondary px-5 py-3 text-sm font-bold text-black shadow-[3px_3px_0_0_#000] transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black active:translate-y-0.5 motion-reduce:transition-none">Browse all open jobs</Link>
       <Link href={`/companies/${job.company.slug}`} className="inline-flex items-center justify-center rounded-full border-2 border-black bg-white px-5 py-3 text-sm font-bold text-black shadow-[3px_3px_0_0_#000] transition-transform hover:-translate-y-0.5 hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black active:translate-y-0.5 motion-reduce:transition-none">More jobs at {job.company.name}</Link>
     </nav>
+    <JobAlertBox key={job.id} job={{ id: job.id, slug: job.slug, category: job.category }} />
   </>;
 }

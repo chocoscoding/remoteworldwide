@@ -1,11 +1,12 @@
 "use client";
 
-// "Jobs like this by email" for signed-out visitors on a public job page: a box under the job, and
-// the same form once as a slide-in on the second job of a visit. The slide-in never covers the page,
+// "Jobs like this by email" for signed-out visitors on a public job page: a full-width strip
+// under the page's buttons, and the same form once as a slide-in on the second job of a visit. The slide-in never covers the page,
 // takes focus or opens over a dialog, and stays away for 30 days once closed. The list and its mails:
 // the backend's services/mail/jobAlertService.ts.
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useSession } from "next-auth/react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { countEvent } from "@/app/lib/tracking/count";
@@ -64,7 +65,7 @@ function AlertForm({ job, place, onJoined }: { job: AlertJob; place: "box" | "sl
   };
 
   return (
-    <form onSubmit={submit} noValidate className="mt-4">
+    <form onSubmit={submit} noValidate className={place === "box" ? "w-full sm:w-auto sm:min-w-0 sm:max-w-[520px] sm:flex-1" : "mt-4"}>
       <div className={cn("flex flex-col gap-2", place === "box" && "sm:flex-row")}>
         <label className="sr-only" htmlFor={id}>
           Email address
@@ -110,23 +111,31 @@ const Joined = () => (
 
 const useRemembered = () => useSyncExternalStore(onJobAlertsChange, readJobAlerts, () => null);
 
-/** The box under the job. Gone for someone already on the list, except to say so on the page they joined on. */
+/** The strip as wide as the job and its sidebar (JobPage.module.css .layout). Signed out only, and gone for someone already on the list, except to say so on the page they joined on. */
 export function JobAlertBox({ job }: { job: AlertJob }) {
   const remembered = useRemembered();
   const [joinedHere, setJoinedHere] = useState(false);
-  if (remembered === "joined" && !joinedHere) return null;
+  const { status } = useSession();
+  if (status !== "unauthenticated" || (remembered === "joined" && !joinedHere)) return null;
   return (
-    <section id={BOX_ID} aria-label="Jobs by email" className="relative mt-8 rounded-2xl border border-[#222325] bg-[#f9f8f1] p-5 text-[#222325]">
-      {joinedHere ? (
-        <Joined />
-      ) : (
-        <>
-          <h2 className="text-lg font-extrabold leading-tight">{heading(job)}</h2>
-          <p className="mt-1 text-sm text-black/65">New remote roles, once a week. Unsubscribe any time.</p>
-          <AlertForm job={job} place="box" onJoined={() => setJoinedHere(true)} />
-        </>
-      )}
-    </section>
+    <div className="mx-auto max-w-[1280px] px-4 pb-10 md:px-6 min-[1101px]:px-8">
+      <section
+        id={BOX_ID}
+        aria-label="Jobs by email"
+        className="relative flex flex-col gap-4 rounded-2xl bg-white p-5 text-[#222325] br-bold br-lime sm:min-h-24 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-8">
+        {joinedHere ? (
+          <Joined />
+        ) : (
+          <>
+            <div className="min-w-0">
+              <h2 className="text-lg font-extrabold leading-tight">{heading(job)}</h2>
+              <p className="mt-1 text-sm text-black/65">Once a week. Unsubscribe any time.</p>
+            </div>
+            <AlertForm job={job} place="box" onJoined={() => setJoinedHere(true)} />
+          </>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -154,6 +163,18 @@ export function JobAlertSlideIn({ job }: { job: AlertJob }) {
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
+  // One form at a time: it steps aside once the strip is on screen, unless they are using it.
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const strip = open ? document.getElementById(BOX_ID) : null;
+    if (!strip) return;
+    const watch = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && !panel.current?.contains(document.activeElement)) setOpen(false);
+    });
+    watch.observe(strip);
+    return () => watch.disconnect();
+  }, [open]);
+
   if (!open) return null;
 
   const close = () => {
@@ -166,6 +187,7 @@ export function JobAlertSlideIn({ job }: { job: AlertJob }) {
 
   return (
     <aside
+      ref={panel}
       aria-label="Jobs by email"
       onKeyDown={(event) => {
         if (event.key === "Escape") close();
