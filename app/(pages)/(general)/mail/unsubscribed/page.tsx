@@ -34,6 +34,8 @@ export default async function MailUnsubscribedPage({ searchParams }: { searchPar
   const { user, pref, token } = await searchParams;
   const signed = typeof user === "string" && USER_ID.test(user) && typeof pref === "string" && PREF.test(pref) && typeof token === "string" && TOKEN.test(token);
   const phrase = typeof pref === "string" ? PREF_PHRASES[pref] : undefined;
+  // Someone with no account (the backend's /api/mail/unsubscribe): nothing to switch back on in Settings.
+  const subscriber = pref === "subscriber";
 
   return (
     <div className="bg-[#f9f8f1] text-primary px-4 py-16">
@@ -41,11 +43,17 @@ export default async function MailUnsubscribedPage({ searchParams }: { searchPar
         <Eyebrow>Email settings</Eyebrow>
         <h1 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">You&apos;re unsubscribed.</h1>
         <p className="mt-4 text-base leading-relaxed text-primary/70">
-          You won&apos;t get {phrase ?? "these emails"} from us any more. Switch them back on any time in{" "}
-          <Link href="/dashboard/settings/notifications" className="font-semibold text-primary underline decoration-1 underline-offset-2 hover:bg-secondary">
-            your notification settings
-          </Link>
-          .
+          {subscriber ? (
+            "Your address is off our mailing list."
+          ) : (
+            <>
+              You won&apos;t get {phrase ?? "these emails"} from us any more. Switch them back on any time in{" "}
+              <Link href="/dashboard/settings/notifications" className="font-semibold text-primary underline decoration-1 underline-offset-2 hover:bg-secondary">
+                your notification settings
+              </Link>
+              .
+            </>
+          )}
         </p>
 
         {signed ? <UnsubscribeReason user={user} pref={pref} token={token} /> : null}

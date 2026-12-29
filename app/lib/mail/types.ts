@@ -196,6 +196,8 @@ export type AudienceFilter = {
   engagement?: EngagementLevel[];
   clickedCampaignId?: string;
   neverOpened?: boolean;
+  /** Cold: 4 or more mails in 90 days, none opened or clicked, and not seen on the site lately. True only them, false everyone else. */
+  coldReaders?: boolean;
   mailTags?: string[];
   subscriberSources?: string[];
   /** Their situation is any of these ("employed", "unemployed", "student"). */
@@ -216,15 +218,15 @@ export type AudienceFilter = {
 /** The most ids includeIds or excludeIds may hold (OUTREACH-REDESIGN-SPEC.md section 7). */
 export const AUDIENCE_PICK_MAX = 5000;
 
-/** The two fixed audiences: every account, and every account that can get marketing mail now. */
-export type AudienceBuiltIn = "all_users" | "all_outreachable";
-export const AUDIENCE_BUILT_INS: readonly AudienceBuiltIn[] = ["all_users", "all_outreachable"];
+/** The fixed audiences: every account, every account that can get marketing mail now, and those accounts split by whether they still read it. */
+export type AudienceBuiltIn = "all_users" | "all_outreachable" | "engaged_readers" | "cold_readers";
+export const AUDIENCE_BUILT_INS: readonly AudienceBuiltIn[] = ["all_users", "all_outreachable", "engaged_readers", "cold_readers"];
 
 export type MailAudience = {
   id: string;
   name: string;
   filter: AudienceFilter;
-  /** Set on the two fixed audiences (they can't be edited or deleted), null on saved ones. An older backend leaves it out. */
+  /** Set on the fixed audiences (they can't be edited or deleted), null on saved ones. An older backend leaves it out. */
   builtIn: AudienceBuiltIn | null;
   /** People in it, when the backend sends it (the list sends it for the fixed audiences). */
   count?: number;
@@ -330,6 +332,8 @@ export type MailCampaign = {
   abTest: AbTest | null;
   /** Sends again every week: once sent, next week's copy is scheduled. An older backend leaves it out. */
   repeatWeekly?: boolean;
+  /** People asked for it, so the daily and weekly mail limits don't hold it back. An older backend leaves it out. */
+  askedFor?: boolean;
   /** The copy made for next week, once it is. */
   nextCampaignId?: string | null;
   status: CampaignStatus;
@@ -350,6 +354,7 @@ export type CampaignInput = {
   offer: OfferChoice | null;
   abTest: AbTestInput | null;
   repeatWeekly?: boolean;
+  askedFor?: boolean;
 };
 
 /* ----------------------------------------------------------------------------- playbooks */
@@ -364,7 +369,9 @@ export type BuiltInEvent =
   | "resume_added"
   | "application_tracked"
   | "scan_low"
-  | "interview_reached";
+  | "interview_reached"
+  | "apply_unfinished"
+  | "plan_ending";
 export const BUILT_IN_EVENTS: readonly BuiltInEvent[] = [
   "signup",
   "subscriber_added",
@@ -376,6 +383,8 @@ export const BUILT_IN_EVENTS: readonly BuiltInEvent[] = [
   "application_tracked",
   "scan_low",
   "interview_reached",
+  "apply_unfinished",
+  "plan_ending",
 ];
 export const EVENT_LABELS: Record<BuiltInEvent, string> = {
   signup: "Signed up",
@@ -388,6 +397,8 @@ export const EVENT_LABELS: Record<BuiltInEvent, string> = {
   application_tracked: "Tracked an application",
   scan_low: "Scored under 70 on a job",
   interview_reached: "Moved an application to interview",
+  apply_unfinished: "Left an application unfinished for a day",
+  plan_ending: "Cancelled plan ends in 5 days",
 };
 
 export type Trigger =
@@ -533,6 +544,8 @@ export type MailPlaybook = {
   reentry: Reentry;
   goal: Goal;
   holdoutPercent: number;
+  /** Its mails go ahead of the others: only other priority mails count against its limits. An older backend leaves it out. */
+  priority?: boolean;
   steps: Step[];
   seedKey: string | null;
   counts?: PlaybookCounts;
@@ -544,7 +557,7 @@ export type MailPlaybook = {
   updatedAt?: When;
 };
 
-export type PlaybookInput = Pick<MailPlaybook, "name" | "description" | "group" | "trigger" | "entry" | "reentry" | "goal" | "holdoutPercent" | "steps"> & {
+export type PlaybookInput = Pick<MailPlaybook, "name" | "description" | "group" | "trigger" | "entry" | "reentry" | "goal" | "holdoutPercent" | "priority" | "steps"> & {
   key?: string;
 };
 

@@ -51,6 +51,7 @@ const EXIT_REASONS: Record<string, string> = {
   done: "Went through every step",
   stop: "Reached a Stop step",
   user_gone: "Their account is gone",
+  plan_changed: "Their plan changed, so it no longer fits them",
   no_email: "No email address",
   offer_refused: "No offer could be given (they already pay or had one)",
   template_missing: "The mail's template is missing",

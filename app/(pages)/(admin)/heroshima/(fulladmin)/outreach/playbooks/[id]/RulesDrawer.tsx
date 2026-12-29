@@ -3,7 +3,7 @@
 import type { FC, ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import { BUILT_IN_EVENTS, EVENT_LABELS, GOAL_LABELS, PLAN_KEYS, type BuiltInEvent, type Entry, type Goal, type MailAction, type PlaybookInput } from "@/app/lib/mail/types";
-import { BTN, BTN_PRIMARY, ChipPicker, Field, INPUT, INPUT_SM, Segmented } from "@/app/components/mail/ui";
+import { BTN, BTN_PRIMARY, ChipPicker, Field, INPUT, INPUT_SM, Segmented, Switch } from "@/app/components/mail/ui";
 import { numOrUndef } from "@/app/components/mail/format";
 import Drawer from "@/app/components/mail/playbook/Drawer";
 
@@ -67,7 +67,7 @@ const RulesDrawer: FC<{
         </Field>
       </Group>
 
-      <Group title="Only if" hint="Empty means anyone.">
+      <Group title="Only if" hint="Empty means anyone. The plan is checked again before every mail, so someone who pays leaves a Free playbook.">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Account at least, days old">
             <input type="number" min={0} className={`${INPUT} tabular-nums`} value={entry.minAccountAgeDays ?? ""} onChange={(e) => setEntry({ ...entry, minAccountAgeDays: numOrUndef(e.target.value) })} />
@@ -162,6 +162,13 @@ const RulesDrawer: FC<{
           <option value="billing" />
           <option value="onboarding" />
         </datalist>
+      </Group>
+
+      <Group title="Mail limits" hint="For mail tied to something they just did, like leaving checkout. Newsletters won't use up its place.">
+        <div className="flex items-center gap-2.5 text-sm">
+          <Switch checked={form.priority === true} onChange={(priority) => update({ priority })} label="Goes ahead of other mail" />
+          Goes ahead of other mail
+        </div>
       </Group>
 
       <Group title="Goal" hint="Checked before every step. Met = they leave.">

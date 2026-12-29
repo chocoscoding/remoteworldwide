@@ -37,6 +37,7 @@ const LABELS = Object.fromEntries([...EMAIL_ROWS, ...PUSH_ROWS].map((r) => [r.ke
 const BLOCK_REASONS: Record<string, string> = {
   complaint: "One of our emails was marked as spam.",
   hard_bounce: "An email to your address bounced.",
+  soft_bounces: "Our last few emails to your address bounced.",
   suppressed: "Our mail provider stopped delivery to your address.",
 };
 

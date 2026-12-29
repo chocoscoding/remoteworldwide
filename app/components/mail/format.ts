@@ -133,6 +133,7 @@ export const filterSummary = (filter: AudienceFilter | null | undefined): string
   if (filter.engagement?.length) parts.push(filter.engagement.map((l) => ENGAGEMENT_LABELS[l] ?? l).join("/"));
   if (filter.clickedCampaignId) parts.push("clicked a campaign");
   if (filter.neverOpened) parts.push("never opened");
+  if (filter.coldReaders !== undefined) parts.push(filter.coldReaders ? "cold readers" : "not cold readers");
   if (filter.mailTags?.length) parts.push(`tagged ${filter.mailTags.join(", ")}`);
   if (filter.situation?.length) parts.push(filter.situation.join("/"));
   if (filter.targetCountry?.length) parts.push(`wants ${filter.targetCountry.join("/")}`);

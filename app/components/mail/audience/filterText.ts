@@ -7,10 +7,15 @@ import { n } from "../format";
 export const AUDIENCE_HREF = "/heroshima/outreach/audience";
 export const UNTITLED_AUDIENCE = "Untitled audience";
 /** The fixed audiences' names, should the backend send none. */
-export const BUILT_IN_NAMES: Record<AudienceBuiltIn, string> = { all_users: "All users", all_outreachable: "All outreachable users" };
+export const BUILT_IN_NAMES: Record<AudienceBuiltIn, string> = {
+  all_users: "All users",
+  all_outreachable: "All outreachable users",
+  engaged_readers: "Engaged readers",
+  cold_readers: "Cold readers",
+};
 
 export type FilterKind = AudienceFilter["kind"];
-export type FilterId = "plan" | "signedUp" | "active" | "away" | "resume" | "applications" | "credits" | "engagement" | "clicked" | "neverOpened" | "tag" | "source" | "situation" | "country" | "scoredBelow" | "extension";
+export type FilterId = "plan" | "signedUp" | "active" | "away" | "resume" | "applications" | "credits" | "engagement" | "clicked" | "neverOpened" | "coldReaders" | "tag" | "source" | "situation" | "country" | "scoredBelow" | "extension";
 export type FilterContext = { campaigns: ReadonlyArray<{ id: string; name: string }> };
 
 /** The filter keys a chip owns. includeIds, excludeIds and pickOnly are the hand picks, not filters. */
@@ -125,6 +130,14 @@ export const FILTER_DEFS: readonly FilterDef[] = [
     start: { neverOpened: true },
     fixed: true,
     text: () => "Never opened",
+  },
+  {
+    id: "coldReaders",
+    label: () => "Reads our mail",
+    kinds: BOTH,
+    keys: ["coldReaders"],
+    start: { coldReaders: false },
+    text: (f) => (f.coldReaders ? "Cold readers" : "Not cold readers"),
   },
   {
     id: "tag",

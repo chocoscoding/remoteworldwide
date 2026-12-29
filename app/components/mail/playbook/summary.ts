@@ -34,6 +34,8 @@ export const TRIGGER_VERBS: Record<BuiltInEvent, string> = {
   application_tracked: "Tracks an application",
   scan_low: "Scores under 70 on a job",
   interview_reached: "Moves an application to interview",
+  apply_unfinished: "Leaves an application unfinished for a day",
+  plan_ending: "Has 5 days left on a cancelled plan",
 };
 
 export const plural = (count: number, one: string, many = `${one}s`) => `${n(count)} ${count === 1 ? one : many}`;
@@ -86,7 +88,7 @@ export const goalText = (g: Goal, actions: MailAction[]): string => {
 };
 
 /** Who may enter, how often, holdout, goal and group, as one line: "Free and Basic · once · 10% holdout · goal: subscribes · group billing". */
-export const rulesSentence = (f: Pick<PlaybookInput, "entry" | "reentry" | "goal" | "holdoutPercent" | "group">, actions: MailAction[]): string => {
+export const rulesSentence = (f: Pick<PlaybookInput, "entry" | "reentry" | "goal" | "holdoutPercent" | "priority" | "group">, actions: MailAction[]): string => {
   const e = f.entry ?? {};
   const parts: string[] = [];
   const who: string[] = [];
@@ -103,6 +105,7 @@ export const rulesSentence = (f: Pick<PlaybookInput, "entry" | "reentry" | "goal
   parts.push(f.reentry?.mode === "after_days" ? `again after ${plural(f.reentry.days, "day")}` : "once");
   parts.push(f.holdoutPercent > 0 ? `${f.holdoutPercent}% holdout` : "no holdout");
   parts.push(goalText(f.goal ?? { type: "none" }, actions));
+  if (f.priority) parts.push("goes first");
   if (f.group?.trim()) parts.push(`group ${f.group.trim()}`);
   return parts.join(" · ");
 };

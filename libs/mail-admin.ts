@@ -364,6 +364,13 @@ export const updateCampaign = async (id: string, input: CampaignInput) => {
   return run<MailCampaign>(() => mail(`/campaigns/${idSegment(id)}`, { method: "PUT", body: input }));
 };
 
+/** Allowed on a draft and on a scheduled campaign, which otherwise can't be edited. */
+export const setCampaignPastLimits = async (id: string, askedFor: boolean) => {
+  await requireAdminAction();
+  if (!okId(id)) return bad("Campaign not found");
+  return run<MailCampaign>(() => mail(`/campaigns/${idSegment(id)}`, { method: "PUT", body: { askedFor: askedFor === true } }));
+};
+
 /** `sendAt` null sends now. Over 500 people the backend wants `confirmCount` equal to the live count. */
 export const scheduleCampaign = async (id: string, { sendAt, confirmCount }: { sendAt: string | null; confirmCount?: number }) => {
   await requireAdminAction();

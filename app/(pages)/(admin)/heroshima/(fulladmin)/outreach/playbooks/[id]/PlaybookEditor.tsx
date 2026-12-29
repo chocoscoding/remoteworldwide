@@ -47,9 +47,10 @@ const inputOf = (p: MailPlaybook | null): PlaybookInput =>
         reentry: p.reentry ?? { mode: "never" },
         goal: p.goal ?? { type: "none" },
         holdoutPercent: p.holdoutPercent ?? 0,
+        priority: p.priority === true,
         steps: p.steps ?? [],
       }
-    : { key: "", name: "", description: "", group: null, trigger: { type: "event", event: "signup" }, entry: {}, reentry: { mode: "never" }, goal: { type: "none" }, holdoutPercent: 0, steps: [] };
+    : { key: "", name: "", description: "", group: null, trigger: { type: "event", event: "signup" }, entry: {}, reentry: { mode: "never" }, goal: { type: "none" }, holdoutPercent: 0, priority: false, steps: [] };
 
 const nextId = (steps: Step[]) => {
   const used = new Set(steps.map((s) => s.id));

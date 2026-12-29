@@ -13,6 +13,7 @@ import { shortLink } from "@/app/lib/mail/userMail";
 import { Chip, Empty, ErrorBox, Notice, ROW, StatusChip, TABLE, TD, TH } from "@/app/components/mail/ui";
 import { EMPTY_TOTALS, dateTime, money, n, pct, ratio } from "@/app/components/mail/format";
 import CampaignActions from "./CampaignActions";
+import PastLimits from "./PastLimits";
 import CampaignEditor from "./CampaignEditor";
 
 // One campaign. A draft opens its editor (/campaigns/new starts one). Once scheduled or sent it is
@@ -85,6 +86,7 @@ const Report = async ({ campaign: c }: { campaign: MailCampaign }) => {
         </>
       }>
       <div className="flex flex-col gap-4">
+        {c.status === "scheduled" ? <PastLimits id={c.id} on={c.askedFor === true} /> : null}
         {c.pausedReason ? (
           <Notice tone="warn">
             {/* Older reasons already start with "Paused automatically:". */}

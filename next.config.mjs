@@ -394,6 +394,15 @@ const nextConfig = {
         source: "/api/mail/offers/current",
         destination: `${backend}/api/mail/offers/current`,
       },
+      // The email box on a job page, and the one-click opt-out in its mails.
+      {
+        source: "/api/mail/job-alerts",
+        destination: `${backend}/api/mail/job-alerts`,
+      },
+      {
+        source: "/api/mail/unsubscribe",
+        destination: `${backend}/api/mail/unsubscribe`,
+      },
       // /jobs/<slug> is a listing or a landing page (app/lib/landing/catalogue.ts). Both are cached
       // pages, but a landing page shares the address shape and needs its own route. Listing slugs
       // carry a mark no landing slug has (LANDING_SLUG above): older ones a long number, and since

@@ -42,6 +42,7 @@ import { jobFactChips, jobLocations, workArrangementLabel } from "@/app/lib/jobs
 import { qk } from "@/app/lib/query/keys";
 import { useApplyWithExtension } from "./ApplyWithExtension";
 import { useApplyNudge } from "./ApplyNudge";
+import { JobAlertBox, JobAlertSlideIn } from "./JobAlerts";
 import PreviewScoreForm from "@/app/components/tools/PreviewScoreForm";
 import styles from "./JobPage.module.css";
 // The description is Quill HTML drawn with Quill's own classes (ql-editor, data-list bullets).
@@ -424,6 +425,7 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
             className={`${styles.body} ql-editor`}
             dangerouslySetInnerHTML={{ __html: job.description.replace(/&nbsp;|\u00a0/g, " ") }}
           />
+          {account === "signed-out" && <JobAlertBox job={job} />}
         </article>
         <aside className={styles.sidebar}>
           <Link href={`/companies/${company.slug}`} className={styles.company}>
@@ -483,6 +485,7 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
       <AdSlot slot="job-bottom" shape="banner" only="mobile" className="px-4 pb-5" />
       {applyDialog}
       {nudgeDialog}
+      {account === "signed-out" && <JobAlertSlideIn key={job.id} job={job} />}
     </main>
   );
 }

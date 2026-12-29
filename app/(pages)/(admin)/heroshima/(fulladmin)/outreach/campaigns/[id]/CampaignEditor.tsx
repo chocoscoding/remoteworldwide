@@ -72,6 +72,7 @@ const CampaignEditor: FC<Props> = ({ campaign, templates, audiences, offers, max
     campaign?.abTest ? { subjectB: campaign.abTest.subjectB, testPercent: campaign.abTest.testPercent, decideAfterHours: campaign.abTest.decideAfterHours, mode: campaign.abTest.mode } : null,
   );
   const [repeatWeekly, setRepeatWeekly] = useState(Boolean(campaign?.repeatWeekly));
+  const [askedFor, setAskedFor] = useState(Boolean(campaign?.askedFor));
   const [when, setWhen] = useState<"now" | "later">(campaign?.sendAt ? "later" : "now");
   const [sendAt, setSendAt] = useState(toLocalInput(campaign?.sendAt ?? null));
   const [typed, setTyped] = useState("");
@@ -135,6 +136,7 @@ const CampaignEditor: FC<Props> = ({ campaign, templates, audiences, offers, max
     offer,
     abTest: ab,
     repeatWeekly,
+    askedFor,
   });
 
   const draftProblem = (): string | null => {
@@ -387,6 +389,13 @@ const CampaignEditor: FC<Props> = ({ campaign, templates, audiences, offers, max
                 </p>
               </div>
             ) : null}
+          </Row>
+
+          <Row label="Skip limits">
+            <div className="flex flex-col gap-1">
+              <Switch checked={askedFor} onChange={setAskedFor} label="Send past the mail limits" />
+              <p className="text-xs text-gray-500">Only for mail people signed up for, like a course. The daily and weekly limits won&apos;t hold it back.</p>
+            </div>
           </Row>
 
           <Row label="When">

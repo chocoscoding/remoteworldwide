@@ -14,8 +14,16 @@ export const metadata = { title: "Outreach audiences", robots: { index: false, f
 
 const people = (count: number) => `${n(count)} ${count === 1 ? "person" : "people"}`;
 
-/** "1,213 people, 564 can get mail" for All users; "564 people" for All outreachable users. */
+/** What each fixed audience holds, where the name alone doesn't say. */
+const FIXED_NOTES: Partial<Record<NonNullable<MailAudience["builtIn"]>, string>> = {
+  engaged_readers: "Everyone except the cold readers",
+  cold_readers: "4 or more mails, none opened, not seen on the site for 30 days",
+};
+
+/** "1,213 people, 564 can get mail" for All users; "564 people" for the others. */
 const fixedLine = (a: MailAudience) => {
+  const note = a.builtIn ? FIXED_NOTES[a.builtIn] : undefined;
+  if (note) return a.count === undefined ? note : `${people(a.count)}. ${note}`;
   if (a.count === undefined) return a.builtIn === "all_outreachable" ? "Every account that can get mail now" : "Every account";
   if (a.builtIn === "all_users" && a.reachable !== undefined) return `${people(a.count)}, ${n(a.reachable)} can get mail`;
   return people(a.count);

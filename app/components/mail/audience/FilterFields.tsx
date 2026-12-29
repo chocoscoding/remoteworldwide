@@ -173,6 +173,18 @@ const FilterFields: FC<Props & { id: FilterId }> = ({ id, filter, set, ctx }) =>
           onChange={(v) => set({ hasExtension: v === "yes" })}
         />
       );
+    case "coldReaders":
+      return (
+        <Segmented
+          label="Reads our mail"
+          value={filter.coldReaders ? "cold" : "engaged"}
+          options={[
+            { value: "engaged", label: "Leave out cold readers" },
+            { value: "cold", label: "Only cold readers" },
+          ]}
+          onChange={(v) => set({ coldReaders: v === "cold" })}
+        />
+      );
     case "source":
       return (
         <ListInput
