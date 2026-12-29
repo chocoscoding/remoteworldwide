@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronDown, ChevronRight, Mail, MessageCircle, Mic, PanelsTopLeft, Plus, Send, Target, ListChecks } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, Mail, MessageCircle, Mic, PanelsTopLeft, Plus, Send, Target, ListChecks } from "lucide-react";
 import { cn } from "@/lib/utils";
 import DashCard from "@/app/components/dashboard/ui/DashCard";
 import StickerButton from "@/app/components/dashboard/ui/StickerButton";
@@ -16,6 +16,7 @@ import { useActivity } from "@/app/components/dashboard/activity/ActivityProvide
 import { ACTION_KINDS } from "@/app/lib/dashboard/activity";
 import { fromDayKey, addDays, weekdayIndex } from "@/app/lib/dashboard/streak";
 import HomeGoals from "./HomeGoals";
+import HomeList from "./HomeList";
 import { useTracker } from "@/app/components/dashboard/tracker/TrackerProvider";
 import JobTimelineDialog from "@/app/components/dashboard/tracker/JobTimelineDialog";
 import RecentApplications from "./RecentApplications";
@@ -247,21 +248,20 @@ export default function HomeClient() {
               )}
             </div>
             {showHabits && (
-              <details className="group/habits mt-2 border-t border-black/10 pt-3.5">
-                <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
-                  Daily habits
-                  <span className="ml-auto flex items-center gap-2.5">
-                    {!streakLoading && (
-                      <>
-                        <ProgressBar value={(habitsDone / habitsToday.length) * 100} className="w-16 bg-black/10" height="h-1.5" fillColor="#7fb04a" />
-                        <span className="text-xs font-medium text-black/60">{habitsDone} of {habitsToday.length} done</span>
-                      </>
-                    )}
-                  </span>
-                  <ChevronDown aria-hidden className="size-4 transition-transform group-open/habits:rotate-180" />
-                </summary>
-                <div className="mt-3 flex flex-col divide-y divide-black/10">
-                  {habitsToday.map((habit) => {
+              <section aria-label="Daily habits" className="mt-2 border-t border-black/10 pt-3">
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold">Daily habits</h3>
+                  {!streakLoading && (
+                    <div className="flex items-center gap-2.5">
+                      <ProgressBar value={(habitsDone / habitsToday.length) * 100} className="w-16 bg-black/10" height="h-1.5" fillColor="#7fb04a" />
+                      <span className="text-xs font-medium text-black/60">{habitsDone} of {habitsToday.length} done</span>
+                    </div>
+                  )}
+                </div>
+                <HomeList
+                  items={habitsToday}
+                  label="daily habits"
+                  renderRow={(habit) => {
                     const Icon = HABIT_ICONS[habit.kind];
                     const href = ACTION_KINDS[habit.kind].href;
                     const row = (
@@ -277,7 +277,7 @@ export default function HomeClient() {
                         )}
                       </>
                     );
-                    const cls = cn(ROW, "px-1 font-medium",
+                    const cls = cn(ROW, "min-h-10 px-1 py-2 font-medium",
                       habit.done ? "text-black/55" : "hover:bg-[#f7f8f2]");
                     if (habit.done) return <div key={habit.id} className={cls}>{row}</div>;
                     return href ? (
@@ -285,9 +285,9 @@ export default function HomeClient() {
                     ) : (
                       <button key={habit.id} type="button" onClick={() => openLog()} className={cls}>{row}</button>
                     );
-                  })}
-                </div>
-              </details>
+                  }}
+                />
+              </section>
             )}
           </DashCard>
         </div>
