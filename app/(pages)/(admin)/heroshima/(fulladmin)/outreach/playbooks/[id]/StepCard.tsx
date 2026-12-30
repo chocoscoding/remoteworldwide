@@ -12,6 +12,7 @@ import {
   FACE_LABELS,
   FACES,
   FACT_LABELS,
+  FEATURE_LABELS,
   OP_LABELS,
   PLAN_KEYS,
   SITUATION_LABELS,
@@ -81,6 +82,7 @@ const defaultCondition = (fact: ConditionFact, prev: Condition): Condition => {
   else if (fact === "plan") base.value = "free";
   else if (fact === "feedback") base.value = "great";
   else if (fact === "situation") base.value = "unemployed";
+  else if (fact === "lastFeature") base.value = "ats";
   else if (fact === "targetCountry") base.value = "";
   else if (fact === "lastScore") base.value = 70;
   else base.value = 1;
@@ -253,6 +255,17 @@ export const StepFields: FC<{ step: Step; ctx: StepContext; onChange: (step: Ste
               </option>
             ))}
             <option value="">Not said</option>
+          </Sel>
+        );
+      } else if (c.fact === "lastFeature") {
+        value = (
+          <Sel label="Value" value={typeof c.value === "string" ? c.value : ""} onChange={(v) => setC({ value: v })}>
+            {Object.entries(FEATURE_LABELS).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+            <option value="">None</option>
           </Sel>
         );
       } else if (c.fact === "targetCountry") {

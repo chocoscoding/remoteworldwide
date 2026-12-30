@@ -32,12 +32,19 @@ registerHooks({
 });
 
 const { mailSendIdFrom, track, flush } = await import("../app/lib/tracking/tracker.ts");
-const { MAIL_LEVELS, isOfferToken, offerCovers, offerHeadline, usableGrant, shortLink, feedbackQuestion, isFeedbackAnswer } = await import("../app/lib/mail/userMail.ts");
+const { MAIL_LEVELS, isOfferToken, offerCovers, offerHeadline, usableGrant, shortLink, feedbackQuestion, feedbackNext, isFeedbackAnswer } = await import("../app/lib/mail/userMail.ts");
 
 const { NO_PICK, nextPick, pickView, selectionOf, parsePick, exportCell } = await import("../app/lib/tracking/export.ts");
 
 const site = (path) => readFileSync(fileURLToPath(new URL(path, ROOT)), "utf8");
 const SEND = "65a1b2c3d4e5f60718293a4b";
+
+describe("the next step after a rating", () => {
+  it("suggests only pages it knows", () => {
+    assert.deepEqual(feedbackNext("/dashboard/ats"), { href: "/dashboard/ats", title: "See how your resume does on a real job", button: "Check my resume" });
+    for (const path of [undefined, ["/dashboard/ats"], "", "/dashboard", "//evil.example", "https://evil.example/dashboard/ats", "constructor"]) assert.equal(feedbackNext(path), null);
+  });
+});
 
 describe("tracker: the mail a visit came from", () => {
   it("reads `m` only when it is exactly 24 hex characters", () => {

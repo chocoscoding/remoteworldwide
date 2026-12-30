@@ -17,7 +17,7 @@ import {
 } from "@/app/lib/mail/types";
 import { BarList, Panel, StatTile } from "@/app/components/ADMIN/analytics/Charts";
 import { CONTEXT, Funnel, HBars, METRIC, TimeSeries, num } from "@/app/components/mail/charts";
-import { FeedbackBlock } from "@/app/components/mail/reports";
+import { FeedbackBlock, RatingsByMail } from "@/app/components/mail/reports";
 import { Chip, Empty, ErrorBox, INPUT_SM, Notice, ROW, TABLE, TD, TH } from "@/app/components/mail/ui";
 import { EMPTY_TOTALS, dateTime, money, n, pct, ratio } from "@/app/components/mail/format";
 import { exitText, historyText, mailState, personState, planLabel, stepNamer } from "@/app/components/mail/playbook/activity";
@@ -846,6 +846,7 @@ export const ResultsView: FC<{ playbook: MailPlaybook; report: PlaybookReport | 
           )}
         </Panel>
         <Panel title="Feedback">
+          <RatingsByMail rows={sendSteps.map((s) => ({ id: s.stepId, label: stepName(s.stepId) || `${s.n}. ${s.label || "Send"}`, answers: s.answers }))} />
           <FeedbackBlock feedback={report.feedback ?? null} />
         </Panel>
       </div>

@@ -1,5 +1,5 @@
 import { Briefcase, CornerDownLeft, Heading, Image as ImageIcon, Minus, MousePointerClick, PenLine, Pilcrow, Smile, TicketPercent, type LucideIcon } from "lucide-react";
-import { DEFAULT_DESIGN, JOBS_BLOCK_DEFAULT, type Block, type BlockType, type MailDesign, type TemplateContent } from "@/app/lib/mail/types";
+import { DEFAULT_DESIGN, FEEDBACK_QUESTION_DEFAULT, JOBS_BLOCK_DEFAULT, type Block, type BlockType, type MailDesign, type TemplateContent } from "@/app/lib/mail/types";
 
 // Small pure helpers the content editor, the block outline and the library cards share. No
 // "use client": server pages import from here too.
@@ -83,7 +83,7 @@ export const blockSummary = (block: Block): string => {
     case "signature":
       return "Theo's sign-off";
     case "feedback":
-      return "How is it going?";
+      return sampleText(block.question) || FEEDBACK_QUESTION_DEFAULT;
     case "offer":
       return sampleText(block.headline?.trim() || "{{offerDiscount}} off");
     case "jobs":

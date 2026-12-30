@@ -3,6 +3,8 @@
 import type { FC, ReactNode } from "react";
 import Link from "next/link";
 import {
+  FEEDBACK_QUESTION_DEFAULT,
+  FEEDBACK_QUESTION_MAX,
   JOBS_BLOCK_DEFAULT,
   JOBS_BLOCK_MAX,
   JOBS_BLOCK_MIN,
@@ -34,7 +36,6 @@ const NOTES: Partial<Record<Block["type"], string>> = {
   divider: "A thin line between parts of the mail.",
   spacer: "An empty line between blocks. Add more for more space.",
   signature: "Theo's sign-off. The name comes from Outreach settings.",
-  feedback: "\"How is it going?\" with four faces. Each tap is recorded with the mail.",
 };
 
 const LINK_PRESETS = [
@@ -87,6 +88,17 @@ const BlockFields: FC<{ block: Block; onChange: (block: Block) => void; offer?: 
           <TextField label="Description" vars={false} value={block.alt} maxLength={200} onChange={(alt) => onChange({ ...block, alt })} hint="Read aloud by screen readers, shown when images are off." />
           <TextField label="Link (optional)" value={block.href ?? ""} maxLength={500} onChange={(href) => onChange({ ...block, href: href || undefined })} />
         </div>
+      );
+    case "feedback":
+      return (
+        <TextField
+          label="Question"
+          value={block.question ?? ""}
+          maxLength={FEEDBACK_QUESTION_MAX}
+          onChange={(question) => onChange({ type: "feedback", ...(question ? { question } : {}) })}
+          placeholder={FEEDBACK_QUESTION_DEFAULT}
+          hint="Four faces sit under it: Great, Good, Meh, Bad. Each tap is recorded with the mail."
+        />
       );
     case "offer":
       return <OfferFields block={block} onChange={onChange} offer={offer} />;

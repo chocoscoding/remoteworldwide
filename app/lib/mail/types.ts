@@ -24,7 +24,8 @@ export type Block =
   /** A line break: an empty line of space between blocks. */
   | { type: "spacer" }
   | { type: "signature" }
-  | { type: "feedback" }
+  /** Four faces to tap, under `question` (FEEDBACK_QUESTION_DEFAULT when left out). */
+  | { type: "feedback"; question?: string }
   /**
    * The offer box. Empty text falls back to OFFER_COPY_DEFAULTS; all may use the variables. `detail` is the
    * line under the figure: empty draws "Code X, valid until Y", or nothing while the offer's countdown shows.
@@ -34,6 +35,10 @@ export type Block =
   /** Job cards picked for each reader (target-role picks, or the latest worldwide roles), JOBS_BLOCK_MIN to JOBS_BLOCK_MAX of them. None for a reader: nothing drawn. */
   | { type: "jobs"; count: number };
 export type BlockType = Block["type"];
+
+export const FEEDBACK_QUESTION_DEFAULT = "How is it going?";
+/** The backend refuses a longer question. */
+export const FEEDBACK_QUESTION_MAX = 120;
 
 /** How many job cards a jobs block may show, and the default. The backend refuses others. */
 export const JOBS_BLOCK_MIN = 3;
@@ -79,7 +84,7 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   divider: "Divider",
   spacer: "Line break",
   signature: "Signature",
-  feedback: "How is it going?",
+  feedback: "Rating",
   offer: "Offer box",
   jobs: "Jobs",
 };
@@ -371,7 +376,8 @@ export type BuiltInEvent =
   | "scan_low"
   | "interview_reached"
   | "apply_unfinished"
-  | "plan_ending";
+  | "plan_ending"
+  | "feature_left";
 export const BUILT_IN_EVENTS: readonly BuiltInEvent[] = [
   "signup",
   "subscriber_added",
@@ -385,6 +391,7 @@ export const BUILT_IN_EVENTS: readonly BuiltInEvent[] = [
   "interview_reached",
   "apply_unfinished",
   "plan_ending",
+  "feature_left",
 ];
 export const EVENT_LABELS: Record<BuiltInEvent, string> = {
   signup: "Signed up",
@@ -399,6 +406,7 @@ export const EVENT_LABELS: Record<BuiltInEvent, string> = {
   interview_reached: "Moved an application to interview",
   apply_unfinished: "Left an application unfinished for a day",
   plan_ending: "Cancelled plan ends in 5 days",
+  feature_left: "Used a feature, then 3 days away",
 };
 
 export type Trigger =
@@ -449,7 +457,8 @@ export type ConditionFact =
   | "situation"
   | "monthsSearching"
   | "targetCountry"
-  | "hasExtension";
+  | "hasExtension"
+  | "lastFeature";
 export const CONDITION_FACTS: readonly ConditionFact[] = [
   "plan",
   "subscribed",
@@ -469,6 +478,7 @@ export const CONDITION_FACTS: readonly ConditionFact[] = [
   "monthsSearching",
   "targetCountry",
   "hasExtension",
+  "lastFeature",
 ];
 export const FACT_LABELS: Record<ConditionFact, string> = {
   plan: "Plan",
@@ -489,11 +499,26 @@ export const FACT_LABELS: Record<ConditionFact, string> = {
   monthsSearching: "Months searching",
   targetCountry: "Target country",
   hasExtension: "Uses the extension",
+  lastFeature: "Last feature used",
+};
+/** What the `lastFeature` fact can be, by the names the dashboard uses. */
+export const FEATURE_LABELS: Record<string, string> = {
+  ats: "ATS scorer",
+  resume: "Resume creator",
+  cover: "Cover letters",
+  apply: "Apply to a job",
+  extension: "Chrome extension",
+  tracker: "Application tracker",
+  interview: "Interview prep",
+  coach: "Career coach",
+  referrals: "Referral search",
+  ask: "Ask about a job",
+  saved: "Saved jobs",
 };
 /** Facts whose value is yes or no. */
 export const BOOLEAN_FACTS: readonly ConditionFact[] = ["subscribed", "hasResume", "opened", "clicked", "redeemed", "startedCheckout", "hasExtension"];
 /** Facts whose value is a text, compared with is / is not (any case). */
-export const TEXT_FACTS: readonly ConditionFact[] = ["situation", "targetCountry"];
+export const TEXT_FACTS: readonly ConditionFact[] = ["situation", "targetCountry", "lastFeature"];
 /** Facts about one earlier send step. */
 export const STEP_FACTS: readonly ConditionFact[] = ["opened", "clicked", "feedback", "redeemed"];
 export type ConditionOp = "eq" | "neq" | "gte" | "lte" | "in";
@@ -855,7 +880,18 @@ export type CampaignReport = {
   people: { rows: Array<{ userId: string | null; email: string; status: string; openedAt: When | null; clickedAt: When | null; convertedGoal: string | null }>; total: number };
 };
 
-export type PlaybookStepStats = { stepId: string; type: string; label: string; inStep: number; sent: number; opened: number; clicked: number; converted: number };
+export type PlaybookStepStats = {
+  stepId: string;
+  type: string;
+  label: string;
+  inStep: number;
+  sent: number;
+  opened: number;
+  clicked: number;
+  converted: number;
+  /** The faces tapped in this step's mail; null (or missing, from an older backend) when nobody has. */
+  answers?: Record<FaceAnswer, number> | null;
+};
 export type PlaybookDay = { day: string; entered: number; sent: number; clicked: number; converted: number };
 export type PlaybookReport = {
   steps: PlaybookStepStats[];

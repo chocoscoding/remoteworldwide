@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import Link from "next/link";
-import { FACE_EMOJI, FACE_LABELS, FACES, type FeedbackSummary, type Totals } from "@/app/lib/mail/types";
+import { FACE_EMOJI, FACE_LABELS, FACES, type FaceAnswer, type FeedbackSummary, type Totals } from "@/app/lib/mail/types";
 import { Bars, FACE, groupByWeek } from "./charts";
 import { ShareBar, TABLE, TD, TH, ROW, Empty } from "./ui";
 import { dateTime, money, n, pct, ratio } from "./format";
@@ -78,6 +78,32 @@ const Rate: FC<{ value: number; of: number }> = ({ value, of }) => (
 );
 
 
+/** The faces mail by mail, most answers first: which one people liked. Nothing with fewer than two mails to compare. */
+export const RatingsByMail: FC<{ rows: Array<{ id: string; label: string; answers?: Record<FaceAnswer, number> | null }> }> = ({ rows }) => {
+  const rated = rows
+    .flatMap(({ id, label, answers }) => (answers ? [{ id, label, answers, total: FACES.reduce((sum, f) => sum + (Number(answers[f]) || 0), 0) }] : []))
+    .filter((row) => row.total > 0)
+    .sort((a, b) => b.total - a.total);
+  if (rated.length < 2) return null;
+  return (
+    <ul className="mb-5 flex flex-col gap-3" aria-label="Ratings by mail">
+      {rated.map((row) => (
+        <li key={row.id}>
+          <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+            <span className="truncate font-semibold" title={row.label}>
+              {row.label}
+            </span>
+            <span className="flex-none text-xs tabular-nums text-gray-500">
+              {pct(ratio(row.answers.great + row.answers.good, row.total), 0)} happy · {n(row.total)} {row.total === 1 ? "answer" : "answers"}
+            </span>
+          </div>
+          <ShareBar parts={FACES.map((f) => ({ label: FACE_LABELS[f], value: Number(row.answers[f]) || 0, color: FACE[f] }))} />
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 /**
  * Share of the four faces (a thin segmented bar beside its figures), the faces over time as 100%
  * columns when the backend sends a series (by week with `weekly`), Yes / No, and the latest comments.
@@ -94,7 +120,7 @@ export const FeedbackBlock: FC<{ feedback: FeedbackSummary | null | undefined; s
     <div className="flex flex-col gap-4">
       <div>
         <div className="mb-1.5 flex items-baseline justify-between text-xs text-gray-500">
-          <span>How is it going? {n(total)} answers</span>
+          <span>Ratings: {n(total)} {total === 1 ? "answer" : "answers"}</span>
           {total ? <span>{pct(ratio(faces[0].value + faces[1].value, total), 0)} happy</span> : null}
         </div>
         <ShareBar parts={faces} />

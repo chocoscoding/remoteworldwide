@@ -75,6 +75,23 @@ export function feedbackQuestion(answer: FeedbackAnswer): string {
   return "What would have made it useful?";
 }
 
+/**
+ * What the thank-you page suggests next, by the dashboard page the mail's own button opens (the
+ * link's `n`, set by the backend). Only pages listed here are ever linked to.
+ */
+export const FEEDBACK_NEXT = {
+  "/dashboard/apply": { title: "Go for a job you want", button: "Start an application" },
+  "/dashboard/ats": { title: "See how your resume does on a real job", button: "Check my resume" },
+  "/dashboard/prep": { title: "Be ready before they call", button: "Practice an interview" },
+  "/dashboard/tracker": { title: "See where each application stands", button: "Open my tracker" },
+  "/dashboard/jobs": { title: "Find the next job to go for", button: "See the jobs" },
+} as const;
+
+export function feedbackNext(path: unknown): { href: string; title: string; button: string } | null {
+  if (typeof path !== "string" || !Object.hasOwn(FEEDBACK_NEXT, path)) return null;
+  return { href: path, ...FEEDBACK_NEXT[path as keyof typeof FEEDBACK_NEXT] };
+}
+
 export interface UserMailLink {
   url: string;
   clicks: number;

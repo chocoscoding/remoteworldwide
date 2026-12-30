@@ -5,6 +5,7 @@ import {
   BOOLEAN_FACTS,
   FACE_LABELS,
   FACT_LABELS,
+  FEATURE_LABELS,
   OP_LABELS,
   SITUATION_LABELS,
   STEP_FACTS,
@@ -36,6 +37,7 @@ export const TRIGGER_VERBS: Record<BuiltInEvent, string> = {
   interview_reached: "Moves an application to interview",
   apply_unfinished: "Leaves an application unfinished for a day",
   plan_ending: "Has 5 days left on a cancelled plan",
+  feature_left: "Uses a feature, then stays away for 3 days",
 };
 
 export const plural = (count: number, one: string, many = `${one}s`) => `${n(count)} ${count === 1 ? one : many}`;
@@ -127,6 +129,7 @@ const valueText = (fact: string, value: unknown): string => {
   if (fact === "feedback" && typeof value === "string") return FACE_LABELS[value as FaceAnswer] ?? value;
   if (fact === "plan" && typeof value === "string") return planName(value);
   if (fact === "situation" && typeof value === "string") return value ? (SITUATION_LABELS[value as keyof typeof SITUATION_LABELS] ?? value) : "not said";
+  if (fact === "lastFeature" && typeof value === "string") return value ? (FEATURE_LABELS[value] ?? value) : "none";
   if (typeof value === "number") return n(value);
   return value === null || value === undefined || value === "" ? "(pick a value)" : String(value);
 };
