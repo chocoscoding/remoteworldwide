@@ -4,13 +4,15 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { BackendError } from "@/app/lib/backend";
 import { getUserDetail, getUserEvents, getUserMail, getUserMailEvents } from "@/libs/analytics-admin";
-import { TRACK_KIND_LABELS, TRACK_KINDS, ago, dateTime, type AdminUserDetail, type EventPage } from "@/app/lib/tracking/types";
+import { EXTENSION_FILTER, TRACK_KIND_LABELS, TRACK_KINDS, ago, dateTime, type AdminUserDetail, type EventPage } from "@/app/lib/tracking/types";
+import { CREDIT_CLIENT_LABELS } from "@/app/lib/tracking/journeyTypes";
 import { MAIL_FILTER, type MailTimelinePage, type UserMailDetail } from "@/app/lib/mail/userMail";
 import { BarList, DayColumns, Panel, StatTile, TierBadge } from "@/app/components/ADMIN/analytics/Charts";
 import { CheckoutBadge, checkoutWhat } from "@/app/components/ADMIN/analytics/Checkout";
 import MailPanel from "./MailPanel";
 import Timeline from "./Timeline";
 import GrantPlan from "./GrantPlan";
+import ExtensionPanel from "./ExtensionPanel";
 import UserJourneyStrip from "@/app/components/ADMIN/analytics/UserJourneyStrip";
 import UserJourneyPath from "@/app/components/ADMIN/analytics/UserJourneyPath";
 
@@ -42,8 +44,9 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
   if (!/^[a-f\d]{24}$/i.test(id)) notFound();
 
   const mailOnly = filters.kind === MAIL_FILTER;
-  const kind = mailOnly ? MAIL_FILTER : (TRACK_KINDS as readonly string[]).includes(filters.kind ?? "") ? filters.kind : undefined;
-  const feature = mailOnly ? undefined : filters.feature?.trim() || undefined;
+  const extensionOnly = filters.kind === EXTENSION_FILTER;
+  const kind = mailOnly ? MAIL_FILTER : extensionOnly ? EXTENSION_FILTER : (TRACK_KINDS as readonly string[]).includes(filters.kind ?? "") ? filters.kind : undefined;
+  const feature = mailOnly || extensionOnly ? undefined : filters.feature?.trim() || undefined;
   // Mail rows join the unfiltered timeline and make up the Mail filter; the other filters are about the site.
   const withMailRows = mailOnly || (!kind && !feature);
 
@@ -54,7 +57,7 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
   try {
     [detail, first, mail, mailRows] = await Promise.all([
       getUserDetail(id),
-      mailOnly ? Promise.resolve(NO_EVENTS) : getUserEvents(id, { kind, feature }),
+      mailOnly ? Promise.resolve(NO_EVENTS) : getUserEvents(id, extensionOnly ? { source: EXTENSION_FILTER } : { kind, feature }),
       softly(getUserMail(id)),
       withMailRows ? softly(getUserMailEvents(id)) : Promise.resolve(null),
     ]);
@@ -145,6 +148,8 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
         </Panel>
       ) : null}
 
+      {detail.extension ? <ExtensionPanel use={detail.extension} /> : null}
+
       <Panel title="Grant plan" className="mb-4" aside={<span className="text-xs text-gray-500">runs from now, ends on its own</span>}>
         <GrantPlan userId={user.id} tier={plan.tier} status={plan.status} periodEnd={plan.periodEnd} provider={plan.provider} />
       </Panel>
@@ -194,7 +199,10 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
                 <li key={`${s.at}-${i}`} className="flex justify-between gap-2 border-b border-gray-100 py-1.5 last:border-0">
                   <span className="min-w-0">
                     <span className="block truncate">{s.feature ?? s.reason.replace("_", " ")}</span>
-                    <span className="block text-xs text-gray-500">{dateTime(s.at)}</span>
+                    <span className="block text-xs text-gray-500">
+                      {dateTime(s.at)}
+                      {s.client ? ` · ${CREDIT_CLIENT_LABELS[s.client] ?? s.client}` : ""}
+                    </span>
                   </span>
                   <span className={`flex-none tabular-nums font-semibold ${s.delta < 0 ? "text-[#b23c26]" : "text-[#3d6b12]"}`}>
                     {s.delta > 0 ? "+" : ""}
@@ -246,7 +254,7 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
 
       <section id="timeline" className="rounded-md border border-gray-300 bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold">Everything they did{feature ? ` in ${feature}` : mailOnly ? " with our mail" : ""}</h2>
+          <h2 className="text-sm font-bold">Everything they did{feature ? ` in ${feature}` : mailOnly ? " with our mail" : extensionOnly ? " in the extension" : ""}</h2>
           <nav aria-label="Filter the timeline" className="flex flex-wrap gap-1.5">
             <Link
               href={filterHref({ feature })}
@@ -263,6 +271,14 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
                 {TRACK_KIND_LABELS[k]}
               </Link>
             ))}
+            {detail.extension ? (
+              <Link
+                href={filterHref({ kind: EXTENSION_FILTER })}
+                aria-current={extensionOnly ? "page" : undefined}
+                className={`rounded border px-2 py-1 text-xs font-bold ${extensionOnly ? "border-black bg-black text-[#e1f073]" : "border-gray-300 hover:border-black"}`}>
+                Extension
+              </Link>
+            ) : null}
             <Link
               href={filterHref({ kind: MAIL_FILTER })}
               aria-current={mailOnly ? "page" : undefined}

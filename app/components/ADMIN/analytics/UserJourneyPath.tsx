@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 
 // One person's whole way to us and through the site, oldest first (owner, 2026-12-26: "if you open
 // a user you see their full journey"): first visit, the sign-in prompt, sign-up, their answers, the
-// first time they used each part of the site, every checkout and every payment. The gap between two
+// first time they used each part of the site, when they took up and left the extension, every checkout
+// and payment, and the day they were last here once they are gone. The gap between two
 // steps shows how long it took.
 
 const DOT: Record<JourneyStepKind, string> = {
@@ -13,8 +14,11 @@ const DOT: Record<JourneyStepKind, string> = {
   "signed-up": "bg-black",
   origin: "bg-white",
   "first-use": "bg-gray-200",
+  extension: "bg-[#e2ebf8]",
+  "extension-left": "bg-[#fdeae6]",
   checkout: "bg-[#fdeae6]",
   paid: "bg-[#e1f073]",
+  left: "bg-[#b23c26]",
 };
 
 const when = (at: string) =>

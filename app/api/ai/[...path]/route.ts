@@ -94,6 +94,8 @@ async function proxy(req: Request, path: string[]): Promise<Response> {
     "x-service-token": AI_TOKEN,
     "x-user-id": session.user.id,
   };
+  // Where a credit is used, for the ledger: the browser extension says so on its own calls.
+  if (/^extension\/[\d.]{1,20}$/.test(req.headers.get("x-rww-client") ?? "")) headers["x-rww-client"] = "extension";
   if (session.user.role) headers["x-user-role"] = session.user.role;
 
   // A DELETE carries no body: what it removes is in the path, and who asked is

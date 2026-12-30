@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { FC, ReactNode } from "react";
 import { BackendError } from "@/app/lib/backend";
 import { getJourney } from "@/libs/analytics-admin";
-import { JOURNEY_RANGES, type JourneyRange, type JourneySummary } from "@/app/lib/tracking/journeyTypes";
+import { CREDIT_CLIENT_LABELS, JOURNEY_RANGES, type ExtensionSummary, type JourneyRange, type JourneySummary } from "@/app/lib/tracking/journeyTypes";
+import { cardRowHref } from "@/app/lib/tracking/types";
 import { countryName } from "@/app/lib/jobs/locationChoice";
 import { BarList, Panel, StatTile, percent } from "@/app/components/ADMIN/analytics/Charts";
 import JourneyMap from "@/app/components/ADMIN/analytics/JourneyMap";
@@ -11,7 +12,8 @@ import { cn } from "@/lib/utils";
 
 // How people reach Remote Worldwide and whether they pay (owner, 2026-12-26: "aggressively track
 // ... a user's journey"). The map draws where each account made in the range came from, its first
-// page, and whether it has paid; then the sign-in prompts' conversion, what people said beside what
+// page, whether it uses the extension, and whether it has paid, is still here or has left; then who
+// left and what they used last, the extension from install to removal, the sign-in prompts' conversion, what people said beside what
 // we tracked, countries and campaigns. Read from the backend (GET /api/admin/analytics/journey via
 // libs/analytics-admin.ts), as Activity's Journey tab; the (fulladmin) layout and the backend both refuse anyone but an ADMIN.
 export const dynamic = "force-dynamic";
@@ -39,7 +41,7 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ range?: string }
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Journey</h1>
-          <p className="text-sm text-gray-500">How people reached Remote Worldwide, and whether they paid.</p>
+          <p className="text-sm text-gray-500">How people reached Remote Worldwide, whether they use the extension, and whether they paid or left.</p>
         </div>
         <nav aria-label="Range" className="flex flex-wrap gap-1.5">
           {JOURNEY_RANGES.map((r) => (
@@ -63,9 +65,10 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ range?: string }
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             <StatTile dark label="Sign-ups" value={data.signups} hint={RANGE_LABEL[range]} />
             <StatTile label="Paid" value={data.paid} hint={`${share(data.paid, data.signups)} of sign-ups`} />
+            {data.churn ? <StatTile label="Left" value={data.churn.left} hint={`${share(data.churn.left, data.signups)} of sign-ups, not seen for 14 days`} /> : null}
             <StatTile label="Source tracked" value={share(data.tracked, data.signups)} hint={`${n(data.tracked)} of ${n(data.signups)} accounts`} />
             <StatTile label="Country still to say" value={data.countryMissing} hint={`${n(data.countryAnswered)} have answered`} />
           </div>
@@ -73,6 +76,20 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ range?: string }
           <Panel title="Journey map">
             <JourneyMap data={data} />
           </Panel>
+
+          {data.extension ? <Extension data={data.extension} range={RANGE_LABEL[range]} /> : null}
+
+          {data.churn ? (
+            <Panel
+              aside={
+                <span className="text-xs text-gray-500">
+                  {n(data.churn.leftDayOne)} of {n(data.churn.leftKnown)} with activity recorded never came back after their first day
+                </span>
+              }
+              title="What people who left used last">
+              <BarList empty="Nobody who joined in this range has left." rows={data.churn.lastUsed.map((l) => ({ label: l.feature, value: l.people }))} />
+            </Panel>
+          ) : null}
 
           <Panel aside={<span className="text-xs text-gray-500">job board, extension, links · {RANGE_LABEL[range]}</span>} title="Sign-in prompts">
             <Prompts rows={data.prompts} />
@@ -147,6 +164,51 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ range?: string }
     </div>
   );
 };
+
+/** The browser extension from install to removal: who uses it, how far they get, what it spends and what they do in it. */
+const Extension: FC<{ data: ExtensionSummary; range: string }> = ({ data, range }) => (
+  <Panel
+    aside={
+      <span className="text-xs text-gray-500">
+        {n(data.installs)} installs · {n(data.removals)} removals · {range}
+      </span>
+    }
+    title="Browser extension">
+    <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <StatTile dark label="Ever used it" value={data.people} hint="signed in, all time" />
+      <StatTile label="Use it now" value={data.using} hint="in the last 14 days" />
+      <StatTile label="Stopped" value={data.stopped} hint="quiet for 14 days" />
+      <StatTile label="Removed it" value={data.removed} />
+    </div>
+    <div className="grid gap-x-8 gap-y-6 lg:grid-cols-3">
+      <Block title="How far they got">
+        <BarList empty="Nobody started using it in this range." rows={data.funnel[0]?.people ? data.funnel.map((f) => ({ label: f.label, value: f.people, sub: share(f.people, data.funnel[0].people) })) : []} />
+      </Block>
+      <Block title="What they do in it">
+        <BarList empty="Nothing recorded yet. This fills once version 0.1.19 is out." rows={data.actions.map((a) => ({ label: a.name, value: a.count, sub: `${a.people} ppl`, href: cardRowHref("extension", a.name, 30) }))} />
+      </Block>
+      <Block title="Credits, by where they were used">
+        <BarList empty="No credits used in this range." rows={data.credits.byClient.map((c) => ({ label: c.client ? CREDIT_CLIENT_LABELS[c.client] ?? c.client : "Before this was kept", value: c.credits, sub: `${c.people} ppl` }))} />
+      </Block>
+      <Block title="Credits used in the extension">
+        <BarList empty="None yet." rows={data.credits.inExtension.map((c) => ({ label: c.feature, value: c.credits, sub: `${c.people} ppl` }))} />
+      </Block>
+      <Block title="Last thing before they stopped">
+        <BarList empty="Nothing recorded yet." rows={data.lastDone.map((l) => ({ label: l.name, value: l.people }))} />
+      </Block>
+      <Block title="Why they removed it">
+        <BarList empty="No reasons given yet." rows={data.reasons.map((r) => ({ label: r.label, value: r.count }))} />
+      </Block>
+    </div>
+  </Panel>
+);
+
+const Block: FC<{ title: string; children: ReactNode }> = ({ title, children }) => (
+  <div>
+    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{title}</h3>
+    {children}
+  </div>
+);
 
 const Table: FC<{ head: string[]; rows: ReactNode[][]; empty: string }> = ({ head, rows, empty }) =>
   rows.length ? (

@@ -3,7 +3,7 @@
 import { useState, useTransition, type FC } from "react";
 import { LoaderCircle } from "lucide-react";
 import { getUserEvents, getUserMailEvents } from "@/libs/analytics-admin";
-import { dateTime, type EventPage, type TrackEventView } from "@/app/lib/tracking/types";
+import { EXTENSION_FILTER, dateTime, type EventPage, type TrackEventView } from "@/app/lib/tracking/types";
 import { MAIL_FILTER, shortLink, type MailTimelinePage, type MailTimelineRow } from "@/app/lib/mail/userMail";
 import EventRow from "@/app/components/ADMIN/analytics/EventRow";
 
@@ -70,7 +70,7 @@ const Timeline: FC<{
       try {
         // Page the stream that holds the line back: the one whose oldest loaded row is the newest.
         if (trackMore && (!mailMore || oldest(items) >= oldest(mails))) {
-          const page = await getUserEvents(userId, { before: next, kind: mailOnly ? undefined : kind, feature });
+          const page = await getUserEvents(userId, kind === EXTENSION_FILTER ? { before: next, source: EXTENSION_FILTER } : { before: next, kind: mailOnly ? undefined : kind, feature });
           setItems((current) => [...current, ...page.items]);
           setNext(page.next);
         } else if (mailMore) {

@@ -29,7 +29,7 @@ export interface TrackEventView {
   name: string;
   path: string | null;
   feature: string;
-  source: "web" | "api";
+  source: "web" | "api" | "extension";
   sessionId: string | null;
   props: Record<string, string | number | boolean>;
   device: DeviceInfo | null;
@@ -53,9 +53,14 @@ export interface ActivityOverview {
   pages: { path: string; count: number; users: number }[];
   clicks: { name: string; count: number; users: number }[];
   api: { name: string; count: number; users: number }[];
+  /** What people did in the browser extension. Absent from an older backend. */
+  extension?: { name: string; count: number; users: number }[];
   devices: { os: string; mobile: boolean; count: number }[];
   recent: (TrackEventView & { user: UserBrief | null })[];
 }
+
+/** The timeline's "Extension" filter (`?kind=extension`): not a kind of event but where it happened. */
+export const EXTENSION_FILTER = "extension";
 
 export const USER_SORTS = ["last_seen", "newest", "most_active"] as const;
 export type UserSort = (typeof USER_SORTS)[number];
@@ -130,12 +135,14 @@ export interface AdminUserDetail {
   daily: { day: string; events: number }[];
   pages: { path: string; count: number }[];
   devices: (DeviceInfo & { count: number; lastAt: string })[];
-  spends: { at: string; delta: number; reason: string; feature: string | null; balanceAfter: number }[];
+  spends: { at: string; delta: number; reason: string; feature: string | null; client?: string | null; balanceAfter: number }[];
   streakActions: { at: string; kind: string; day: string }[];
   /** Every payment they started, newest first (the last 50). Absent from an older backend. */
   checkouts?: CheckoutBrief[];
   /** How they got here and whether they paid (journeyTypes.ts). Absent from an older backend. */
   journey?: import("./journeyTypes").UserJourney | null;
+  /** Their use of the browser extension; null when they never have. Absent from an older backend. */
+  extension?: import("./journeyTypes").UserExtension | null;
 }
 
 /**
@@ -171,9 +178,9 @@ export interface EventPage {
 }
 
 /** The activity overview's ranked cards a row of which opens its own page (/heroshima/activity/[card]). */
-export const ACTIVITY_CARDS = ["features", "pages", "clicks", "api"] as const;
+export const ACTIVITY_CARDS = ["features", "pages", "clicks", "api", "extension"] as const;
 export type ActivityCard = (typeof ACTIVITY_CARDS)[number];
-export const ACTIVITY_CARD_LABELS: Record<ActivityCard, string> = { features: "What people use", pages: "Pages", clicks: "Presses", api: "Changes made (API)" };
+export const ACTIVITY_CARD_LABELS: Record<ActivityCard, string> = { features: "What people use", pages: "Pages", clicks: "Presses", api: "Changes made (API)", extension: "In the extension" };
 
 /** The page of one card row: the row's numbers, then its events newest first. `user` is null for a visitor or a deleted account. */
 export interface CardEventPage {

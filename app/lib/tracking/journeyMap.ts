@@ -2,12 +2,14 @@ import type { JourneySummary } from "./journeyTypes";
 
 // The journey map's shape, apart from its drawing (app/components/ADMIN/analytics/JourneyMap.tsx):
 // who is on it, where every card and band sits, and which part of it one card's people went through.
-// Every number is one the backend counted. Nothing is split by a guess: what a first page's people
-// went on to pay isn't known from the summary, so the map doesn't say.
+// The backend counts each account's whole way together (`paths`: where from, first page, the
+// extension, how it turned out), so any card's own people can be followed from end to end.
 
 export type MapNode = { id: string; label: string; count: number; quiet: boolean };
 export type MapLink = { from: string; to: string; count: number };
 export type MapColumn = { key: string; label: string; nodes: MapNode[] };
+/** The cards some accounts passed through, one per column in order, and how many did. */
+export type MapPath = { nodes: string[]; count: number };
 export type MapData = {
   total: number;
   /** Sign-ups left off because we don't know where they came from, and how many of them paid. */
@@ -15,68 +17,86 @@ export type MapData = {
   hiddenPaid: number;
   columns: MapColumn[];
   links: MapLink[];
-  paidByChannel: Record<string, number>;
+  paths: MapPath[];
 };
 
 export const NOT_TRACKED = "c:Not tracked";
 export const SIGNED_UP = "s:Signed up";
 export const PAID = "p:Paid";
-export const NOT_PAID = "p:Not paid yet";
+export const STILL_HERE = "p:Still here, not paid";
+export const LEFT = "p:Left";
 
-type Input = Pick<JourneySummary, "columns" | "links" | "channels" | "signups" | "paid">;
+const EXTENSION: Record<NonNullable<JourneySummary["paths"]>[number]["extension"], string> = {
+  using: "x:Uses it",
+  stopped: "x:Stopped",
+  removed: "x:Removed it",
+  never: "x:Never",
+};
+const OUTCOME: Record<NonNullable<JourneySummary["paths"]>[number]["outcome"], string> = { paid: PAID, here: STILL_HERE, left: LEFT };
+
+const QUIET = new Set([NOT_TRACKED, "l:Unknown", EXTENSION.never, STILL_HERE, LEFT]);
+/** Columns whose cards keep one order; the others go by size, with what we don't know last. */
+const ORDER: Record<string, string[]> = { x: Object.values(EXTENSION), p: Object.values(OUTCOME) };
+
+const COLUMNS = [
+  { key: "c", label: "Came from" },
+  { key: "l", label: "First page" },
+  { key: "s", label: "Account" },
+  { key: "x", label: "Extension" },
+  { key: "p", label: "Now" },
+];
+
+type Input = Pick<JourneySummary, "paths">;
+
+export const linkKey = (l: { from: string; to: string }) => `${l.from}>${l.to}`;
+
+/** How many went through each card, and along each band between two neighbouring cards. */
+function tally(paths: MapPath[]): { nodes: Map<string, number>; links: Map<string, MapLink> } {
+  const nodes = new Map<string, number>();
+  const links = new Map<string, MapLink>();
+  for (const { nodes: way, count } of paths) {
+    way.forEach((id, i) => {
+      nodes.set(id, (nodes.get(id) ?? 0) + count);
+      if (!i) return;
+      const link = { from: way[i - 1], to: id };
+      links.set(linkKey(link), { ...link, count: (links.get(linkKey(link))?.count ?? 0) + count });
+    });
+  }
+  return { nodes, links };
+}
 
 /** `everyone` false leaves out the sign-ups with no known source, which would otherwise flatten every real route. */
 export function mapData(data: Input, everyone: boolean): MapData {
-  const untracked = data.channels.find((c) => `c:${c.channel}` === NOT_TRACKED);
-  const hidden = everyone ? 0 : (untracked?.signups ?? 0);
-  const hiddenPaid = everyone ? 0 : (untracked?.paid ?? 0);
-  const total = data.signups - hidden;
-  const paid = data.paid - hiddenPaid;
-
-  const arrivals = data.links.filter((l) => l.from.startsWith("c:") && l.count > 0 && (everyone || l.from !== NOT_TRACKED));
-  const count = (side: "from" | "to") => {
-    const sums = new Map<string, number>();
-    for (const l of arrivals) sums.set(l[side], (sums.get(l[side]) ?? 0) + l.count);
-    return [...sums]
-      .map(([id, n]) => ({ id, label: id.slice(2), count: n, quiet: id === NOT_TRACKED || id === "l:Unknown" }))
-      .sort((a, b) => Number(a.quiet) - Number(b.quiet) || b.count - a.count || a.label.localeCompare(b.label));
-  };
-  const pages = count("to");
-
+  const all: MapPath[] = (data.paths ?? []).map((p) => ({ nodes: [`c:${p.channel}`, `l:${p.area}`, SIGNED_UP, EXTENSION[p.extension], OUTCOME[p.outcome]], count: p.count }));
+  const paths = everyone ? all : all.filter((p) => p.nodes[0] !== NOT_TRACKED);
+  const left = everyone ? [] : all.filter((p) => p.nodes[0] === NOT_TRACKED);
+  const sum = (list: MapPath[]) => list.reduce((n, p) => n + p.count, 0);
+  const { nodes, links } = tally(paths);
   return {
-    total,
-    hidden,
-    hiddenPaid,
-    columns: [
-      { key: "c", label: "Came from", nodes: count("from") },
-      { key: "l", label: "First page", nodes: pages },
-      { key: "s", label: "Account", nodes: [{ id: SIGNED_UP, label: "Signed up", count: total, quiet: false }] },
-      {
-        key: "p",
-        label: "Paid",
-        nodes: [
-          { id: PAID, label: "Paid", count: paid, quiet: false },
-          { id: NOT_PAID, label: "Not paid yet", count: total - paid, quiet: true },
-        ],
-      },
-    ],
-    links: [
-      ...arrivals,
-      ...pages.map((page) => ({ from: page.id, to: SIGNED_UP, count: page.count })),
-      ...[
-        { from: SIGNED_UP, to: PAID, count: paid },
-        { from: SIGNED_UP, to: NOT_PAID, count: total - paid },
-      ].filter((l) => l.count > 0),
-    ],
-    paidByChannel: Object.fromEntries(data.channels.map((c) => [`c:${c.channel}`, c.paid])),
+    total: sum(paths),
+    hidden: sum(left),
+    hiddenPaid: sum(left.filter((p) => p.nodes.includes(PAID))),
+    columns: COLUMNS.map((column) => ({
+      ...column,
+      nodes: [...nodes]
+        .filter(([id]) => id.startsWith(`${column.key}:`))
+        .map(([id, count]) => ({ id, label: id.slice(2), count, quiet: QUIET.has(id) }))
+        .sort((a, b) =>
+          ORDER[column.key]
+            ? ORDER[column.key].indexOf(a.id) - ORDER[column.key].indexOf(b.id)
+            : Number(a.quiet) - Number(b.quiet) || b.count - a.count || a.label.localeCompare(b.label),
+        ),
+    })),
+    links: [...links.values()],
+    paths,
   };
 }
 
 /* ---------------------------------------------------------------------------------- layout */
 
 /** Card edges across the map, in hundredths of its width. */
-export const CARD_X = [0, 28, 56, 83] as const;
-export const CARD_W = 17;
+export const CARD_X = [0, 21.25, 42.5, 63.75, 85] as const;
+export const CARD_W = 15;
 const CARD_MIN = 60;
 const GAP = 12;
 /** Clear of the card's rounded corners, above and below its bands. */
@@ -86,8 +106,6 @@ const FLOW = 220;
 
 export type Box = MapNode & { x: number; y: number; h: number };
 export type Band = MapLink & { key: string; x0: number; x1: number; y0: number; y1: number; w: number };
-
-export const linkKey = (l: { from: string; to: string }) => `${l.from}>${l.to}`;
 
 /** Cards are at least tall enough to read; bands keep one scale from end to end and sit centred on their cards. */
 export function layout(map: MapData): { height: number; boxes: Box[]; bands: Band[]; scale: number } {
@@ -115,10 +133,9 @@ export function layout(map: MapData): { height: number; boxes: Box[]; bands: Ban
     return box.y + (box.h - box.count * scale) / 2 + taken;
   };
   const y = (id: string) => at.get(id)!.y;
-  const links = map.links.filter((l) => at.has(l.from) && at.has(l.to));
-  const starts = new Map([...links].sort((a, b) => y(a.to) - y(b.to)).map((l) => [linkKey(l), place("from", l.from, l.count * scale)]));
-  const ends = new Map([...links].sort((a, b) => y(a.from) - y(b.from)).map((l) => [linkKey(l), place("to", l.to, l.count * scale)]));
-  const bands = links.map((l) => ({
+  const starts = new Map([...map.links].sort((a, b) => y(a.to) - y(b.to)).map((l) => [linkKey(l), place("from", l.from, l.count * scale)]));
+  const ends = new Map([...map.links].sort((a, b) => y(a.from) - y(b.from)).map((l) => [linkKey(l), place("to", l.to, l.count * scale)]));
+  const bands = map.links.map((l) => ({
     ...l,
     key: linkKey(l),
     x0: at.get(l.from)!.x + CARD_W,
@@ -130,45 +147,8 @@ export function layout(map: MapData): { height: number; boxes: Box[]; bands: Ban
   return { height, boxes: [...at.values()], bands, scale };
 }
 
-/** How many of one card's people went through each other card and band. A card that isn't in it is either empty for them or not known. */
+/** How many of one card's people went through each other card and band. A card that isn't in it had none of them. */
 export function routeOf(map: MapData, id: string): { nodes: Map<string, number>; links: Map<string, number> } {
-  const nodes = new Map<string, number>();
-  const links = new Map<string, number>();
-  const node = (key: string, count: number) => void (count > 0 && nodes.set(key, (nodes.get(key) ?? 0) + count));
-  const link = (from: string, to: string, count: number) => void (count > 0 && links.set(linkKey({ from, to }), count));
-  const own = map.columns.flatMap((c) => c.nodes).find((n) => n.id === id);
-  if (!own) return { nodes, links };
-  nodes.set(id, own.count);
-
-  if (id.startsWith("c:")) {
-    for (const l of map.links.filter((l) => l.from === id)) {
-      link(id, l.to, l.count);
-      node(l.to, l.count);
-      link(l.to, SIGNED_UP, l.count);
-    }
-    const paid = map.paidByChannel[id] ?? 0;
-    node(SIGNED_UP, own.count);
-    link(SIGNED_UP, PAID, paid);
-    node(PAID, paid);
-    link(SIGNED_UP, NOT_PAID, own.count - paid);
-    node(NOT_PAID, own.count - paid);
-  } else if (id.startsWith("l:")) {
-    for (const l of map.links.filter((l) => l.to === id)) {
-      link(l.from, id, l.count);
-      node(l.from, l.count);
-    }
-    link(id, SIGNED_UP, own.count);
-    node(SIGNED_UP, own.count);
-  } else if (id === SIGNED_UP) {
-    for (const l of map.links) link(l.from, l.to, l.count);
-    for (const n of map.columns.flatMap((c) => c.nodes)) nodes.set(n.id, n.count);
-  } else {
-    link(SIGNED_UP, id, own.count);
-    node(SIGNED_UP, own.count);
-    for (const c of map.columns[0].nodes) {
-      const paid = map.paidByChannel[c.id] ?? 0;
-      node(c.id, id === PAID ? paid : c.count - paid);
-    }
-  }
-  return { nodes, links };
+  const { nodes, links } = tally(map.paths.filter((p) => p.nodes.includes(id)));
+  return { nodes, links: new Map([...links].map(([key, l]) => [key, l.count])) };
 }

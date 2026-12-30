@@ -9,7 +9,7 @@ import EventRow from "@/app/components/ADMIN/analytics/EventRow";
 import ActivityTabs from "@/app/components/ADMIN/analytics/ActivityTabs";
 
 // Everything happening on the platform: who is active, what they use, which pages and presses, and
-// the latest things people did. A row of the use, pages, presses and changes cards opens its own
+// the latest things people did. A row of the use, pages, presses, changes and extension cards opens its own
 // page with every event it counted (activity/[card]). Read from the backend's tracking
 // (libs/analytics-admin.ts); the (fulladmin) layout hides it from anyone who isn't an ADMIN and
 // the backend refuses them too.
@@ -95,6 +95,11 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ days?: string }>
             <Panel title="Changes made (API)">
               <BarList rows={data.api.map((a) => ({ label: a.name, value: a.count, sub: `${a.users} ppl`, href: cardRowHref("api", a.name, days) }))} />
             </Panel>
+            {data.extension ? (
+              <Panel title="In the extension">
+                <BarList empty="Nothing recorded yet." rows={data.extension.map((a) => ({ label: a.name, value: a.count, sub: `${a.users} ppl`, href: cardRowHref("extension", a.name, days) }))} />
+              </Panel>
+            ) : null}
             <Panel title="Devices">
               <BarList rows={data.devices.map((d) => ({ label: `${d.os}${d.mobile ? " (phone)" : ""}`, value: d.count }))} />
             </Panel>

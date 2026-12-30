@@ -4,6 +4,41 @@
 export const JOURNEY_RANGES = ["7", "30", "90", "365", "all"] as const;
 export type JourneyRange = (typeof JOURNEY_RANGES)[number];
 
+/** Used the browser extension in the last 14 days, not for 14, removed it, or never seen in it. */
+export type ExtensionState = "using" | "stopped" | "removed" | "never";
+export const EXTENSION_STATE_LABELS: Record<ExtensionState, string> = { using: "Uses it", stopped: "Stopped using it", removed: "Removed it", never: "Never used it" };
+
+/** The backend's src/types/extension.ts. */
+export interface ExtensionSummary {
+  people: number;
+  using: number;
+  stopped: number;
+  removed: number;
+  installs: number;
+  removals: number;
+  reasons: { label: string; count: number }[];
+  funnel: { label: string; people: number }[];
+  credits: { byClient: { client: string | null; credits: number; people: number }[]; inExtension: { feature: string; credits: number; people: number }[] };
+  actions: { name: string; count: number; people: number }[];
+  lastDone: { name: string; people: number }[];
+}
+
+export interface UserExtension {
+  state: ExtensionState;
+  firstAt: string | null;
+  lastAt: string | null;
+  version: string | null;
+  removedAt: string | null;
+  removedReason: string | null;
+  forms: number;
+  sent: number;
+  credits: number;
+  lastDone: string | null;
+}
+
+/** Where a credit was used (the ledger's `client`). */
+export const CREDIT_CLIENT_LABELS: Record<string, string> = { extension: "Extension", site: "Website", assistant: "Agent and MCP" };
+
 export interface JourneySummary {
   range: string;
   from: string | null;
@@ -11,9 +46,10 @@ export interface JourneySummary {
   signups: number;
   paid: number;
   tracked: number;
-  /** Came from → First page → Account → Paid. Node ids are `<column key>:<label>`. */
-  columns: { key: string; label: string; nodes: { id: string; label: string; count: number }[] }[];
-  links: { from: string; to: string; count: number }[];
+  /** Each account's whole way together: where from, first page, the extension, how it turned out. Absent from an older backend, like the two below. */
+  paths?: { channel: string; area: string; extension: ExtensionState; outcome: "paid" | "here" | "left"; count: number }[];
+  extension?: ExtensionSummary;
+  churn?: { left: number; leftKnown: number; leftDayOne: number; lastUsed: { feature: string; people: number }[] };
   channels: { channel: string; signups: number; paid: number }[];
   heardFrom: { answer: string; signups: number; paid: number; tracked: { channel: string; count: number }[] }[];
   others: { text: string; count: number }[];
@@ -51,7 +87,7 @@ export interface UserJourney {
   steps?: JourneyStep[];
 }
 
-export type JourneyStepKind = "first-visit" | "prompt" | "signed-up" | "origin" | "first-use" | "checkout" | "paid";
+export type JourneyStepKind = "first-visit" | "prompt" | "signed-up" | "origin" | "first-use" | "extension" | "extension-left" | "checkout" | "paid" | "left";
 
 export interface JourneyStep {
   kind: JourneyStepKind;

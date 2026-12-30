@@ -179,6 +179,11 @@ const sections: { id: string; title: string; body: ReactNode }[] = [
           answers, they stay in your browser. You can turn this off and clear the saved answers in extension settings. Submitted
           answers go to the employer.
         </p>
+        <p>
+          While you are signed in, we record which extension features you use and when, such as filling a form or opening your
+          resumes, and when you add or remove the extension. This record never includes the sites you visit, what is on a page, or
+          your questions, answers and files.
+        </p>
       </>
     ),
   },

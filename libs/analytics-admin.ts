@@ -110,12 +110,13 @@ export const getUserDetail = async (id: string) => {
 };
 
 /** One page of a user's timeline, newest first; `before` is the previous page's `next`. */
-export const getUserEvents = async (id: string, { before, kind, feature }: { before?: string | null; kind?: string; feature?: string } = {}) => {
+export const getUserEvents = async (id: string, { before, kind, feature, source }: { before?: string | null; kind?: string; feature?: string; source?: string } = {}) => {
   await requireAdminAction();
   const params = new URLSearchParams({ limit: "100" });
   if (typeof before === "string" && !Number.isNaN(Date.parse(before))) params.set("before", before);
   if (typeof kind === "string" && (TRACK_KINDS as readonly string[]).includes(kind)) params.set("kind", kind);
   if (typeof feature === "string" && feature.trim()) params.set("feature", feature.trim().slice(0, 60));
+  if (source === "extension") params.set("source", source);
   return analytics<EventPage>(`/users/${idSegment(id)}/events?${params.toString()}`);
 };
 

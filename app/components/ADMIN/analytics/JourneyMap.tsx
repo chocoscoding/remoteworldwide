@@ -1,16 +1,16 @@
 "use client";
 
 import { useMemo, useState, type FC, type PointerEvent, type ReactNode } from "react";
-import { Briefcase, Building2, FileText, Globe, House, LayoutDashboard, LayoutGrid, Link2, LogIn, Mail, MousePointer2, Search, Tag, UserPlus, Wrench, CircleHelp } from "lucide-react";
+import { Briefcase, Building2, FileText, Globe, House, LayoutDashboard, LayoutGrid, Link2, LogIn, Mail, MousePointer2, Puzzle, Search, Tag, UserPlus, Wrench, CircleHelp } from "lucide-react";
 import { FaFacebookF, FaGoogle, FaInstagram, FaLinkedinIn, FaProductHunt, FaRedditAlien, FaThreads, FaXTwitter, FaYoutube } from "react-icons/fa6";
 import type { JourneySummary } from "@/app/lib/tracking/journeyTypes";
-import { CARD_W, CARD_X, NOT_PAID, PAID, SIGNED_UP, layout, mapData, routeOf, type Band, type Box, type MapData } from "@/app/lib/tracking/journeyMap";
+import { CARD_W, CARD_X, LEFT, PAID, SIGNED_UP, STILL_HERE, layout, mapData, routeOf, type Band, type Box, type MapData } from "@/app/lib/tracking/journeyMap";
 import { percent } from "./Charts";
 import { cn } from "@/lib/utils";
 
 // The journey map (owner, 2026-12-26: "it sort of draws nodes of how the person got to our platform,
-// if the person paid"; redrawn 2026-12-29). Came from, first page, account, paid: a card for each,
-// and bands whose thickness is the people who went that way. Pointing at a card lights its own route
+// if the person paid"; redrawn 2026-12-29, with the extension and who left added the same day). Came
+// from, first page, account, extension, now: a card for each, and bands whose thickness is the people who went that way. Pointing at a card lights its own route
 // through the map; pressing keeps it lit. Sign-ups with no known source start left out, because they
 // are most of the total and flatten every real route; the switch puts them back.
 // The numbers and positions: app/lib/tracking/journeyMap.ts.
@@ -48,7 +48,14 @@ const ICON: Record<string, ReactNode> = {
   "l:Sign in page": <LogIn />,
   "l:Dashboard": <LayoutDashboard />,
   "l:Other pages": <Globe />,
+  "x:Uses it": <Puzzle />,
+  "x:Stopped": <Puzzle />,
+  "x:Removed it": <Puzzle />,
+  "x:Never": <Puzzle />,
 };
+
+/** Bands that are not a route worth following: unknown sources, never the extension, and those who left. */
+const isQuiet = (band: Band) => [LEFT, STILL_HERE, "x:Never"].includes(band.to) || ["c:Not tracked", "l:Unknown"].includes(band.from);
 
 const JourneyMap: FC<{ data: JourneySummary }> = ({ data }) => {
   const known = useMemo(() => mapData(data, false), [data]);
@@ -101,7 +108,7 @@ const JourneyMap: FC<{ data: JourneySummary }> = ({ data }) => {
       </div>
 
       <div className="overflow-x-auto rounded-xl bg-[#f9f8f1] p-4 sm:p-5">
-        <div className="min-w-[980px]">
+        <div className="min-w-[1180px]">
           <div aria-hidden className="relative mb-2 h-5 text-xs font-semibold text-gray-500">
             {map.columns.map((column, i) => (
               <span className="absolute" key={column.key} style={{ left: `${CARD_X[i]}%` }}>
@@ -120,11 +127,11 @@ const JourneyMap: FC<{ data: JourneySummary }> = ({ data }) => {
                 <path
                   className="transition-[fill,opacity] duration-150 motion-reduce:transition-none"
                   d={ribbon(band, band.w)}
-                  fill={band.to === NOT_PAID || band.from === "c:Not tracked" || band.from === "l:Unknown" ? "#222325" : "#dbe96a"}
+                  fill={isQuiet(band) ? "#222325" : "#dbe96a"}
                   key={band.key}
                   onPointerLeave={() => setTip(null)}
                   onPointerMove={(event) => follow(event, band)}
-                  opacity={band.to === NOT_PAID || band.from === "c:Not tracked" || band.from === "l:Unknown" ? 0.09 : route ? 0.25 : tip?.band.key === band.key ? 1 : 0.7}
+                  opacity={isQuiet(band) ? 0.09 : route ? 0.25 : tip?.band.key === band.key ? 1 : 0.7}
                 />
               ))}
               {/* The lit route, over the rest: as thick as this card's own people. */}
@@ -135,7 +142,7 @@ const JourneyMap: FC<{ data: JourneySummary }> = ({ data }) => {
                       <path
                         className="pointer-events-none"
                         d={ribbon(band, count * drawn.scale)}
-                        fill={band.to === NOT_PAID ? "#c9c9c4" : "#dbe96a"}
+                        fill={band.to === LEFT ? "#f3c4b8" : band.to === STILL_HERE ? "#c9c9c4" : "#dbe96a"}
                         key={band.key}
                         stroke="#222325"
                         strokeWidth={1}
@@ -197,7 +204,7 @@ const Card: FC<{ box: Box; total: number; lit: number | null; on: boolean; dim: 
 }) => {
   const account = box.id === SIGNED_UP;
   const paid = box.id === PAID;
-  const big = account || paid || box.id === NOT_PAID;
+  const big = account || box.id.startsWith("p:");
   const count = lit ?? box.count;
   const second = count === box.count ? share(box.count, total) : `of ${n(box.count)}`;
   return (
@@ -207,7 +214,7 @@ const Card: FC<{ box: Box; total: number; lit: number | null; on: boolean; dim: 
       className={cn(
         "absolute flex cursor-pointer overflow-hidden rounded-xl border px-3 text-left outline-none transition-[opacity,border-color,box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 motion-reduce:transition-none",
         big ? "flex-col justify-center" : "items-center gap-2.5",
-        account ? "border-[#222325] bg-[#222325] text-white" : paid ? "br-shadow bg-[#e1f073] text-[#222325]" : "border-[#222325]/12 bg-white text-[#222325]",
+        account ? "border-[#222325] bg-[#222325] text-white" : paid ? "br-shadow bg-[#e1f073] text-[#222325]" : box.id === LEFT ? "border-[#f3c4b8] bg-[#fdeae6] text-[#222325]" : "border-[#222325]/12 bg-white text-[#222325]",
         box.quiet && "text-gray-600",
         on && !account && "br-shadow",
         dim && "opacity-35",
@@ -265,18 +272,26 @@ const Sentence: FC<{ map: MapData; id: string }> = ({ map, id }) => {
       .slice(0, 3)
       .map((l) => `${l.label} ${n(l.count)}`)
       .join(", ");
+  const mine = routeOf(map, id).nodes;
+  const ended = `${mine.get(PAID) ? `${n(mine.get(PAID)!)} paid` : "None have paid yet"}, ${n(mine.get(LEFT) ?? 0)} left.`;
   if (id.startsWith("c:")) {
-    const paid = map.paidByChannel[id] ?? 0;
     return (
       <>
-        {name}: {people(own.count)}. Landed on {list(map.links.filter((l) => l.from === id).map((l) => ({ label: l.to.slice(2), count: l.count })))}. {paid ? `${n(paid)} paid.` : "None have paid yet."}
+        {name}: {people(own.count)}. Landed on {list(map.links.filter((l) => l.from === id).map((l) => ({ label: l.to.slice(2), count: l.count })))}. {ended}
       </>
     );
   }
   if (id.startsWith("l:")) {
     return (
       <>
-        {name}: first page for {people(own.count)}. Came from {list(map.links.filter((l) => l.to === id).map((l) => ({ label: l.from.slice(2), count: l.count })))}.
+        {name}: first page for {people(own.count)}. Came from {list(map.links.filter((l) => l.to === id).map((l) => ({ label: l.from.slice(2), count: l.count })))}. {ended}
+      </>
+    );
+  }
+  if (id.startsWith("x:")) {
+    return (
+      <>
+        {name}: {people(own.count)}, {share(own.count, map.total)} of sign-ups. {ended}
       </>
     );
   }

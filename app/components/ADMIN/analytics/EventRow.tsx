@@ -22,7 +22,7 @@ export const details = (e: TrackEventView): string[] => {
   if (typeof p.status === "number") out.push(`${p.status}${typeof p.ms === "number" ? ` in ${p.ms} ms` : ""}`);
   if (typeof p.button === "string") out.push(`with “${p.button}”`);
   if (typeof p.referrer === "string" && p.referrer) out.push(`from ${p.referrer}`);
-  if (typeof p.client === "string") out.push(p.client);
+  if (e.source === "extension") out.push("in the extension");
   return out;
 };
 
