@@ -8,6 +8,7 @@ import SessionWatch from "./components/SessionWatch";
 import QueryProvider from "@/app/components/providers/QueryProvider";
 import ActivityTracker from "@/app/components/providers/ActivityTracker";
 import OriginGate from "@/app/components/auth/OriginGate";
+import ApplyCheck from "@/app/components/main/job/ApplyCheck";
 import { ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import SiteJsonLd from "./components/SiteJsonLd";
@@ -138,7 +139,11 @@ export default function RootLayout({
           {/* Inside SessionProvider so anything that reads the session is
               available to queries; outside everything else so one cache serves
               the whole app. */}
-          <QueryProvider>{children}</QueryProvider>
+          <QueryProvider>
+            {children}
+            {/* "Did you apply?", once someone is back from a job's application page. */}
+            <ApplyCheck />
+          </QueryProvider>
         </SessionProvider>
         {/* <CookieConsent /> */}
       </body>

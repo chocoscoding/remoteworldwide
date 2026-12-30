@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { FC, ReactNode } from "react";
 import { BackendError } from "@/app/lib/backend";
 import { getJourney } from "@/libs/analytics-admin";
-import { CREDIT_CLIENT_LABELS, JOURNEY_RANGES, type ExtensionSummary, type JourneyRange, type JourneySummary } from "@/app/lib/tracking/journeyTypes";
+import { CREDIT_CLIENT_LABELS, JOURNEY_RANGES, type ApplyCheckSummary, type ExtensionSummary, type JourneyRange, type JourneySummary } from "@/app/lib/tracking/journeyTypes";
 import { cardRowHref } from "@/app/lib/tracking/types";
 import { countryName } from "@/app/lib/jobs/locationChoice";
 import { BarList, Panel, StatTile, percent } from "@/app/components/ADMIN/analytics/Charts";
@@ -78,6 +78,8 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ range?: string }
           </Panel>
 
           {data.extension ? <Extension data={data.extension} range={RANGE_LABEL[range]} /> : null}
+
+          {data.applyCheck ? <DidYouApply data={data.applyCheck} range={RANGE_LABEL[range]} /> : null}
 
           {data.churn ? (
             <Panel
@@ -197,6 +199,38 @@ const Extension: FC<{ data: ExtensionSummary; range: string }> = ({ data, range 
         <BarList empty="Nothing recorded yet." rows={data.lastDone.map((l) => ({ label: l.name, value: l.people }))} />
       </Block>
       <Block title="Why they removed it">
+        <BarList empty="No reasons given yet." rows={data.reasons.map((r) => ({ label: r.label, value: r.count }))} />
+      </Block>
+    </div>
+  </Panel>
+);
+
+/** What people say when they are back from a job's application page. The rest of the askings were left on screen. */
+const DidYouApply: FC<{ data: ApplyCheckSummary; range: string }> = ({ data, range }) => (
+  <Panel
+    aside={
+      <span className="text-xs text-gray-500">
+        asked {n(data.asked)} times, {n(data.people)} people · {range}
+      </span>
+    }
+    title="Did you apply?">
+    <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+      <Block title="What they said">
+        <BarList
+          empty="Nobody has been asked in this range."
+          rows={
+            data.asked
+              ? [
+                  { label: "Yes", value: data.yes, sub: share(data.yes, data.asked) },
+                  { label: "Not yet", value: data.notYet, sub: share(data.notYet, data.asked) },
+                  { label: "Not for me", value: data.notForMe, sub: share(data.notForMe, data.asked) },
+                  { label: "Closed it", value: data.closed, sub: share(data.closed, data.asked) },
+                ]
+              : []
+          }
+        />
+      </Block>
+      <Block title="Why it was not for them">
         <BarList empty="No reasons given yet." rows={data.reasons.map((r) => ({ label: r.label, value: r.count }))} />
       </Block>
     </div>

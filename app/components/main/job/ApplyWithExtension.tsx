@@ -38,6 +38,7 @@ import {
   applyPrompt,
   clearPendingApply,
   extensionBrowser,
+  pendingApplyTaken,
   readPendingApply,
   recheckFor,
   setPendingApply,
@@ -90,8 +91,12 @@ const secondary =
 
 export function useApplyWithExtension(
   job: { id: string; applicationUrl: string },
-  { account, onSignIn }: { account: "loading" | "signed-in" | "signed-out"; onSignIn: () => void },
+  { account, onSignIn, onLeave }: { account: "loading" | "signed-in" | "signed-out"; onSignIn: () => void; /** The application page was opened from here, by any of the ways below. */ onLeave?: () => void },
 ) {
+  const left = useRef(onLeave);
+  useEffect(() => {
+    left.current = onLeave;
+  });
   const presence = useExtensionPresence();
   const [step, setStep] = useState<Step | null>(null);
   const prompt = applyPrompt(presence.status, account);
@@ -114,7 +119,10 @@ export function useApplyWithExtension(
       const pending = readPendingApply();
       if (status === "installed") {
         clearPendingApply();
-        if (pending?.jobId === job.id) window.location.assign(pending.url);
+        if (pending?.jobId === job.id) {
+          left.current?.();
+          window.location.assign(pending.url);
+        }
       } else if (pending?.jobId === job.id) {
         setStep("not-yet");
       }
@@ -126,7 +134,9 @@ export function useApplyWithExtension(
   useEffect(() => {
     if (step !== "waiting" && step !== "not-yet") return;
     const check = () => {
-      if (!readPendingApply()) setStep(null);
+      if (readPendingApply()) return;
+      if (pendingApplyTaken()) left.current?.();
+      setStep(null);
     };
     const timer = window.setInterval(check, 1500);
     document.addEventListener("visibilitychange", check);
@@ -147,6 +157,7 @@ export function useApplyWithExtension(
     const pending = readPendingApply();
     if (pending?.jobId !== job.id) return;
     clearPendingApply();
+    left.current?.();
     window.location.assign(pending.url);
   }, [presence.status, account, job.id]);
 
@@ -156,8 +167,10 @@ export function useApplyWithExtension(
     if (prompt === undefined || !clickWaiting.current) return;
     const frame = requestAnimationFrame(() => {
       clickWaiting.current = false;
-      if (prompt === null || !askChoose(() => setStep("choose")))
+      if (prompt === null || !askChoose(() => setStep("choose"))) {
+        left.current?.();
         window.open(job.applicationUrl, "_blank", "noopener,noreferrer");
+      }
     });
     return () => cancelAnimationFrame(frame);
   }, [prompt, job.applicationUrl]);
@@ -176,6 +189,7 @@ export function useApplyWithExtension(
   const applyManually = () => {
     clearPendingApply();
     setStep(null);
+    left.current?.();
     window.open(job.applicationUrl, "_blank", "noopener,noreferrer");
   };
 
@@ -196,6 +210,7 @@ export function useApplyWithExtension(
     if (presence.status === "installed") {
       clearPendingApply();
       setStep(null);
+      left.current?.();
       window.open(job.applicationUrl, "_blank", "noopener,noreferrer");
       return;
     }

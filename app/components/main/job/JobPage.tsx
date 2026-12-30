@@ -42,6 +42,7 @@ import { jobFactChips, jobLocations, workArrangementLabel } from "@/app/lib/jobs
 import { qk } from "@/app/lib/query/keys";
 import { useApplyWithExtension } from "./ApplyWithExtension";
 import { useApplyNudge } from "./ApplyNudge";
+import { noteApply } from "@/app/lib/jobs/applyCheck";
 import { JobAlertSlideIn } from "./JobAlerts";
 import PreviewScoreForm from "@/app/components/tools/PreviewScoreForm";
 import styles from "./JobPage.module.css";
@@ -86,9 +87,14 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
   const company = job.company;
   const chips = jobFactChips(job.facts);
   const account = status === "loading" ? "loading" : status === "authenticated" ? "signed-in" : "signed-out";
+  // "Did you apply?" is asked when they are back (ApplyCheck.tsx).
+  const noteLeft = () => {
+    if (account === "signed-out") return;
+    noteApply({ jobId: job.id, title: job.title, company: company.name, url: job.applicationUrl }, session?.user?.id ?? null);
+  };
   const { onApplyClick, dialog: applyDialog } = useApplyWithExtension(
     { id: job.id, applicationUrl: job.applicationUrl },
-    { account, onSignIn: () => openAuthModal("login", undefined, "job-apply") },
+    { account, onSignIn: () => openAuthModal("login", undefined, "job-apply"), onLeave: noteLeft },
   );
   // A signed-out visitor's second job in this tab: asked once about better odds (ApplyNudge.tsx).
   const { onApplyClick: onApplyNudge, dialog: nudgeDialog } = useApplyNudge(
@@ -243,6 +249,8 @@ export default function JobPage({ job, hasUserBookmarked }: { job: JobAndCompany
             // The nudge first; when it shows, the extension prompt waits for another press.
             if (onApplyNudge(event)) return;
             onApplyClick(event);
+            // Neither took the press, so the link opens the application.
+            if (!event.defaultPrevented) noteLeft();
           }}
         >
           Apply now

@@ -40,6 +40,15 @@ export function readPendingApply(): PendingApply | null {
   }
 }
 
+/** Gone, not just run out: the extension took it and opened the application. */
+export function pendingApplyTaken(): boolean {
+  try {
+    return localStorage.getItem(PENDING_APPLY_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
 export function clearPendingApply(): void {
   try {
     localStorage.removeItem(PENDING_APPLY_KEY);

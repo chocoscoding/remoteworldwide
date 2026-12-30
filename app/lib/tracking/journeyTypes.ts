@@ -36,6 +36,17 @@ export interface UserExtension {
   lastDone: string | null;
 }
 
+/** "Did you apply?" (the backend's src/types/applyCheck.ts). */
+export interface ApplyCheckSummary {
+  asked: number;
+  people: number;
+  yes: number;
+  notYet: number;
+  notForMe: number;
+  closed: number;
+  reasons: { label: string; count: number }[];
+}
+
 /** Where a credit was used (the ledger's `client`). */
 export const CREDIT_CLIENT_LABELS: Record<string, string> = { extension: "Extension", site: "Website", assistant: "Agent and MCP" };
 
@@ -49,6 +60,7 @@ export interface JourneySummary {
   /** Each account's whole way together: where from, first page, the extension, how it turned out. Absent from an older backend, like the two below. */
   paths?: { channel: string; area: string; extension: ExtensionState; outcome: "paid" | "here" | "left"; count: number }[];
   extension?: ExtensionSummary;
+  applyCheck?: ApplyCheckSummary;
   churn?: { left: number; leftKnown: number; leftDayOne: number; lastUsed: { feature: string; people: number }[] };
   channels: { channel: string; signups: number; paid: number }[];
   heardFrom: { answer: string; signups: number; paid: number; tracked: { channel: string; count: number }[] }[];
