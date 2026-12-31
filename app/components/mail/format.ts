@@ -28,6 +28,12 @@ export const dateTime = (value: When | null | undefined, fallback = "") => {
   return d ? d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : fallback;
 };
 
+/** "2 Jan, 08:00": for lists, where the year is plain from the rest. */
+export const shortWhen = (value: When | null | undefined, fallback = "") => {
+  const d = valid(value);
+  return d ? d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : fallback;
+};
+
 export const day = (value: When | null | undefined, fallback = "") => {
   const d = valid(value);
   return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : fallback;

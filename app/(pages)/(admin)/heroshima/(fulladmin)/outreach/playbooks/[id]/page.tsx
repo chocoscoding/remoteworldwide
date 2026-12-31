@@ -120,7 +120,7 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
 
   const base = `/heroshima/outreach/playbooks/${id}`;
   const view = playbook ? p.view : "flow";
-  const ctx = playbook ? makeCtx(base, p, playbook, templates.data ?? []) : null;
+  const ctx = playbook ? makeCtx(base, p, playbook, templates.data ?? [], report?.steps ?? []) : null;
   const people = playbook ? peopleSoFar(playbook, report) : 0;
   const counts = playbook?.counts;
   const runs = (counts?.active ?? 0) + (counts?.done ?? 0) + (counts?.exited ?? 0) + (counts?.holdout ?? 0) + ((counts as { failed?: number } | undefined)?.failed ?? 0);
@@ -140,7 +140,7 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
         audiences={audiences.data ?? []}
         maxDiscountPercent={settings.data?.maxDiscountPercent ?? DEFAULT_SETTINGS.maxDiscountPercent}
         stats={report?.steps ?? []}
-        numbers={playbook && people > 0 ? <NumbersLine playbook={playbook} report={report} /> : undefined}
+        numbers={playbook && people > 0 && view === "flow" ? <NumbersLine playbook={playbook} report={report} /> : undefined}
         tabs={playbook ? <ViewTabs base={base} p={{ ...p, view }} people={runs} mails={mails} /> : undefined}
         flowHidden={view !== "flow"}
       />
@@ -149,7 +149,7 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
         <div className="mt-4 pb-8">
           {view === "people" ? <PeopleView ctx={ctx} /> : null}
           {view === "mails" ? <MailsView ctx={ctx} /> : null}
-          {view === "results" && playbook ? <ResultsView playbook={playbook} report={report} reportError={reportRes?.error} stepName={ctx.stepName} /> : null}
+          {view === "results" && playbook ? <ResultsView playbook={playbook} report={report} reportError={reportRes?.error} stepName={ctx.longName} /> : null}
         </div>
       ) : null}
     </MailShell>

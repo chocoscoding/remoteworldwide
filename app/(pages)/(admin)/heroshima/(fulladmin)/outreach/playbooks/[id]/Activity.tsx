@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Search, X } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Search, X } from "lucide-react";
 import { getPlaybookPeople, getPlaybookRun, getPlaybookSends, getSentMail } from "@/libs/mail-admin";
 import {
   PEOPLE_FILTERS,
@@ -9,20 +9,21 @@ import {
   type MailPlaybook,
   type MailTemplate,
   type PeopleFilter,
-  type PlaybookPerson,
   type PlaybookReport,
   type PlaybookRunDetail,
+  type PlaybookStepStats,
   type SendOutcome,
   type SentMail,
 } from "@/app/lib/mail/types";
-import { BarList, Panel, StatTile } from "@/app/components/ADMIN/analytics/Charts";
-import { CONTEXT, Funnel, HBars, METRIC, TimeSeries, num } from "@/app/components/mail/charts";
+import { BarList, Panel } from "@/app/components/ADMIN/analytics/Charts";
+import { CONTEXT, HBars, METRIC, TimeSeries, num } from "@/app/components/mail/charts";
 import { FeedbackBlock, RatingsByMail } from "@/app/components/mail/reports";
-import { Chip, Empty, ErrorBox, INPUT_SM, Notice, ROW, TABLE, TD, TH } from "@/app/components/mail/ui";
-import { EMPTY_TOTALS, dateTime, money, n, pct, ratio } from "@/app/components/mail/format";
-import { exitText, historyText, mailState, personState, planLabel, stepNamer } from "@/app/components/mail/playbook/activity";
+import { Chip, Empty, ErrorBox, INPUT_SM, Notice } from "@/app/components/mail/ui";
+import { EMPTY_TOTALS, dateTime, money, n, pct, shortWhen } from "@/app/components/mail/format";
+import { exitText, historyText, mailState, planLabel, shortState, stopNamer, type Tone } from "@/app/components/mail/playbook/activity";
 import { shortLink } from "@/app/lib/mail/userMail";
 import { cn } from "@/lib/utils";
+import { DOT, JourneyStrip, MailDots, MailTrack } from "./Journey";
 
 // What really happened in a playbook, as three views beside the flow: People (everyone who entered,
 // where they are or why they left, and one person's whole story), Mails (every mail it sent, what the
@@ -106,14 +107,21 @@ export const ViewTabs: FC<{ base: string; p: ActivityParams; people: number; mai
 
 /* ---------------------------------------------------------------------------------------- shared */
 
-type Ctx = { base: string; p: ActivityParams; playbook: MailPlaybook; stepName: (id: string | null, v?: number | null) => string };
+type Ctx = {
+  base: string;
+  p: ActivityParams;
+  playbook: MailPlaybook;
+  stats: PlaybookStepStats[];
+  stepName: (id: string | null, v?: number | null) => string;
+  /** The step with its mail's own name. */
+  longName: (id: string) => string;
+  mailName: (id: string) => string;
+};
 
-export const makeCtx = (base: string, p: ActivityParams, playbook: MailPlaybook, templates: MailTemplate[]): Ctx => ({
-  base,
-  p,
-  playbook,
-  stepName: stepNamer(playbook.steps ?? [], templates),
-});
+export const makeCtx = (base: string, p: ActivityParams, playbook: MailPlaybook, templates: MailTemplate[], stats: PlaybookStepStats[]): Ctx => {
+  const names = stopNamer(playbook.steps ?? [], templates);
+  return { base, p, playbook, stats, stepName: names.name, longName: names.long, mailName: names.mailName };
+};
 
 const FilterChip: FC<{ href: string; on: boolean; label: string; count?: number }> = ({ href, on, label, count }) => (
   <Link
@@ -130,7 +138,7 @@ const FilterChip: FC<{ href: string; on: boolean; label: string; count?: number 
 );
 
 /** A GET search box that keeps the view and its filter. */
-const SearchBox: FC<{ base: string; p: ActivityParams; placeholder: string; stepChoices?: Array<{ id: string; label: string }> }> = ({ base, p, placeholder, stepChoices }) => (
+const SearchBox: FC<{ base: string; p: ActivityParams; placeholder: string }> = ({ base, p, placeholder }) => (
   <form method="get" action={base} className="flex flex-wrap items-center gap-2">
     <input type="hidden" name="view" value={p.view} />
     {p.view === "people" && p.status !== "all" ? <input type="hidden" name="status" value={p.status} /> : null}
@@ -140,21 +148,12 @@ const SearchBox: FC<{ base: string; p: ActivityParams; placeholder: string; step
       <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" aria-hidden />
       <input name="q" defaultValue={p.q} placeholder={placeholder} className={cn(INPUT_SM, "w-56 pl-7")} />
     </label>
-    {stepChoices?.length ? (
-      <select name="step" defaultValue={p.step} aria-label="Step" className={INPUT_SM}>
-        <option value="">Every step</option>
-        {stepChoices.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.label}
-          </option>
-        ))}
-      </select>
-    ) : null}
-    <button type="submit" className="text-xs font-semibold text-gray-600 hover:text-black hover:underline">
+    {p.step ? <input type="hidden" name="step" value={p.step} /> : null}
+    <button type="submit" className="sr-only">
       Search
     </button>
-    {p.q || p.step ? (
-      <Link href={hrefFor(base, p, { q: "", step: "", page: 1 })} scroll={false} className="text-xs font-semibold text-gray-500 hover:text-black hover:underline">
+    {p.q ? (
+      <Link href={hrefFor(base, p, { q: "", page: 1 })} scroll={false} className="text-xs font-semibold text-gray-500 hover:text-black hover:underline">
         Clear
       </Link>
     ) : null}
@@ -162,7 +161,7 @@ const SearchBox: FC<{ base: string; p: ActivityParams; placeholder: string; step
 );
 
 const Pager: FC<{ base: string; p: ActivityParams; page: number; pages: number; total: number; noun: string }> = ({ base, p, page, pages, total, noun }) =>
-  pages > 1 || total > 0 ? (
+  pages > 1 ? (
     <div className="flex items-center gap-3 px-3 py-2 text-xs text-gray-500">
       {page > 1 ? (
         <Link href={hrefFor(base, p, { page: page - 1, run: "", send: "" })} scroll={false} className="font-semibold text-gray-600 hover:text-black hover:underline">
@@ -180,15 +179,11 @@ const Pager: FC<{ base: string; p: ActivityParams; page: number; pages: number; 
     </div>
   ) : null;
 
-/** The list on the left, the open item on the right (sticky on wide screens). */
-const Split: FC<{ list: ReactNode; detail: ReactNode }> = ({ list, detail }) => (
-  <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(380px,480px)]">
+/** The list across the page; the open item takes the right-hand side (sticky on wide screens). */
+const SideBySide: FC<{ list: ReactNode; detail: ReactNode }> = ({ list, detail }) => (
+  <div className={cn("grid items-start gap-5", detail && "lg:grid-cols-[minmax(0,1fr)_minmax(380px,460px)]")}>
     <div className="min-w-0">{list}</div>
-    {detail ? (
-      <aside className="min-w-0 rounded-md border border-gray-200 bg-white p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">{detail}</aside>
-    ) : (
-      <aside className="hidden pt-3 text-sm text-gray-500 lg:block">Pick a row to see what happened.</aside>
-    )}
+    {detail ? <aside className="min-w-0 rounded-md bg-white p-5 br-shadow lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">{detail}</aside> : null}
   </div>
 );
 
@@ -197,30 +192,6 @@ const CloseLink: FC<{ href: string }> = ({ href }) => (
     <X className="h-4 w-4" aria-hidden />
   </Link>
 );
-
-const Marks: FC<{ m: PlaybookPerson["mail"] }> = ({ m }) =>
-  m.sent || m.failed ? (
-    <span className="text-xs text-gray-600">
-      {n(m.sent)} sent
-      {[
-        [m.opened, "opened"],
-        [m.clicked, "clicked"],
-        [m.replied, "replied"],
-        [m.unsubscribed, "unsubscribed"],
-        [m.bounced, "bounced"],
-        [m.failed, "failed"],
-      ]
-        .filter(([v]) => Number(v) > 0)
-        .map(([v, label]) => (
-          <span key={label as string} className={cn(label === "replied" || label === "clicked" ? "font-semibold text-black" : "", label === "unsubscribed" || label === "bounced" || label === "failed" ? "text-[#b23c26]" : "")}>
-            {" · "}
-            {n(v as number)} {label}
-          </span>
-        ))}
-    </span>
-  ) : (
-    <span className="text-xs text-gray-400">No mail</span>
-  );
 
 /** A mail's life as lines: delivered, opened, clicked links, replied, feedback, unsubscribed, goal. */
 const MailEvents: FC<{ m: SentMail }> = ({ m }) => {
@@ -308,70 +279,70 @@ const DrawnMail: FC<{ sendId: string }> = async ({ sendId }) => {
 
 /* ---------------------------------------------------------------------------------------- people */
 
-const PEOPLE_LABELS: Record<PeopleFilter, string> = { all: "Everyone", active: "In it now", done: "Finished", exited: "Left early", holdout: "Holdout", goal: "Reached the goal", failed: "Failed" };
+/** The list's one row look: a hairline between rows, lime when open. */
+const rowLook = (on: boolean) => cn("flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3", on ? "bg-[#f7fbe0]" : "hover:bg-gray-50");
+
+const PEOPLE_LABELS: Record<PeopleFilter, string> = { all: "Everyone", active: "In it now", done: "Finished", exited: "Left early", holdout: "Never mailed", goal: "Reached the goal", failed: "Failed" };
 
 export const PeopleView: FC<{ ctx: Ctx }> = async ({ ctx }) => {
-  const { base, p, playbook, stepName } = ctx;
+  const { base, p, playbook, stats, stepName, mailName } = ctx;
   const res = await getPlaybookPeople(playbook.id, { status: p.status, q: p.q, stepId: p.step, page: p.page });
   if (res.error || !res.data) return <ErrorBox>The people couldn&apos;t be loaded: {res.error ?? "no answer from the backend."}</ErrorBox>;
   const data = res.data;
-  const stepChoices = (playbook.steps ?? []).map((s) => ({ id: s.id, label: stepName(s.id) }));
+  const steps = playbook.steps ?? [];
 
   const list = (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {PEOPLE_FILTERS.filter((f) => f === "all" || data.counts[f] > 0 || p.status === f).map((f) => (
-          <FilterChip key={f} href={hrefFor(base, p, { status: f, page: 1, run: "", send: "" })} on={p.status === f} label={PEOPLE_LABELS[f]} count={data.counts[f]} />
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-bold">
+          {p.step ? `At ${stepName(p.step)} now` : PEOPLE_LABELS[p.status]} <span className="font-normal tabular-nums text-gray-500">{n(data.total)}</span>
+        </h2>
+        <SearchBox base={base} p={p} placeholder="Email or name" />
       </div>
-      <SearchBox base={base} p={p} placeholder="Email or name" stepChoices={stepChoices} />
-      {p.step ? <p className="text-xs text-gray-500">People waiting at {stepName(p.step)} now.</p> : null}
-      <div className="overflow-x-auto rounded-md border border-gray-200 bg-white">
-        {data.rows.length ? (
-          <table className={TABLE}>
-            <thead>
-              <tr>
-                <th className={TH}>Person</th>
-                <th className={TH}>What happened</th>
-                <th className={TH}>Mails</th>
-                <th className={TH}>Entered</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.rows.map((r) => {
-                const s = personState(r, stepName);
-                const on = p.run === r.runId;
-                return (
-                  <tr key={r.runId} className={cn(ROW, "align-top", on ? "bg-[#f7fbe0]" : "hover:bg-gray-50")}>
-                    <td className={TD}>
-                      <Link href={hrefFor(base, p, { run: r.runId, send: "" })} scroll={false} className="block min-w-0 font-semibold hover:underline">
-                        <span className="block max-w-[220px] truncate">{r.name || r.email || "Unknown"}</span>
-                      </Link>
-                      <span className="block max-w-[220px] truncate text-xs text-gray-500">{r.name ? r.email : null}</span>
-                      <span className="text-[11px] text-gray-400">{planLabel(r.plan)}</span>
-                    </td>
-                    <td className={TD}>
-                      <Chip tone={s.tone}>{s.chip}</Chip>
-                      <span className="mt-0.5 block text-xs text-gray-600">{s.line}</span>
-                    </td>
-                    <td className={TD}>
-                      <Marks m={r.mail} />
-                    </td>
-                    <td className={cn(TD, "whitespace-nowrap text-xs text-gray-500")}>{dateTime(r.enteredAt)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        ) : (
-          <Empty>{p.q || p.step || p.status !== "all" ? "Nobody matches." : "Nobody has entered this playbook yet."}</Empty>
-        )}
-        <Pager base={base} p={p} page={data.page} pages={data.pages} total={data.total} noun={data.total === 1 ? "person" : "people"} />
-      </div>
+      {data.rows.length ? (
+        <ul className="divide-y divide-gray-200 overflow-hidden rounded-md border border-gray-200 bg-white">
+          {data.rows.map((r) => {
+            const s = shortState(r, steps, stepName);
+            const on = p.run === r.runId;
+            return (
+              <li key={r.runId}>
+                <Link href={hrefFor(base, p, { run: on ? "" : r.runId, send: "" })} scroll={false} aria-current={on ? "true" : undefined} className={rowLook(on)}>
+                  <span className="min-w-0 flex-1 basis-40 truncate text-sm font-semibold" title={r.email ?? undefined}>
+                    {r.name || r.email || "Unknown"}
+                  </span>
+                  <MailDots steps={steps} person={r} />
+                  <span className="flex min-w-0 flex-[2] basis-56 items-center gap-2 text-sm">
+                    <span aria-hidden className={cn("h-2 w-2 flex-none rounded-full border", DOT[s.tone])} />
+                    <span className="min-w-0 truncate">
+                      {s.text}
+                      {s.why ? <span className="text-gray-500"> · {s.why}</span> : null}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <Empty>{p.q || p.step || p.status !== "all" ? "Nobody here." : "Nobody has entered this playbook yet."}</Empty>
+      )}
+      <Pager base={base} p={p} page={data.page} pages={data.pages} total={data.total} noun={data.total === 1 ? "person" : "people"} />
     </div>
   );
 
-  return <Split list={list} detail={p.run ? <RunPanel ctx={ctx} runId={p.run} /> : null} />;
+  return (
+    <div className="flex flex-col gap-6">
+      <JourneyStrip
+        steps={steps}
+        stats={stats}
+        counts={data.counts}
+        mailName={mailName}
+        picked={p.step || (p.status === "all" ? "" : p.status)}
+        hrefOf={(stop) => hrefFor(base, p, { step: stop?.step ?? "", status: stop?.status ?? "all", q: "", page: 1, run: "", send: "" })}
+      />
+      <SideBySide list={list} detail={p.run ? <RunPanel ctx={ctx} runId={p.run} /> : null} />
+    </div>
+  );
 };
 
 const Section: FC<{ title: string; children: ReactNode; aside?: ReactNode }> = ({ title, children, aside }) => (
@@ -390,6 +361,41 @@ const enteredByText = (d: PlaybookRunDetail["run"]["enteredBy"]) => {
   return `${what.charAt(0).toUpperCase()}${what.slice(1)}${d.kind && d.kind !== d.key ? ` (${d.kind})` : ""}`;
 };
 
+const upperFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** One stop of a person's story: a dot on the line, what happened, and when. */
+const StoryLine: FC<{ at: string | Date | null; tone: Tone; last?: boolean; children: ReactNode }> = ({ at, tone, last, children }) => (
+  <li className={cn("relative pl-6", !last && "pb-5")}>
+    {last ? null : <span aria-hidden className="absolute bottom-0 left-[5px] top-3 w-px bg-gray-300" />}
+    <span aria-hidden className={cn("absolute left-0 top-1 h-[11px] w-[11px] rounded-full border", DOT[tone])} />
+    <div className="text-sm">{children}</div>
+    <p className="text-xs tabular-nums text-gray-500">{shortWhen(at)}</p>
+  </li>
+);
+
+/** A mail inside the story: its subject, how far it got, and the mail itself on request. */
+const MailCard: FC<{ ctx: Ctx; m: SentMail }> = ({ ctx: { base, p }, m }) => {
+  const st = mailState(m);
+  const open = p.send === m.id;
+  return (
+    <div className="my-2 rounded-md border border-gray-200 p-3">
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 truncate text-sm font-semibold">{m.subject || "(no subject)"}</p>
+        <Chip tone={st.tone}>{st.label}</Chip>
+      </div>
+      {open ? (
+        <div className="mt-3 flex flex-col gap-3">
+          <MailEvents m={m} />
+          <DrawnMail sendId={m.id} />
+        </div>
+      ) : null}
+      <Link href={hrefFor(base, p, { send: open ? "" : m.id })} scroll={false} className="mt-1 inline-block text-xs font-semibold text-gray-700 hover:text-black hover:underline">
+        {open ? "Hide the mail" : "See the mail"}
+      </Link>
+    </div>
+  );
+};
+
 const RunPanel: FC<{ ctx: Ctx; runId: string }> = async ({ ctx, runId }) => {
   const { base, p, playbook, stepName } = ctx;
   const res = await getPlaybookRun(playbook.id, runId);
@@ -402,8 +408,22 @@ const RunPanel: FC<{ ctx: Ctx; runId: string }> = async ({ ctx, runId }) => {
       </div>
     );
   const d = res.data;
-  const s = personState(d.run, stepName);
+  const s = shortState(d.run, playbook.steps ?? [], stepName);
+  const inIt = d.run.status === "active" || d.run.status === "waiting";
   const named = (id: string | null) => stepName(id, d.run.version);
+  // One line a stop: a wait's start gives way to its end, and a mail held again to its last try.
+  // A mail held right now is the last line, so its own try isn't said twice.
+  const held = d.run.waitingFor?.kind === "deferred_send" ? d.run.stepId : null;
+  const story = d.history.filter((h, i) => !(held && h.stepId === held && h.result.startsWith("deferred:")) && !d.history.slice(i + 1).some((l) => l.stepId === h.stepId && l.type === h.type && (h.type !== "send" || h.result.startsWith("deferred:"))));
+  // Each mail is told where it went out; one with no line of its own follows at the end.
+  const told = new Set<string>();
+  const mailFor = (h: (typeof story)[number]) => {
+    const m = h.type === "send" && h.result === "sent" ? d.sends.find((x) => x.stepId === h.stepId && !told.has(x.id)) : undefined;
+    if (m) told.add(m.id);
+    return m;
+  };
+  const lines = story.map((h) => ({ h, mail: mailFor(h) }));
+  const rest = d.sends.filter((m) => !told.has(m.id));
 
   return (
     <div className="flex flex-col gap-4">
@@ -428,73 +448,29 @@ const RunPanel: FC<{ ctx: Ctx; runId: string }> = async ({ ctx, runId }) => {
         <CloseLink href={close} />
       </header>
 
-      <div>
-        <Chip tone={s.tone}>{s.chip}</Chip>
-        <p className="mt-1 text-sm">{s.line}</p>
-        <p className="mt-1 text-xs text-gray-500">
-          Started by {enteredByText(d.run.enteredBy) || "the trigger"} · {dateTime(d.run.enteredAt)}
-          {d.run.version > 1 ? ` · version ${d.run.version}` : ""}
-        </p>
-      </div>
-
-      <Section title="Step by step">
-        {d.history.length ? (
-          <ol className="flex flex-col gap-1 text-sm">
-            {d.history.map((h, i) => {
-              const t = historyText(h, named);
-              return (
-                <li key={i} className="grid grid-cols-[110px_minmax(0,1fr)] gap-2">
-                  <span className="text-xs tabular-nums text-gray-500">{dateTime(h.at)}</span>
-                  <span className={cn(t.tone === "red" ? "text-[#b23c26]" : t.tone === "amber" ? "text-[#6b5800]" : t.tone === "dark" ? "font-semibold" : "")}>{t.text}</span>
-                </li>
-              );
-            })}
-            {d.run.status === "active" || d.run.status === "waiting" ? (
-              <li className="grid grid-cols-[110px_minmax(0,1fr)] gap-2 text-gray-500">
-                <span className="text-xs tabular-nums">{dateTime(d.run.nextAt)}</span>
-                <span>Next: {named(d.run.stepId) || "the next step"}</span>
-              </li>
-            ) : null}
-          </ol>
-        ) : (
-          <p className="text-sm text-gray-500">Nothing recorded.</p>
-        )}
-      </Section>
-
-      <Section title={`Mails (${d.sends.length})`}>
-        {d.sends.length ? (
-          <ul className="flex flex-col gap-3">
-            {d.sends.map((m) => {
-              const st = mailState(m);
-              const open = p.send === m.id;
-              return (
-                <li key={m.id} className="rounded-md border border-gray-200 p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{m.subject || "(no subject)"}</p>
-                      <p className="text-xs text-gray-500">{named(m.stepId)}</p>
-                    </div>
-                    <Chip tone={st.tone}>{st.label}</Chip>
-                  </div>
-                  <div className="mt-2">
-                    <MailEvents m={m} />
-                  </div>
-                  <Link href={hrefFor(base, p, { send: open ? "" : m.id })} scroll={false} className="mt-2 inline-block text-xs font-semibold text-gray-700 hover:text-black hover:underline">
-                    {open ? "Hide the mail" : "See the mail"}
-                  </Link>
-                  {open ? (
-                    <div className="mt-2">
-                      <DrawnMail sendId={m.id} />
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="text-sm text-gray-500">{d.run.status === "holdout" ? "None: holdout people are never mailed." : "No mail sent to them from this playbook."}</p>
-        )}
-      </Section>
+      <ol className="flex flex-col">
+        {lines.map(({ h, mail }, i) => {
+          const t = historyText(h, named);
+          return (
+            <StoryLine key={i} at={h.at} tone={t.tone} last={!inIt && !rest.length && i === lines.length - 1}>
+              <span className={cn(t.tone === "red" && "text-[#b23c26]")}>{h.type === "enter" && h.result !== "holdout" ? `Entered: ${enteredByText(d.run.enteredBy) || "the trigger"}` : upperFirst(t.text)}</span>
+              {mail ? <MailCard ctx={ctx} m={mail} /> : null}
+            </StoryLine>
+          );
+        })}
+        {rest.map((m, i) => (
+          <StoryLine key={m.id} at={m.sentAt} tone="dark" last={!inIt && i === rest.length - 1}>
+            {upperFirst(named(m.stepId)) || "Mail"}
+            <MailCard ctx={ctx} m={m} />
+          </StoryLine>
+        ))}
+        {inIt ? (
+          <StoryLine at={d.run.waitingFor?.until ?? d.run.nextAt} tone="outline" last>
+            <span className="font-semibold">{s.text}</span>
+            {s.why ? <span className="text-gray-500"> · {s.why}</span> : null}
+          </StoryLine>
+        ) : null}
+      </ol>
 
       {d.threads.length ? (
         <Section title="Replies">
@@ -598,70 +574,57 @@ const OUTCOME_LABELS: Record<SendOutcome, string> = {
   failed: "Failed",
 };
 
+/** The outcomes worth a button; the rest still open from a link. */
+const MAIN_OUTCOMES: SendOutcome[] = ["all", "opened", "not_opened", "clicked", "replied"];
+
 export const MailsView: FC<{ ctx: Ctx }> = async ({ ctx }) => {
-  const { base, p, playbook, stepName } = ctx;
+  const { base, p, playbook, stats, stepName, longName, mailName } = ctx;
   const res = await getPlaybookSends(playbook.id, { outcome: p.outcome, q: p.q, stepId: p.step, page: p.page });
   if (res.error || !res.data) return <ErrorBox>The mails couldn&apos;t be loaded: {res.error ?? "no answer from the backend."}</ErrorBox>;
   const data = res.data;
-  const stepChoices = (playbook.steps ?? []).filter((s) => s.type === "send").map((s) => ({ id: s.id, label: stepName(s.id) }));
+  const mails = (playbook.steps ?? []).filter((s) => s.type === "send").map((s) => ({ id: s.id, stats: stats.find((x) => x.stepId === s.id) }));
+  const clear = { page: 1, run: "", send: "" };
   const open = data.rows.find((r) => r.id === p.send) ?? null;
 
   const list = (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {SEND_OUTCOMES.map((o) => (
-          <FilterChip key={o} href={hrefFor(base, p, { outcome: o, page: 1, send: "" })} on={p.outcome === o} label={OUTCOME_LABELS[o]} />
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {MAIN_OUTCOMES.concat(MAIN_OUTCOMES.includes(p.outcome) ? [] : [p.outcome]).map((o) => (
+            <FilterChip key={o} href={hrefFor(base, p, { ...clear, outcome: o })} on={p.outcome === o} label={OUTCOME_LABELS[o]} />
+          ))}
+        </div>
+        <SearchBox base={base} p={p} placeholder="Email" />
       </div>
-      <SearchBox base={base} p={p} placeholder="Email" stepChoices={stepChoices} />
-      <div className="overflow-x-auto rounded-md border border-gray-200 bg-white">
-        {data.rows.length ? (
-          <table className={TABLE}>
-            <thead>
-              <tr>
-                <th className={TH}>To</th>
-                <th className={TH}>Mail</th>
-                <th className={TH}>What they did</th>
-                <th className={TH}>Sent</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.rows.map((m) => {
-                const st = mailState(m);
-                const on = p.send === m.id;
-                return (
-                  <tr key={m.id} className={cn(ROW, "align-top", on ? "bg-[#f7fbe0]" : "hover:bg-gray-50")}>
-                    <td className={TD}>
-                      <Link href={hrefFor(base, p, { send: m.id })} scroll={false} className="block max-w-[200px] truncate font-semibold hover:underline">
-                        {m.name || m.email}
-                      </Link>
-                      {m.name ? <span className="block max-w-[200px] truncate text-xs text-gray-500">{m.email}</span> : null}
-                    </td>
-                    <td className={TD}>
-                      <span className="block max-w-[260px] truncate">{m.subject || "(no subject)"}</span>
-                      <span className="block text-xs text-gray-500">{stepName(m.stepId, m.version)}</span>
-                    </td>
-                    <td className={TD}>
-                      <Chip tone={st.tone}>{st.label}</Chip>
-                      {m.opens > 1 || m.clicks ? (
-                        <span className="ml-1.5 text-xs text-gray-500">
-                          {m.opens ? `${n(m.opens)} opens` : ""}
-                          {m.clicks ? ` · ${n(m.clicks)} clicks` : ""}
-                        </span>
-                      ) : null}
-                      {m.reply ? <span className="mt-0.5 block max-w-[260px] truncate text-xs text-gray-700">“{m.reply}”</span> : null}
-                    </td>
-                    <td className={cn(TD, "whitespace-nowrap text-xs text-gray-500")}>{dateTime(m.sentAt)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        ) : (
-          <Empty>{p.q || p.step || p.outcome !== "all" ? "No mail matches." : "This playbook hasn't sent any mail yet."}</Empty>
-        )}
-        <Pager base={base} p={p} page={data.page} pages={data.pages} total={data.total} noun={data.total === 1 ? "mail" : "mails"} />
-      </div>
+      {data.rows.length ? (
+        <ul className="divide-y divide-gray-200 overflow-hidden rounded-md border border-gray-200 bg-white">
+          {data.rows.map((m) => {
+            const st = mailState(m);
+            const on = p.send === m.id;
+            return (
+              <li key={m.id}>
+                <Link href={hrefFor(base, p, { send: on ? "" : m.id })} scroll={false} aria-current={on ? "true" : undefined} className={rowLook(on)}>
+                  <span className="min-w-0 flex-1 basis-40 truncate text-sm font-semibold" title={m.email}>
+                    {m.name || m.email}
+                  </span>
+                  <span className="text-sm text-gray-500">{stepName(m.stepId, m.version)}</span>
+                  <span className="flex min-w-0 flex-1 basis-40 items-center gap-2 text-sm">
+                    <span aria-hidden className={cn("h-2 w-2 flex-none rounded-full border", DOT[st.tone])} />
+                    <span className="min-w-0 truncate">
+                      {st.label}
+                      {m.reply ? <span className="text-gray-500"> · “{m.reply}”</span> : null}
+                    </span>
+                  </span>
+                  <span className="text-xs tabular-nums text-gray-500">{shortWhen(m.sentAt)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <Empty>{p.q || p.step || p.outcome !== "all" ? "No mail matches." : "This playbook hasn't sent any mail yet."}</Empty>
+      )}
+      <Pager base={base} p={p} page={data.page} pages={data.pages} total={data.total} noun={data.total === 1 ? "mail" : "mails"} />
     </div>
   );
 
@@ -692,7 +655,37 @@ export const MailsView: FC<{ ctx: Ctx }> = async ({ ctx }) => {
     </div>
   ) : null;
 
-  return <Split list={list} detail={detail} />;
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Each mail and what it led to; pressing one keeps only its sends. */}
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {mails.map((m) => {
+          const on = p.step === m.id;
+          return (
+            <Link
+              key={m.id}
+              href={hrefFor(base, p, { ...clear, step: on ? "" : m.id })}
+              scroll={false}
+              aria-current={on ? "true" : undefined}
+              className={cn("flex flex-col gap-3 rounded-md p-4", on ? "bg-[#f7fbe0] br-shadow" : "bg-white br-plain-press")}>
+              <span className="truncate text-sm" title={longName(m.id)}>
+                <strong>{stepName(m.id)}</strong> <span className="text-gray-500">{mailName(m.id)}</span>
+              </span>
+              <MailTrack
+                points={[
+                  { label: "sent", value: num(m.stats?.sent) },
+                  { label: "opened", value: num(m.stats?.opened) },
+                  { label: "clicked", value: num(m.stats?.clicked) },
+                  { label: "goal", value: num(m.stats?.converted) },
+                ]}
+              />
+            </Link>
+          );
+        })}
+      </div>
+      <SideBySide list={list} detail={detail} />
+    </div>
+  );
 };
 
 /* ---------------------------------------------------------------------------------------- results */
@@ -704,41 +697,45 @@ const holdoutOf = (h: unknown): Holdout | null => {
   return { people: num(o.people), reachedGoal: num(o.reachedGoal), rate: num(o.rate), mailed: { people: num(o.mailed?.people), reachedGoal: num(o.mailed?.reachedGoal), rate: num(o.mailed?.rate) } };
 };
 
-export const ResultsView: FC<{ playbook: MailPlaybook; report: PlaybookReport | null; reportError?: string; stepName: Ctx["stepName"] }> = ({ playbook, report, reportError, stepName }) => {
+export const ResultsView: FC<{ playbook: MailPlaybook; report: PlaybookReport | null; reportError?: string; stepName: Ctx["longName"] }> = ({ playbook, report, reportError, stepName }) => {
   if (!report) return <ErrorBox>The numbers couldn&apos;t be loaded: {reportError ?? "no answer from the backend."}</ErrorBox>;
   const t = { ...EMPTY_TOTALS, ...report.totals } as typeof EMPTY_TOTALS;
-  const c = playbook.counts;
-  const people = (c?.active ?? 0) + (c?.done ?? 0) + (c?.exited ?? 0) + (c?.holdout ?? 0) + ((c as { failed?: number } | undefined)?.failed ?? 0);
   const h = holdoutOf(report.holdout);
   const goal = playbook.goal?.type && playbook.goal.type !== "none";
   const sendSteps = report.steps.map((s, i) => ({ ...s, n: i + 1 })).filter((s) => s.type === "send" || num(s.sent) > 0);
   const lift = h && h.people > 0 ? h.mailed.rate - h.rate : null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-        <StatTile label="People" value={people} dark />
-        <StatTile label="Mails sent" value={t.sent} />
-        <StatTile label="Delivered" value={t.delivered} hint={pct(ratio(t.delivered, t.sent), 0)} />
-        <StatTile label="Opened" value={t.opened} hint={`${pct(ratio(t.opened, t.delivered), 0)} · estimate`} />
-        <StatTile label="Clicked" value={t.clicked} hint={pct(ratio(t.clicked, t.delivered), 0)} />
-        <StatTile label="Replied" value={t.replied} hint={pct(ratio(t.replied, t.delivered), 0)} />
-        <StatTile label="Unsubscribed" value={t.unsubscribed} hint={pct(ratio(t.unsubscribed, t.delivered), 1)} />
-        <StatTile label="Revenue" value={money(t.revenueCents)} hint={`${n(t.converted)} converted`} />
-      </div>
+    <div className="flex flex-col gap-5">
+      {/* The whole story in one line; everything finer is folded underneath. */}
+      <MailTrack
+        big
+        points={[
+          { label: "mails sent", value: t.sent },
+          { label: "opened (estimate)", value: t.opened },
+          { label: "clicked", value: t.clicked },
+          { label: "replied", value: t.replied },
+          { label: "reached the goal", value: num(t.converted) },
+          { label: "revenue", value: num(t.revenueCents), text: money(num(t.revenueCents)) },
+        ]}
+      />
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="Funnel" className="lg:col-span-2">
-          <Funnel
-            label="Playbook funnel"
-            base={{ label: "sent", value: t.sent }}
-            stages={[
-              { key: "delivered", label: "Delivered", value: t.delivered, color: METRIC.delivered },
-              { key: "opened", label: "Opened (estimate)", value: t.opened, color: METRIC.opened },
-              { key: "clicked", label: "Clicked", value: t.clicked, color: METRIC.clicked },
-              { key: "converted", label: "Converted", value: t.converted, color: METRIC.converted },
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <Panel title="Mail by mail" className="lg:col-span-2">
+          <HBars
+            label="Each mail: sent, opened, clicked and converted"
+            series={[
+              { key: "sent", label: "Sent", color: METRIC.sent },
+              { key: "opened", label: "Opened (estimate)", color: METRIC.opened },
+              { key: "clicked", label: "Clicked", color: METRIC.clicked },
+              { key: "converted", label: "Reached the goal", color: METRIC.converted },
             ]}
-            empty="No mail sent yet."
+            rows={sendSteps.map((s) => ({
+              key: s.stepId,
+              label: stepName(s.stepId) || `${s.n}. ${s.label || "Send"}`,
+              values: [num(s.sent), num(s.opened), num(s.clicked), num(s.converted)],
+            }))}
+            empty="No mail sent from this playbook yet."
           />
         </Panel>
         <Panel title="Do the mails help?">
@@ -779,25 +776,12 @@ export const ResultsView: FC<{ playbook: MailPlaybook; report: PlaybookReport | 
         </Panel>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title="Mail steps">
-          <HBars
-            label="Each send step: mails sent, opened, clicked and converted"
-            series={[
-              { key: "sent", label: "Sent", color: METRIC.sent },
-              { key: "opened", label: "Opened (estimate)", color: METRIC.opened },
-              { key: "clicked", label: "Clicked", color: METRIC.clicked },
-              { key: "converted", label: "Converted", color: METRIC.converted },
-            ]}
-            rows={sendSteps.map((s) => ({
-              key: s.stepId,
-              label: stepName(s.stepId) || `${s.n}. ${s.label || "Send"}`,
-              values: [num(s.sent), num(s.opened), num(s.clicked), num(s.converted)],
-              sub: `${n(s.inStep)} here now · ${pct(ratio(s.clicked, s.sent), 0)} clicked`,
-            }))}
-            empty="No mail sent from this playbook yet."
-          />
-        </Panel>
+      <details className="group">
+        <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-bold br-plain-press [&::-webkit-details-marker]:hidden">
+          <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" aria-hidden />
+          Everything else
+        </summary>
+        <div className="mt-4 flex flex-col gap-4">
         {report.daily ? (
           <Panel title="Last 30 days">
             <TimeSeries
@@ -813,10 +797,9 @@ export const ResultsView: FC<{ playbook: MailPlaybook; report: PlaybookReport | 
             />
           </Panel>
         ) : null}
-      </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="How runs ended">
+        <Panel title="How it ended for people">
           <BarList rows={(report.exits ?? []).map((e) => ({ label: exitText(e.reason), value: e.count }))} empty="Nobody has left yet." />
         </Panel>
         <Panel title="Links clicked">
@@ -850,6 +833,8 @@ export const ResultsView: FC<{ playbook: MailPlaybook; report: PlaybookReport | 
           <FeedbackBlock feedback={report.feedback ?? null} />
         </Panel>
       </div>
+        </div>
+      </details>
     </div>
   );
 };

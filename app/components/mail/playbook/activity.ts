@@ -1,5 +1,5 @@
 import { STEP_LABELS, type MailTemplate, type PlaybookPerson, type SentMail, type Step } from "@/app/lib/mail/types";
-import { dateTime } from "@/app/components/mail/format";
+import { dateTime, shortWhen } from "@/app/components/mail/format";
 
 // Plain words for what happened in a playbook run: a person's state (where they are, or why they
 // left), each history line the engine wrote, and each mail's furthest state. Shared by the playbook
@@ -7,27 +7,56 @@ import { dateTime } from "@/app/components/mail/format";
 
 export type Tone = "lime" | "dark" | "gray" | "red" | "amber" | "outline";
 
-/** Names a step by its id: "Step 2 · Send “Checkout left 1”". Ids from an older version that are gone say so. */
-export const stepNamer = (steps: Step[], templates: Pick<MailTemplate, "id" | "name">[]) => {
+export const waitText = (h: number) => (h % 24 === 0 && h >= 24 ? `${h / 24} ${h === 24 ? "day" : "days"}` : `${h} ${h === 1 ? "hour" : "hours"}`);
+
+/**
+ * Names a step the way the journey draws it: "Mail 2", "1 hour wait". `long` adds the mail's own
+ * name, without the playbook's in front of it ("Mail 2 · Ask what stopped the purchase").
+ */
+export const stopNamer = (steps: Step[], templates: Pick<MailTemplate, "id" | "name">[]) => {
   const templateName = new Map(templates.map((t) => [t.id, t.name]));
-  return (stepId: string | null | undefined, version?: number | null): string => {
-    if (!stepId) return "";
-    const i = steps.findIndex((s) => s.id === stepId);
-    if (i < 0) return version ? `a step of version ${version}` : "a removed step";
-    const s = steps[i];
-    const what =
-      s.type === "send"
-        ? `Send “${templateName.get(s.templateId) ?? "a template"}”`
-        : s.type === "wait"
-          ? `Wait ${waitText(s.hours)}`
-          : s.type === "tag"
-            ? `Tag “${s.tag}”`
-            : STEP_LABELS[s.type];
-    return `Step ${i + 1} · ${what}`;
+  const mailName = (stepId: string): string => {
+    const s = steps.find((x) => x.id === stepId);
+    const name = s?.type === "send" ? (templateName.get(s.templateId) ?? "") : "";
+    return name.includes(": ") ? name.slice(name.indexOf(": ") + 2) : name;
   };
+  const name = (stepId: string | null | undefined, version?: number | null): string => {
+    if (!stepId) return "";
+    const s = steps.find((x) => x.id === stepId);
+    if (!s) return version ? `a step of version ${version}` : "a removed step";
+    if (s.type === "send") return `Mail ${steps.filter((x) => x.type === "send").indexOf(s) + 1}`;
+    if (s.type === "wait") return `${waitText(s.hours)} wait`;
+    return s.type === "tag" ? `Tag “${s.tag}”` : STEP_LABELS[s.type];
+  };
+  return { name, mailName, long: (stepId: string) => [name(stepId), mailName(stepId)].filter(Boolean).join(" · ") };
 };
 
-const waitText = (h: number) => (h % 24 === 0 && h >= 24 ? `${h / 24} ${h === 24 ? "day" : "days"}` : `${h} ${h === 1 ? "hour" : "hours"}`);
+/** The mail a person gets next from where they stand, or null when none follows. */
+export const nextMail = (steps: Step[], stepId: string | null): string | null => {
+  const from = steps.findIndex((s) => s.id === stepId);
+  if (from < 0) return null;
+  // Past a split, the next mail depends on the answer, so none is promised.
+  for (const s of steps.slice(from)) {
+    if (s.type === "send") return s.id;
+    if (s.type === "if" || s.type === "wait_for" || s.type === "stop") return null;
+  }
+  return null;
+};
+
+/** One short line for the people list: what is next for them, or how it ended. */
+export const shortState = (p: PlaybookPerson, steps: Step[], name: (id: string | null) => string): { text: string; why?: string; tone: Tone } => {
+  if (p.status === "active" || p.status === "waiting") {
+    const w = p.waitingFor;
+    if (w?.kind === "deferred_send") return { text: `${name(p.stepId)} goes out ${shortWhen(w.until) || "later"}`, why: HELD_BECAUSE[w.reason ?? ""] ?? "held back", tone: "amber" };
+    const next = nextMail(steps, p.stepId);
+    if (next) return { text: `${name(next)} is next${p.nextAt ? `, ${shortWhen(p.nextAt)}` : ""}`, tone: "lime" };
+    return { text: `${name(p.stepId) || "Starting"}${p.nextAt ? ` until ${shortWhen(p.nextAt)}` : ""}`, tone: "lime" };
+  }
+  const s = personState(p, name);
+  return p.status === "done" ? { text: "Finished", tone: "gray" } : p.status === "exited" && p.exitedReason !== "goal" ? { text: "Left early", why: s.line, tone: s.tone } : p.status === "failed" ? { text: "Failed", why: s.line, tone: "red" } : { text: s.chip, tone: s.tone };
+};
+
+const HELD_BECAUSE: Record<string, string> = { cap: "over the mail limit", quiet: "it is night there", paused: "sending is paused" };
 
 const SKIP_REASONS: Record<string, string> = {
   pref: "they switched off offers emails",
@@ -115,7 +144,7 @@ export const historyText = (h: { type: string; result: string; stepId: string },
     case "enter":
       return r === "holdout" ? { text: "Entered, picked for the holdout: will never be mailed", tone: "outline" } : { text: "Entered the playbook", tone: "lime" };
     case "wait":
-      return r === "done" ? { text: `${at}: wait over`, tone: "gray" } : { text: `${at}: waiting until ${untilOf(r)}`, tone: "gray" };
+      return r === "done" ? { text: `${at} over`, tone: "gray" } : { text: `${at}: waiting until ${untilOf(r)}`, tone: "gray" };
     case "wait_for":
       if (r === "matched") return { text: `${at}: it happened, moving on`, tone: "lime" };
       if (r === "timeout") return { text: `${at}: didn't happen in time`, tone: "gray" };
@@ -125,7 +154,7 @@ export const historyText = (h: { type: string; result: string; stepId: string },
       if (r === "due" || r === "done") return { text: `${at}: offer about to expire, moving on`, tone: "gray" };
       return { text: `${at}: waiting until ${untilOf(r)}`, tone: "gray" };
     case "send":
-      if (r === "sent") return { text: `${at}: mail sent`, tone: "dark" };
+      if (r === "sent") return { text: `${at} sent`, tone: "dark" };
       if (r === "holdout") return { text: `${at}: not sent (holdout)`, tone: "outline" };
       if (r === "offer_refused") return { text: `${at}: not sent, no offer could be given`, tone: "amber" };
       if (r.startsWith("deferred:")) return { text: `${at}: held back, ${DEFER_REASONS[r.slice(9)] ?? r.slice(9)}`, tone: "amber" };
