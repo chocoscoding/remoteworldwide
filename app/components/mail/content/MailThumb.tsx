@@ -61,6 +61,7 @@ const ThumbBlock: FC<{ block: Block; design: MailDesign }> = ({ block, design })
       return <div className="h-1.5" aria-hidden />;
     case "signature":
       return <p className="text-[9px] font-extrabold text-[#222325]">Theo</p>;
+    case "heard_from":
     case "feedback":
       return (
         <div className="flex gap-1">

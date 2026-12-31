@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import Eyebrow from "@/app/components/marketing/Eyebrow";
 import { FEEDBACK_FACES, FEEDBACK_LABELS, FEEDBACK_USEFUL, feedbackNext, feedbackQuestion, isFeedbackAnswer, type FeedbackAnswer } from "@/app/lib/mail/userMail";
 import FeedbackComment from "./FeedbackComment";
 
@@ -30,8 +29,7 @@ export default async function MailFeedbackPage({ searchParams }: { searchParams:
     return (
       <div className="bg-[#f9f8f1] text-primary px-4 py-16">
         <section className="rw-box mx-auto flex max-w-[560px] flex-col justify-center">
-          <Eyebrow>Feedback</Eyebrow>
-          <h1 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">This link isn&apos;t complete.</h1>
+          <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">This link isn&apos;t complete.</h1>
           <p className="mt-4 text-base leading-relaxed text-primary/70">Tap your answer in the mail again, or reply to the mail. We read every reply.</p>
         </section>
       </div>
@@ -57,8 +55,7 @@ export default async function MailFeedbackPage({ searchParams }: { searchParams:
   return (
     <div className="bg-[#f9f8f1] text-primary px-4 py-16">
       <section className="rw-box mx-auto flex max-w-[560px] flex-col justify-center">
-        <Eyebrow>Your answer</Eyebrow>
-        <h1 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Thanks for telling us.</h1>
+        <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Thanks for telling us.</h1>
 
         <ul className={cn("mt-6 grid gap-2 sm:flex", choices.length === 4 ? "grid-cols-4" : "grid-cols-2")} aria-label="Your answer">
           {choices.map((choice) => {

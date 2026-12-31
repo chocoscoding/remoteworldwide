@@ -26,6 +26,8 @@ export type Block =
   | { type: "signature" }
   /** Four faces to tap, under `question` (FEEDBACK_QUESTION_DEFAULT when left out). */
   | { type: "feedback"; question?: string }
+  /** "Where did you hear about us?" as one-tap answers, under `question` (HEARD_FROM_QUESTION_DEFAULT when left out). */
+  | { type: "heard_from"; question?: string }
   /**
    * The offer box. Empty text falls back to OFFER_COPY_DEFAULTS; all may use the variables. `detail` is the
    * line under the figure: empty draws "Code X, valid until Y", or nothing while the offer's countdown shows.
@@ -37,6 +39,7 @@ export type Block =
 export type BlockType = Block["type"];
 
 export const FEEDBACK_QUESTION_DEFAULT = "How is it going?";
+export const HEARD_FROM_QUESTION_DEFAULT = "Where did you hear about us?";
 /** The backend refuses a longer question. */
 export const FEEDBACK_QUESTION_MAX = 120;
 
@@ -75,7 +78,7 @@ export const ACCENT_COLORS: Record<MailAccent, { fill: string; text: string; edg
   orange: { fill: "#c2511f", text: "#ffffff", edge: "#8f3a15" },
 };
 export const DEFAULT_DESIGN: MailDesign = { look: "brand", accent: "lime", button: "square" };
-export const BLOCK_TYPES: readonly BlockType[] = ["heading", "paragraph", "button", "image", "divider", "spacer", "signature", "feedback", "offer", "jobs"];
+export const BLOCK_TYPES: readonly BlockType[] = ["heading", "paragraph", "button", "image", "divider", "spacer", "signature", "feedback", "heard_from", "offer", "jobs"];
 export const BLOCK_LABELS: Record<BlockType, string> = {
   heading: "Heading",
   paragraph: "Paragraph",
@@ -85,6 +88,7 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   spacer: "Line break",
   signature: "Signature",
   feedback: "Rating",
+  heard_from: "How they found us",
   offer: "Offer box",
   jobs: "Jobs",
 };

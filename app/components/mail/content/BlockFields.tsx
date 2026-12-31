@@ -4,6 +4,7 @@ import type { FC, ReactNode } from "react";
 import Link from "next/link";
 import {
   FEEDBACK_QUESTION_DEFAULT,
+  HEARD_FROM_QUESTION_DEFAULT,
   FEEDBACK_QUESTION_MAX,
   JOBS_BLOCK_DEFAULT,
   JOBS_BLOCK_MAX,
@@ -98,6 +99,17 @@ const BlockFields: FC<{ block: Block; onChange: (block: Block) => void; offer?: 
           onChange={(question) => onChange({ type: "feedback", ...(question ? { question } : {}) })}
           placeholder={FEEDBACK_QUESTION_DEFAULT}
           hint="Four faces sit under it: Great, Good, Meh, Bad. Each tap is recorded with the mail."
+        />
+      );
+    case "heard_from":
+      return (
+        <TextField
+          label="Question"
+          value={block.question ?? ""}
+          maxLength={FEEDBACK_QUESTION_MAX}
+          onChange={(question) => onChange({ type: "heard_from", ...(question ? { question } : {}) })}
+          placeholder={HEARD_FROM_QUESTION_DEFAULT}
+          hint="The sign-up form's answers sit under it. A tap is saved on their account, unless they answered before."
         />
       );
     case "offer":

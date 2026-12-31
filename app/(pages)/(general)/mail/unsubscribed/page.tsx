@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Eyebrow from "@/app/components/marketing/Eyebrow";
 import UnsubscribeReason from "./UnsubscribeReason";
 
 // Where a one-click unsubscribe link lands in a browser, once it has worked (MAIL-PLAN.md 5.4). The
@@ -40,8 +39,7 @@ export default async function MailUnsubscribedPage({ searchParams }: { searchPar
   return (
     <div className="bg-[#f9f8f1] text-primary px-4 py-16">
       <section className="rw-box mx-auto flex max-w-[560px] flex-col justify-center">
-        <Eyebrow>Email settings</Eyebrow>
-        <h1 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">You&apos;re unsubscribed.</h1>
+        <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">You&apos;re unsubscribed.</h1>
         <p className="mt-4 text-base leading-relaxed text-primary/70">
           {subscriber ? (
             "Your address is off our mailing list."
