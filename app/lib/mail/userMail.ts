@@ -233,6 +233,23 @@ export interface MailTimelinePage {
   next: number | string | null;
 }
 
+/**
+ * One mail's "sent" and "delivered" as one row, at the time it was delivered (owner, 2026-12-31).
+ * `sentAt` is kept on it, for a mail that took a while to arrive. A mail with only one of the two
+ * keeps its own row.
+ */
+export function joinDelivered(rows: MailTimelineRow[]): (MailTimelineRow & { sentAt?: string })[] {
+  const ids = (type: string) => new Map(rows.filter((r) => r.type === type && r.sendId).map((r) => [r.sendId, r.at]));
+  const sent = ids("sent");
+  const delivered = ids("delivered");
+  return rows
+    .filter((r) => !(r.type === "sent" && r.sendId && delivered.has(r.sendId)))
+    .map((r) => {
+      const sentAt = r.type === "delivered" && r.sendId ? sent.get(r.sendId) : undefined;
+      return sentAt ? { ...r, sentAt, label: r.label.replace(/^Delivered /, "Sent and delivered ") } : r;
+    });
+}
+
 // ---------------------------------------------------------------------------------------------
 // The billing page's personal offer (GET /api/mail/offers/current?token=)
 

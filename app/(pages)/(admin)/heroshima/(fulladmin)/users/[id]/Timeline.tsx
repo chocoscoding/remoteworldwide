@@ -4,7 +4,7 @@ import { useState, useTransition, type FC } from "react";
 import { LoaderCircle } from "lucide-react";
 import { getUserEvents, getUserMailEvents } from "@/libs/analytics-admin";
 import { EXTENSION_FILTER, dateTime, type EventPage, type TrackEventView } from "@/app/lib/tracking/types";
-import { MAIL_FILTER, shortLink, type MailTimelinePage, type MailTimelineRow } from "@/app/lib/mail/userMail";
+import { MAIL_FILTER, joinDelivered, shortLink, type MailTimelinePage, type MailTimelineRow } from "@/app/lib/mail/userMail";
 import EventRow from "@/app/components/ADMIN/analytics/EventRow";
 
 /** Visits are told apart by a gap this long between two rows, or a new tab's visit id. */
@@ -17,8 +17,8 @@ const time = (at: string) => Date.parse(at) || 0;
 /** The oldest row loaded from a stream, or nothing when none is. */
 const oldest = (rows: { at: string }[]) => (rows.length ? time(rows[rows.length - 1].at) : -Infinity);
 
-/** One mail row: opened, clicked, visited from mail, a conversion credited to it. */
-const MailRow: FC<{ row: MailTimelineRow }> = ({ row }) => {
+/** One mail row: sent and delivered, opened, clicked, visited from mail, a conversion credited to it. */
+const MailRow: FC<{ row: MailTimelineRow & { sentAt?: string } }> = ({ row }) => {
   const link = row.link ? shortLink(row.link) : null;
   return (
     <li className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-gray-100 py-2 text-sm last:border-0">
@@ -27,6 +27,7 @@ const MailRow: FC<{ row: MailTimelineRow }> = ({ row }) => {
       </time>
       <span className="flex-none rounded bg-white px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black ring-1 ring-inset ring-black">Outreach</span>
       <span className="min-w-0 break-words font-medium">{row.label}</span>
+      {row.sentAt && dateTime(row.sentAt) !== dateTime(row.at) ? <span className="text-xs text-gray-500">sent {dateTime(row.sentAt)}</span> : null}
       {link && !row.label.includes(link) ? (
         <span className="text-xs text-gray-500" title={row.link ?? undefined}>
           → {link}
@@ -86,7 +87,7 @@ const Timeline: FC<{
 
   const merged: Item[] = [
     ...items.map((event): Item => ({ key: event.id, at: event.at, source: "track", event })),
-    ...mails.map((row, i): Item => ({ key: `mail-${i}-${row.at}`, at: row.at, source: "mail", row })),
+    ...joinDelivered(mails).map((row, i): Item => ({ key: `mail-${i}-${row.at}`, at: row.at, source: "mail", row })),
   ]
     .filter((item) => time(item.at) >= cutoff)
     .sort((a, b) => time(b.at) - time(a.at));
@@ -122,8 +123,7 @@ const Timeline: FC<{
         return (
           <div key={group[0].key} className="mb-4">
             <p className="sticky top-0 z-10 mb-1 bg-white py-1 text-xs font-bold uppercase tracking-wide text-gray-500">
-              {new Date(start).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {group.length} things ·
-              about {minutes} min
+              {new Date(start).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {group.length === 1 ? "1 thing" : `${group.length} things · about ${minutes} min`}
             </p>
             <ol>{group.map((item) => (item.source === "track" ? <EventRow key={item.key} event={item.event} /> : <MailRow key={item.key} row={item.row} />))}</ol>
           </div>

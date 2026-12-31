@@ -32,7 +32,7 @@ registerHooks({
 });
 
 const { mailSendIdFrom, track, flush } = await import("../app/lib/tracking/tracker.ts");
-const { MAIL_LEVELS, isOfferToken, offerCovers, offerHeadline, usableGrant, shortLink, feedbackQuestion, feedbackNext, isFeedbackAnswer } = await import("../app/lib/mail/userMail.ts");
+const { MAIL_LEVELS, isOfferToken, offerCovers, offerHeadline, usableGrant, shortLink, joinDelivered, feedbackQuestion, feedbackNext, isFeedbackAnswer } = await import("../app/lib/mail/userMail.ts");
 
 const { NO_PICK, nextPick, pickView, selectionOf, parsePick, exportCell } = await import("../app/lib/tracking/export.ts");
 
@@ -204,5 +204,22 @@ describe("public mail pages", () => {
       assert.match(config, new RegExp(`source: "${path}",\\s+destination: \`\\$\\{backend\\}${path}\``), path);
     }
     assert.doesNotMatch(config, /source: "\/api\/mail\/:path\*"/);
+  });
+});
+
+describe("one mail's sent and delivered", () => {
+  const row = (type, sendId, at, label) => ({ type, sendId, at, label });
+
+  it("are one row, and other rows are left alone", () => {
+    const rows = [
+      row("opened", "a", "2026-12-27T08:05:00Z", 'Opened "One"'),
+      row("delivered", "a", "2026-12-27T08:02:05Z", 'Delivered "One"'),
+      row("sent", "a", "2026-12-27T08:02:00Z", 'Sent "One"'),
+      row("sent", "b", "2026-12-26T08:00:00Z", 'Sent "One"'),
+      row("delivered", null, "2026-12-25T08:00:01Z", "Delivered a mail"),
+      row("sent", null, "2026-12-25T08:00:00Z", "Sent a mail"),
+    ];
+    assert.deepEqual(joinDelivered(rows).map((r) => r.label), ['Opened "One"', 'Sent and delivered "One"', 'Sent "One"', "Delivered a mail", "Sent a mail"]);
+    assert.equal(joinDelivered(rows)[1].sentAt, "2026-12-27T08:02:00Z");
   });
 });
