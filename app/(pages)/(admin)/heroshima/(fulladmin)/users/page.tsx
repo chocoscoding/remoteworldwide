@@ -3,13 +3,17 @@ import Image from "next/image";
 import { BackendError } from "@/app/lib/backend";
 import { getUsersSummary, listUsers } from "@/libs/analytics-admin";
 import {
+  USER_PLAN_LABELS,
   USER_RANGES,
   USER_RANGE_LABELS,
   USER_RANGE_SHORT,
   USER_SORTS,
   USER_SORT_LABELS,
   ago,
+  isUserPlan,
+  userPlanCount,
   type AdminUserList,
+  type UserPlan,
   type UserRange,
   type UserSort,
   type UsersSummary,
@@ -25,13 +29,12 @@ import UsersFilters from "./UsersFilters";
 // Every account. On top, four totals and accounts over time with new accounts per period (range
 // picked in the header: 30 or 90 days, 12 months, all time), from GET /api/admin/analytics/users/summary,
 // which also gives the outreach filter its counts. Under it, the people: last active first by default,
-// searchable, sortable and filterable by outreach level. A row opens the
+// searchable, sortable and filterable by plan and outreach level. A row opens the
 // person's own page (/heroshima/users/[id]) with everything they did. Server-rendered through
 // session-forwarding server actions (libs/analytics-admin.ts); the (fulladmin) layout and the
 // backend both require an ADMIN. Tick some people, or all of them, to export chosen fields as CSV or
-// TXT: UsersTable adds the checkboxes and Export around the cells rendered here. With a mail level
-// picked, "Select all" means everyone at that level the search matches (the export is sent the level
-// too). The charts and the list load separately, so one failing leaves the other on screen.
+// TXT: UsersTable adds the checkboxes and Export around the cells rendered here. With a filter
+// picked, "Select all" means everyone it and the search match (the export is sent the filters too). The charts and the list load separately, so one failing leaves the other on screen.
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Users", robots: { index: false, follow: false } };
 
@@ -69,27 +72,30 @@ const Failed = ({ what, failure }: { what: string; failure: string | null }) => 
   </div>
 );
 
-const Page = async ({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; sort?: string; mail?: string; range?: string }> }) => {
+const Page = async ({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; sort?: string; mail?: string; plan?: string; range?: string }> }) => {
   const params = await searchParams;
   const q = (params.q ?? "").trim();
   const sort: UserSort = (USER_SORTS as readonly string[]).includes(params.sort ?? "") ? (params.sort as UserSort) : "last_seen";
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
   const mail: MailLevel | undefined = isMailLevel(params.mail) ? params.mail : undefined;
+  const plan: UserPlan | undefined = isUserPlan(params.plan) ? params.plan : undefined;
   const range: UserRange = (USER_RANGES as readonly string[]).includes(params.range ?? "") ? (params.range as UserRange) : "90";
 
-  const [listResult, summaryResult] = await Promise.allSettled([listUsers({ q, page, sort, mail }), getUsersSummary(range)]);
+  const [listResult, summaryResult] = await Promise.allSettled([listUsers({ q, page, sort, mail, plan }), getUsersSummary(range)]);
   const list: AdminUserList | null = listResult.status === "fulfilled" ? listResult.value : null;
   const summary: UsersSummary | null = summaryResult.status === "fulfilled" ? summaryResult.value : null;
   const listFailure = failureOf(listResult);
   const summaryFailure = failureOf(summaryResult);
 
-  /** Every link keeps what it doesn't change; `mail: null` clears the level. A new sort, level or search starts at page 1. */
-  const href = (next: { sort?: UserSort; page?: number; mail?: MailLevel | null; range?: UserRange; q?: string }) => {
+  /** Every link keeps what it doesn't change; `mail: null` and `plan: null` clear theirs. A new sort, filter or search starts at page 1. */
+  const href = (next: { sort?: UserSort; page?: number; mail?: MailLevel | null; plan?: UserPlan | null; range?: UserRange; q?: string }) => {
     const search = new URLSearchParams({ sort: next.sort ?? sort });
     const query = next.q ?? q;
     if (query) search.set("q", query);
     const level = next.mail === undefined ? mail : next.mail;
     if (level) search.set("mail", level);
+    const onPlan = next.plan === undefined ? plan : next.plan;
+    if (onPlan) search.set("plan", onPlan);
     const r = next.range ?? range;
     if (r !== "90") search.set("range", r);
     const p = next.page ?? (next.range ? page : 1);
@@ -143,7 +149,7 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ q?: string; page
           </h2>
           {list && (
             <span className="text-sm text-gray-500">
-              {n(list.total)} {q || mail ? (list.total === 1 ? "matches" : "match") : list.total === 1 ? "account" : "accounts"}
+              {n(list.total)} {q || mail || plan ? (list.total === 1 ? "matches" : "match") : list.total === 1 ? "account" : "accounts"}
             </span>
           )}
         </div>
@@ -152,6 +158,7 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ q?: string; page
           <form method="get" action="/heroshima/users#people" role="search" className="flex min-w-[260px] flex-1 gap-2 lg:max-w-xl">
             <input type="hidden" name="sort" value={sort} />
             {mail ? <input type="hidden" name="mail" value={mail} /> : null}
+            {plan ? <input type="hidden" name="plan" value={plan} /> : null}
             {range !== "90" ? <input type="hidden" name="range" value={range} /> : null}
             <label htmlFor="users-search" className="sr-only">
               Search by name, email or id
@@ -174,14 +181,21 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ q?: string; page
             )}
           </form>
 
-          <UsersFilters sort={sort} mail={mail} q={q} range={range} counts={summary?.mail ?? null} />
+          <UsersFilters sort={sort} mail={mail} plan={plan} q={q} range={range} counts={summary?.mail ?? null} plans={summary?.plans ?? null} />
 
           {/* What the Filters pane has set, each one cleared by its x. */}
-          {sort !== "last_seen" || mail ? (
+          {sort !== "last_seen" || mail || plan ? (
             <div aria-label="Filters in use" className="flex flex-wrap items-center gap-1.5">
               {sort !== "last_seen" ? (
                 <Link href={`${href({ sort: "last_seen" })}#people`} className={activeChip} aria-label={`Clear the sort: ${USER_SORT_LABELS[sort]}`}>
-                  {USER_SORT_LABELS[sort]}
+                  {sort === "plan" ? "Sorted by plan" : USER_SORT_LABELS[sort]}
+                  <X className="h-3 w-3" aria-hidden />
+                </Link>
+              ) : null}
+              {plan ? (
+                <Link href={`${href({ plan: null })}#people`} className={activeChip} aria-label={`Clear the plan filter: ${USER_PLAN_LABELS[plan]}`}>
+                  {USER_PLAN_LABELS[plan]}
+                  {summary ? <span className="tabular-nums text-gray-400">{n(userPlanCount(summary.plans, plan))}</span> : null}
                   <X className="h-3 w-3" aria-hidden />
                 </Link>
               ) : null}
@@ -206,7 +220,8 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ q?: string; page
               total={list.total}
               columns={8}
               mail={mail}
-              empty={mail ? "Nobody matches that filter." : q ? "Nobody matches that search." : "No accounts yet."}
+              plan={plan}
+              empty={mail || plan ? "Nobody matches that filter." : q ? "Nobody matches that search." : "No accounts yet."}
               head={
                 <>
                   <th className="px-3 py-2 font-semibold">Person</th>

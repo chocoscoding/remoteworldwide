@@ -14,12 +14,14 @@ import {
   TRACK_KINDS,
   USER_RANGES,
   USER_SORTS,
+  isUserPlan,
   type ActivityCard,
   type ActivityOverview,
   type AdminUserDetail,
   type AdminUserList,
   type CardEventPage,
   type EventPage,
+  type UserPlan,
   type UserRange,
   type UserSort,
   type UsersSummary,
@@ -51,13 +53,14 @@ export const getCardEvents = async ({ card, key, days = 30, page = 1 }: { card: 
   return analytics<CardEventPage>(`/cards/${card}/events?${params.toString()}`);
 };
 
-/** `mail` keeps only the people at that mail engagement level. */
-export const listUsers = async ({ q = "", page = 1, sort = "last_seen", mail }: { q?: string; page?: number; sort?: UserSort; mail?: MailLevel } = {}) => {
+/** `mail` keeps only the people at that mail engagement level, `plan` only those on that plan. */
+export const listUsers = async ({ q = "", page = 1, sort = "last_seen", mail, plan }: { q?: string; page?: number; sort?: UserSort; mail?: MailLevel; plan?: UserPlan } = {}) => {
   await requireAdminAction();
   const params = new URLSearchParams({ page: String(int(page, 1, 1, 100_000)), sort: (USER_SORTS as readonly string[]).includes(sort) ? sort : "last_seen" });
   const search = typeof q === "string" ? q.trim().slice(0, 100) : "";
   if (search) params.set("q", search);
   if (isMailLevel(mail)) params.set("mail", mail);
+  if (isUserPlan(plan)) params.set("plan", plan);
   return analytics<AdminUserList>(`/users?${params.toString()}`);
 };
 
@@ -92,6 +95,7 @@ export const exportUsers = async ({
     body.all = true;
     body.q = typeof selection.q === "string" ? selection.q.trim().slice(0, 100) : "";
     if (isMailLevel(selection.mail)) body.mail = selection.mail;
+    if (isUserPlan(selection.plan)) body.plan = selection.plan;
     body.exclude = ids(selection.except);
   } else {
     body.ids = ids(selection?.ids);

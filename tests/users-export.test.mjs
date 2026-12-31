@@ -152,3 +152,17 @@ describe("the server action", () => {
     assert.match(body, /analytics<UserExport>\("\/users\/export", \{ method: "POST", body \}\)/);
   });
 });
+
+describe("the plan filter and Select all", () => {
+  const page = ["a", "b"].map((c) => c.repeat(24));
+
+  it("sends the plan with everyone, keeps it in storage, and lets go when the filter changes", () => {
+    const all = nextPick(NO_PICK, { type: "every" }, page, "", 9, "", "paid");
+    assert.deepEqual(selectionOf(all), { mode: "all", q: "", plan: "paid", except: [] });
+    assert.deepEqual(parsePick(JSON.stringify(all)), all);
+    assert.equal(parsePick(JSON.stringify({ picked: [], every: { q: "", plan: "gold", except: [] } })).every.plan, undefined);
+    assert.equal(pickView(all, page, "", 9, "", "paid").count, 9);
+    assert.equal(pickView(all, page, "", 9, "", "free").count, 0);
+    assert.equal(pickView(all, page, "", 9).every, false);
+  });
+});

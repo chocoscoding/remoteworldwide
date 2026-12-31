@@ -5,6 +5,7 @@
 
 import { PLAN_TIER_NAMES, isPlanTier } from "@/app/lib/settings/types";
 import { MAIL_LEVEL_LABELS, isMailLevel } from "@/app/lib/mail/userMail";
+import { isUserPlan } from "@/app/lib/tracking/types";
 
 /** Same keys, same order as the backend's EXPORT_FIELDS. */
 export const EXPORT_FIELDS = [
@@ -120,7 +121,7 @@ const DATE_FIELDS = new Set<ExportField>(["createdAt", "periodEnd", "lastSeenAt"
 export type ExportFormat = "csv" | "txt";
 
 /** Who goes in the file: people ticked one by one, or everyone the search (and mail level) matches less the unticked. */
-export type UserSelection = { mode: "ids"; ids: string[] } | { mode: "all"; q: string; mail?: string; except: string[] };
+export type UserSelection = { mode: "ids"; ids: string[] } | { mode: "all"; q: string; mail?: string; plan?: string; except: string[] };
 
 export interface UserExport {
   fields: ExportField[];
@@ -183,7 +184,7 @@ export function buildUserExport(data: Pick<UserExport, "fields" | "rows">, forma
  */
 export interface UsersPick {
   picked: string[];
-  every: { q: string; mail?: string; except: string[] } | null;
+  every: { q: string; mail?: string; plan?: string; except: string[] } | null;
 }
 
 export const NO_PICK: UsersPick = { picked: [], every: null };
@@ -215,11 +216,11 @@ export function parsePick(raw: string | null): UsersPick {
   try {
     const value = JSON.parse(raw) as {
       picked?: unknown;
-      every?: { q?: unknown; mail?: unknown; except?: unknown } | null;
+      every?: { q?: unknown; mail?: unknown; plan?: unknown; except?: unknown } | null;
     };
     const every =
       value.every && typeof value.every.q === "string"
-        ? { q: value.every.q, ...(isMailLevel(value.every.mail) ? { mail: value.every.mail } : {}), except: idsOf(value.every.except) }
+        ? { q: value.every.q, ...(isMailLevel(value.every.mail) ? { mail: value.every.mail } : {}), ...(isUserPlan(value.every.plan) ? { plan: value.every.plan } : {}), except: idsOf(value.every.except) }
         : null;
     return { picked: every ? [] : idsOf(value.picked), every };
   } catch {
@@ -227,9 +228,9 @@ export function parsePick(raw: string | null): UsersPick {
   }
 }
 
-/** `mail` is the list's mail level, "" for anyone. */
-export function pickView(stored: UsersPick, pageIds: readonly string[], q: string, total: number, mail = ""): PickView {
-  const state = stored.every && (stored.every.q !== q || (stored.every.mail ?? "") !== mail) ? NO_PICK : stored;
+/** `mail` and `plan` are the list's filters, "" for anyone. */
+export function pickView(stored: UsersPick, pageIds: readonly string[], q: string, total: number, mail = "", plan = ""): PickView {
+  const state = stored.every && (stored.every.q !== q || (stored.every.mail ?? "") !== mail || (stored.every.plan ?? "") !== plan) ? NO_PICK : stored;
   const except = new Set(state.every?.except ?? []);
   const picked = new Set(state.picked);
   const checked = new Set(pageIds.filter((id) => (state.every ? !except.has(id) : picked.has(id))));
@@ -248,8 +249,8 @@ export function pickView(stored: UsersPick, pageIds: readonly string[], q: strin
 }
 
 /** The next pick, after a checkbox, the banner or Clear. */
-export function nextPick(stored: UsersPick, action: PickAction, pageIds: readonly string[], q: string, total: number, mail = ""): UsersPick {
-  const view = pickView(stored, pageIds, q, total, mail);
+export function nextPick(stored: UsersPick, action: PickAction, pageIds: readonly string[], q: string, total: number, mail = "", plan = ""): UsersPick {
+  const view = pickView(stored, pageIds, q, total, mail, plan);
   const { state } = view;
   const toggle = (list: string[], ids: readonly string[], on: boolean) => {
     const set = new Set(list);
@@ -263,7 +264,7 @@ export function nextPick(stored: UsersPick, action: PickAction, pageIds: readonl
     case "clear":
       return NO_PICK;
     case "every":
-      return { picked: [], every: { q, ...(mail ? { mail } : {}), except: [] } };
+      return { picked: [], every: { q, ...(mail ? { mail } : {}), ...(plan ? { plan } : {}), except: [] } };
     case "page":
       // Ticked means "in the file": in every-mode that is NOT being in `except`.
       if (state.every)
@@ -299,7 +300,7 @@ export function nextPick(stored: UsersPick, action: PickAction, pageIds: readonl
 /** What the export action is sent for a pick. */
 export const selectionOf = (state: UsersPick): UserSelection =>
   state.every
-    ? { mode: "all", q: state.every.q, ...(state.every.mail ? { mail: state.every.mail } : {}), except: state.every.except }
+    ? { mode: "all", q: state.every.q, ...(state.every.mail ? { mail: state.every.mail } : {}), ...(state.every.plan ? { plan: state.every.plan } : {}), except: state.every.except }
     : { mode: "ids", ids: state.picked };
 
 /** rww-users-2026-11-06.csv */

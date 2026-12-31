@@ -62,9 +62,16 @@ export interface ActivityOverview {
 /** The timeline's "Extension" filter (`?kind=extension`): not a kind of event but where it happened. */
 export const EXTENSION_FILTER = "extension";
 
-export const USER_SORTS = ["last_seen", "newest", "most_active"] as const;
+export const USER_SORTS = ["last_seen", "newest", "most_active", "plan"] as const;
 export type UserSort = (typeof USER_SORTS)[number];
-export const USER_SORT_LABELS: Record<UserSort, string> = { last_seen: "Last active", newest: "Newest", most_active: "Most active" };
+export const USER_SORT_LABELS: Record<UserSort, string> = { last_seen: "Last active", newest: "Newest", most_active: "Most active", plan: "Plan" };
+
+/** The people list's plan filter: one plan, or "paid" for Basic, Pro and Ultra together. */
+export const USER_PLANS = ["paid", "ultra", "pro", "basic", "free"] as const;
+export type UserPlan = (typeof USER_PLANS)[number];
+export const USER_PLAN_LABELS: Record<UserPlan, string> = { paid: "Paying (any plan)", ultra: "Ultra", pro: "Pro", basic: "Basic", free: "Free" };
+export const isUserPlan = (value: unknown): value is UserPlan => typeof value === "string" && (USER_PLANS as readonly string[]).includes(value);
+export const userPlanCount = (plans: UsersSummary["plans"], plan: UserPlan): number => (plan === "paid" ? plans.basic + plans.pro + plans.ultra : plans[plan]);
 
 /** The users screen's chart range: the last 30, 90 or 365 days, or since the first account. */
 export const USER_RANGES = ["30", "90", "365", "all"] as const;
