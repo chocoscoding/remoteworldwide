@@ -29,10 +29,11 @@ export default async function RootLayout({
   return (
     // The window itself never scrolls: the sidebar is one screen tall and the page scrolls in its own
     // column, which takes what's left beside the sidebar (min-w-0, so wide content can't push it
-    // past the screen's right edge).
-    <div className="flex h-screen w-full overflow-hidden">
+    // past the screen's right edge). `relative` on both, or a screen-reader label far down a list is
+    // placed against the window and stretches it past the screen (tests/screen-frames.test.mjs).
+    <div className="relative flex h-screen w-full overflow-hidden">
       <Sidebar hasAuthorProfile={me !== null} sttLab={sttLabAvailable((await headers()).get("host"))} openRequests={openRequests} />
-      <div className="h-screen min-w-0 flex-1 max-w-[1680px] overflow-x-clip overflow-y-auto m-auto">{children}</div>
+      <div className="relative h-screen min-w-0 flex-1 max-w-[1680px] overflow-x-clip overflow-y-auto m-auto">{children}</div>
     </div>
   );
 }

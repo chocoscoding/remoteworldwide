@@ -200,7 +200,7 @@ const TrackerClient: FC = () => {
   }
 
   return (
-    <div className={cn("bg-[#f6f6f6]", view === "board" ? "h-screen flex flex-col overflow-hidden" : "min-h-screen")}>
+    <div className={cn("bg-[#f6f6f6]", view === "board" ? "relative h-screen flex flex-col overflow-hidden" : "min-h-screen")}>
       {/* Header */}
       <header className="sticky top-0 z-10 h-16 flex-none flex items-center justify-between gap-4 px-8 bg-white/85 backdrop-blur-sm border-b border-black/10">
         <h1 className="text-[17px] font-bold text-primary whitespace-nowrap">Application tracker</h1>

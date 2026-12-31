@@ -566,7 +566,7 @@ const CoachScreen: FC<{ onBack?: () => void }> = ({ onBack }) => {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-[#f6f6f6] overflow-hidden">
+    <div className="relative h-screen flex flex-col bg-[#f6f6f6] overflow-hidden">
       {/* Header */}
       <header className="sticky top-0 z-10 h-16 flex items-center justify-between gap-4 px-8 bg-white/85 backdrop-blur-sm border-b border-black/10">
         <div className="min-w-0">
@@ -930,7 +930,7 @@ const CoachScreen: FC<{ onBack?: () => void }> = ({ onBack }) => {
 
 /** The screen's frame, shown only if the page is ever prerendered without search params. */
 const CoachFallback: FC = () => (
-  <div className="h-screen flex flex-col bg-[#f6f6f6] overflow-hidden">
+  <div className="relative h-screen flex flex-col bg-[#f6f6f6] overflow-hidden">
     <header className="sticky top-0 z-10 h-16 flex items-center justify-between gap-4 px-8 bg-white/85 backdrop-blur-sm border-b border-black/10">
       <h1 className="text-[17px] font-bold text-primary leading-tight truncate">Agent · Coaching</h1>
       <NotificationBell />

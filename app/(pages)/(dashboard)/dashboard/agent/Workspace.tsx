@@ -708,7 +708,7 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
   );
   if (!setup)
     return (
-      <div className="flex h-dvh flex-col overflow-hidden bg-[#f6f6f6]">
+      <div className="relative flex h-dvh flex-col overflow-hidden bg-[#f6f6f6]">
         {header}
         <div className="m-auto inline-flex items-center gap-2 text-sm text-black/50" role="status">
           {error || (
@@ -723,7 +723,7 @@ export default function Workspace({ coaching }: { coaching: boolean }) {
   // Coaching is its own screen (the coach's rail and composer), with a way back here.
   if (panel === "coaching") return <Coaching onBack={() => setPanel("")} />;
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[#f6f6f6]">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-[#f6f6f6]">
       {header}
       <main className={cn("min-h-0 flex-1 bg-[#f7f8f2]", active && "p-4")}>
         <div className={cn("rww-agent", active && "expanded")}>
