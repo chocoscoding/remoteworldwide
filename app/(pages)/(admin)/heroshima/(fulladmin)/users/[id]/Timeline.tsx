@@ -3,45 +3,25 @@
 import { useState, useTransition, type FC } from "react";
 import { LoaderCircle } from "lucide-react";
 import { getUserEvents, getUserMailEvents } from "@/libs/analytics-admin";
-import { EXTENSION_FILTER, dateTime, type EventPage, type TrackEventView } from "@/app/lib/tracking/types";
-import { MAIL_FILTER, joinDelivered, shortLink, type MailTimelinePage, type MailTimelineRow } from "@/app/lib/mail/userMail";
-import EventRow from "@/app/components/ADMIN/analytics/EventRow";
+import { EXTENSION_FILTER, type EventPage, type TrackEventView } from "@/app/lib/tracking/types";
+import { MAIL_FILTER, mailCards, type MailCard, type MailTimelinePage, type MailTimelineRow } from "@/app/lib/mail/userMail";
+import { MailTile, VisitTile } from "./TimelineCards";
 
 /** Visits are told apart by a gap this long between two rows, or a new tab's visit id. */
 const GAP_MS = 30 * 60 * 1000;
 
-type Item = { key: string; at: string } & ({ source: "track"; event: TrackEventView } | { source: "mail"; row: MailTimelineRow });
+type Item = { key: string; at: string } & ({ source: "track"; events: TrackEventView[] } | { source: "mail"; card: MailCard });
 
 const time = (at: string) => Date.parse(at) || 0;
 
 /** The oldest row loaded from a stream, or nothing when none is. */
 const oldest = (rows: { at: string }[]) => (rows.length ? time(rows[rows.length - 1].at) : -Infinity);
 
-/** One mail row: sent and delivered, opened, clicked, visited from mail, a conversion credited to it. */
-const MailRow: FC<{ row: MailTimelineRow & { sentAt?: string } }> = ({ row }) => {
-  const link = row.link ? shortLink(row.link) : null;
-  return (
-    <li className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-gray-100 py-2 text-sm last:border-0">
-      <time className="w-[128px] flex-none text-xs tabular-nums text-gray-500" dateTime={row.at}>
-        {dateTime(row.at)}
-      </time>
-      <span className="flex-none rounded bg-white px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black ring-1 ring-inset ring-black">Outreach</span>
-      <span className="min-w-0 break-words font-medium">{row.label}</span>
-      {row.sentAt && dateTime(row.sentAt) !== dateTime(row.at) ? <span className="text-xs text-gray-500">sent {dateTime(row.sentAt)}</span> : null}
-      {link && !row.label.includes(link) ? (
-        <span className="text-xs text-gray-500" title={row.link ?? undefined}>
-          → {link}
-        </span>
-      ) : null}
-    </li>
-  );
-};
-
 /**
- * A person's timeline, newest first, grouped into sittings, with "Show older" paging back through it.
- * With no filter, their mail rows (opened, clicked, visited from mail) are woven in by time; the
- * "Outreach" filter (`kind` = "mail") shows those alone. Two streams page separately, so a row is only
- * shown once nothing still to load from the other stream could be newer than it.
+ * A person's timeline, newest day first, with "Show older" paging back through it. Each sitting on the
+ * site is one card and each mail is one card, placed by the last thing that happened to it. The
+ * "Outreach" filter (`kind` = "mail") shows the mails alone. Two streams page separately, so a card is
+ * only shown once nothing still to load from the other stream could be newer than it.
  */
 const Timeline: FC<{
   userId: string;
@@ -50,9 +30,11 @@ const Timeline: FC<{
   mail?: MailTimelinePage | null;
   /** The mail rows were asked for and the backend refused. */
   mailFailed?: boolean;
+  /** Each mail's subject and what sent it, by send id. */
+  sends?: Record<string, { subject: string; from: string | null }>;
   kind?: string;
   feature?: string;
-}> = ({ userId, initial, mail = null, mailFailed = false, kind, feature }) => {
+}> = ({ userId, initial, mail = null, mailFailed = false, sends = {}, kind, feature }) => {
   const mailOnly = kind === MAIL_FILTER;
   const [items, setItems] = useState<TrackEventView[]>(mailOnly ? [] : initial.items);
   const [next, setNext] = useState<string | null>(mailOnly ? null : initial.next);
@@ -85,12 +67,29 @@ const Timeline: FC<{
       }
     });
 
+  // Sittings: a run of events with no long gap between them (web rows of one tab share a visit id; API rows have none).
+  const visits: TrackEventView[][] = [];
+  for (const event of items) {
+    if (time(event.at) < cutoff) continue;
+    const visit = visits[visits.length - 1];
+    if (visit && time(visit[visit.length - 1].at) - time(event.at) <= GAP_MS) visit.push(event);
+    else visits.push([event]);
+  }
+
   const merged: Item[] = [
-    ...items.map((event): Item => ({ key: event.id, at: event.at, source: "track", event })),
-    ...joinDelivered(mails).map((row, i): Item => ({ key: `mail-${i}-${row.at}`, at: row.at, source: "mail", row })),
-  ]
-    .filter((item) => time(item.at) >= cutoff)
-    .sort((a, b) => time(b.at) - time(a.at));
+    ...visits.map((events): Item => ({ key: events[0].id, at: events[0].at, source: "track", events })),
+    ...mailCards(mails)
+      .filter((card) => time(card.at) >= cutoff)
+      .map((card): Item => ({ key: `mail-${card.key}`, at: card.at, source: "mail", card })),
+  ].sort((a, b) => time(b.at) - time(a.at));
+
+  const days: { day: string; at: string; items: Item[] }[] = [];
+  for (const item of merged) {
+    const day = new Date(item.at).toDateString();
+    const last = days[days.length - 1];
+    if (last?.day === day) last.items.push(item);
+    else days.push({ day, at: item.at, items: [item] });
+  }
 
   const failedNote = mailFailed ? <p className="mb-2 text-xs text-[#b23c26]">Their mail rows couldn&apos;t be loaded{mailOnly ? "" : ", so only site activity shows"}.</p> : null;
 
@@ -103,32 +102,28 @@ const Timeline: FC<{
     );
   }
 
-  // Sittings: a run of rows with no long gap between them (web rows of one tab share a visit id; API rows have none).
-  const groups: Item[][] = [];
-  for (const item of merged) {
-    const group = groups[groups.length - 1];
-    const prev = group?.[group.length - 1];
-    const split = !prev || time(prev.at) - time(item.at) > GAP_MS;
-    if (split) groups.push([item]);
-    else group.push(item);
-  }
-
   return (
     <div>
       {failedNote}
-      {groups.map((group) => {
-        const start = group[group.length - 1].at;
-        const end = group[0].at;
-        const minutes = Math.max(1, Math.round((time(end) - time(start)) / 60_000));
-        return (
-          <div key={group[0].key} className="mb-4">
-            <p className="sticky top-0 z-10 mb-1 bg-white py-1 text-xs font-bold uppercase tracking-wide text-gray-500">
-              {new Date(start).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {group.length === 1 ? "1 thing" : `${group.length} things · about ${minutes} min`}
-            </p>
-            <ol>{group.map((item) => (item.source === "track" ? <EventRow key={item.key} event={item.event} /> : <MailRow key={item.key} row={item.row} />))}</ol>
-          </div>
-        );
-      })}
+      {days.map(({ day, at, items: cards }) => (
+        <section key={day} className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-3 border-t border-gray-100 py-3 first:border-0 sm:grid-cols-[56px_minmax(0,1fr)]">
+          <h3 className="sticky top-2 self-start text-center text-[11px] font-bold uppercase leading-4 text-gray-500">
+            {new Date(at).toLocaleDateString("en-GB", { weekday: "short" })}
+            <span className="block text-2xl leading-7 tabular-nums text-black">{new Date(at).getDate()}</span>
+            {new Date(at).toLocaleDateString("en-GB", { month: "short" })}
+            {new Date(at).getFullYear() !== new Date().getFullYear() ? <span className="block font-normal">{new Date(at).getFullYear()}</span> : null}
+          </h3>
+          <ol className="flex min-w-0 flex-col gap-2">
+            {cards.map((item) =>
+              item.source === "track" ? (
+                <VisitTile key={item.key} events={item.events} />
+              ) : (
+                <MailTile key={item.key} card={item.card} {...(item.card.sendId ? sends[item.card.sendId] : undefined)} />
+              ),
+            )}
+          </ol>
+        </section>
+      ))}
       {error ? <p className="text-sm text-[#b23c26]">{error}</p> : null}
       {trackMore || mailMore ? (
         <button type="button" onClick={older} disabled={loading} className="mt-2 inline-flex items-center gap-2 rounded-md bg-white px-3 py-1.5 text-sm font-bold br-plain-press disabled:opacity-60">

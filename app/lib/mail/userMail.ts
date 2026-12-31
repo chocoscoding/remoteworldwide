@@ -233,21 +233,71 @@ export interface MailTimelinePage {
   next: number | string | null;
 }
 
-/**
- * One mail's "sent" and "delivered" as one row, at the time it was delivered (owner, 2026-12-31).
- * `sentAt` is kept on it, for a mail that took a while to arrive. A mail with only one of the two
- * keeps its own row.
- */
-export function joinDelivered(rows: MailTimelineRow[]): (MailTimelineRow & { sentAt?: string })[] {
-  const ids = (type: string) => new Map(rows.filter((r) => r.type === type && r.sendId).map((r) => [r.sendId, r.at]));
-  const sent = ids("sent");
-  const delivered = ids("delivered");
-  return rows
-    .filter((r) => !(r.type === "sent" && r.sendId && delivered.has(r.sendId)))
-    .map((r) => {
-      const sentAt = r.type === "delivered" && r.sendId ? sent.get(r.sendId) : undefined;
-      return sentAt ? { ...r, sentAt, label: r.label.replace(/^Delivered /, "Sent and delivered ") } : r;
-    });
+/** One thing that happened to a mail, however many times it happened. */
+export interface MailStop {
+  type: string;
+  /** The first time; null when it must have happened but its row isn't loaded. */
+  at: string | null;
+  count: number;
+  label: string;
+}
+
+/** One mail and everything that happened to it (owner, 2026-12-31: a picture of each mail, not a line an event). */
+export interface MailCard {
+  key: string;
+  /** The last thing that happened: where the card sits in the timeline. */
+  at: string;
+  sendId: string | null;
+  /** From the rows' own words; null when none of the loaded rows names it. */
+  subject: string | null;
+  /** How it went out: delivered, only sent, or what went wrong. */
+  out: MailStop & { type: "delivered" | "sent" | "bounced" | "failed" | "suppressed" };
+  opened: MailStop | null;
+  clicked: MailStop | null;
+  /** What they clicked, most pressed first. */
+  links: { url: string; count: number }[];
+  /** Everything else, oldest first: visited, replied, answered, a goal reached. */
+  extras: MailStop[];
+}
+
+const OUT_TYPES = ["bounced", "failed", "suppressed", "delivered", "sent"] as const;
+const NAMES_SUBJECT = new Set(["sent", "delivered", "delivery_delayed", "opened", "bounced", "complained", "failed", "suppressed", "received", "replied"]);
+
+/** The timeline's mail rows as one card a mail, the latest activity first. A row of no known mail is a card of its own. */
+export function mailCards(rows: MailTimelineRow[]): MailCard[] {
+  const byMail = new Map<string, MailTimelineRow[]>();
+  rows.forEach((row, i) => {
+    const key = row.sendId ?? `row-${i}`;
+    byMail.set(key, [...(byMail.get(key) ?? []), row]);
+  });
+  const cards = [...byMail].map(([key, own]): MailCard => {
+    const oldestFirst = [...own].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    const stops = new Map<string, MailStop>();
+    const links = new Map<string, number>();
+    for (const row of oldestFirst) {
+      // Goals and answers differ from each other; the rest are the same thing again.
+      const id = row.type === "converted" || row.type === "feedback" ? row.label : row.type;
+      const seen = stops.get(id);
+      if (seen) seen.count += 1;
+      else stops.set(id, { type: row.type, at: row.at, count: 1, label: row.label });
+      if (row.type === "clicked" && row.link) links.set(row.link, (links.get(row.link) ?? 0) + 1);
+    }
+    const outType = OUT_TYPES.find((type) => stops.has(type));
+    const named = oldestFirst.find((row) => NAMES_SUBJECT.has(row.type) && /".+"/.test(row.label));
+    return {
+      key,
+      at: oldestFirst[oldestFirst.length - 1].at,
+      sendId: own[0].sendId,
+      subject: named?.label.match(/"(.+)"/)?.[1] ?? null,
+      // Opened or clicked with nothing before it loaded: it did arrive, the row is just on an older page.
+      out: { type: "delivered", at: null, count: 1, label: "Delivered", ...(outType ? stops.get(outType) : {}) } as MailCard["out"],
+      opened: stops.get("opened") ?? null,
+      clicked: stops.get("clicked") ?? null,
+      links: [...links].map(([url, count]) => ({ url, count })).sort((a, b) => b.count - a.count),
+      extras: [...stops.values()].filter((s) => !(OUT_TYPES as readonly string[]).includes(s.type) && s.type !== "opened" && s.type !== "clicked"),
+    };
+  });
+  return cards.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
 // ---------------------------------------------------------------------------------------------

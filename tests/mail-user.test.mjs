@@ -32,7 +32,7 @@ registerHooks({
 });
 
 const { mailSendIdFrom, track, flush } = await import("../app/lib/tracking/tracker.ts");
-const { MAIL_LEVELS, isOfferToken, offerCovers, offerHeadline, usableGrant, shortLink, joinDelivered, feedbackQuestion, feedbackNext, isFeedbackAnswer } = await import("../app/lib/mail/userMail.ts");
+const { MAIL_LEVELS, isOfferToken, offerCovers, offerHeadline, usableGrant, shortLink, mailCards, feedbackQuestion, feedbackNext, isFeedbackAnswer } = await import("../app/lib/mail/userMail.ts");
 
 const { NO_PICK, nextPick, pickView, selectionOf, parsePick, exportCell } = await import("../app/lib/tracking/export.ts");
 
@@ -207,19 +207,43 @@ describe("public mail pages", () => {
   });
 });
 
-describe("one mail's sent and delivered", () => {
-  const row = (type, sendId, at, label) => ({ type, sendId, at, label });
+describe("a mail's card on a person's timeline", () => {
+  const row = (type, sendId, at, label, link) => ({ type, sendId, at: `2026-12-${at}Z`, label, ...(link ? { link } : {}) });
 
-  it("are one row, and other rows are left alone", () => {
-    const rows = [
-      row("opened", "a", "2026-12-27T08:05:00Z", 'Opened "One"'),
-      row("delivered", "a", "2026-12-27T08:02:05Z", 'Delivered "One"'),
-      row("sent", "a", "2026-12-27T08:02:00Z", 'Sent "One"'),
-      row("sent", "b", "2026-12-26T08:00:00Z", 'Sent "One"'),
-      row("delivered", null, "2026-12-25T08:00:01Z", "Delivered a mail"),
-      row("sent", null, "2026-12-25T08:00:00Z", "Sent a mail"),
-    ];
-    assert.deepEqual(joinDelivered(rows).map((r) => r.label), ['Opened "One"', 'Sent and delivered "One"', 'Sent "One"', "Delivered a mail", "Sent a mail"]);
-    assert.equal(joinDelivered(rows)[1].sentAt, "2026-12-27T08:02:00Z");
+  it("gathers everything one mail did, with repeats counted", () => {
+    const [card, ...rest] = mailCards([
+      row("clicked", "a", "15T09:40:00", "Clicked /jobs/x", "https://e.com/jobs/x"),
+      row("clicked", "a", "15T09:34:00", "Clicked /jobs/x", "https://e.com/jobs/x"),
+      row("visited", "a", "15T09:34:05", "Visited from mail"),
+      row("opened", "a", "15T09:04:00", 'Opened "This week"'),
+      row("delivered", "a", "15T09:00:05", 'Delivered "This week"'),
+      row("sent", "a", "15T09:00:00", 'Sent "This week"'),
+    ]);
+    assert.equal(rest.length, 0);
+    assert.equal(card.subject, "This week");
+    assert.equal(card.at, "2026-12-15T09:40:00Z");
+    assert.deepEqual([card.out.type, card.out.at], ["delivered", "2026-12-15T09:00:05Z"]);
+    assert.equal(card.opened.count, 1);
+    assert.deepEqual([card.clicked.count, card.clicked.at], [2, "2026-12-15T09:34:00Z"]);
+    assert.deepEqual(card.links, [{ url: "https://e.com/jobs/x", count: 2 }]);
+    assert.deepEqual(card.extras.map((s) => s.label), ["Visited from mail"]);
+  });
+
+  it("keeps two mails with one subject apart, the latest activity first", () => {
+    const cards = mailCards([row("sent", "b", "26T08:00:00", 'Sent "One"'), row("opened", "a", "27T08:00:00", 'Opened "One"'), row("sent", "a", "20T08:00:00", 'Sent "One"')]);
+    assert.deepEqual(cards.map((c) => [c.key, c.out.type, Boolean(c.opened)]), [["a", "sent", true], ["b", "sent", false]]);
+  });
+
+  it("shows what went wrong before what went right", () => {
+    assert.equal(mailCards([row("sent", "a", "20T08:00:00", 'Sent "One"'), row("bounced", "a", "20T08:01:00", '"One" bounced (permanent)')])[0].out.type, "bounced");
+  });
+
+  it("counts a mail whose first rows are on an older page as delivered, with no time", () => {
+    const [card] = mailCards([row("clicked", "a", "20T08:00:00", "Clicked /x", "/x")]);
+    assert.deepEqual([card.out.type, card.out.at, card.subject], ["delivered", null, null]);
+  });
+
+  it("gives a row of no known mail its own card", () => {
+    assert.equal(mailCards([row("unsubscribed", null, "20T08:00:00", "Unsubscribed from a mail"), row("visited", null, "20T08:00:00", "Visited from mail")]).length, 2);
   });
 });

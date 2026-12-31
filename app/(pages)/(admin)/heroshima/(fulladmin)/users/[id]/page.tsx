@@ -6,7 +6,7 @@ import { BackendError } from "@/app/lib/backend";
 import { getUserDetail, getUserEvents, getUserMail, getUserMailEvents } from "@/libs/analytics-admin";
 import { EXTENSION_FILTER, TRACK_KIND_LABELS, TRACK_KINDS, ago, dateTime, type AdminUserDetail, type EventPage } from "@/app/lib/tracking/types";
 import { CREDIT_CLIENT_LABELS } from "@/app/lib/tracking/journeyTypes";
-import { MAIL_FILTER, type MailTimelinePage, type UserMailDetail } from "@/app/lib/mail/userMail";
+import { MAIL_FILTER, humanKey, type MailTimelinePage, type UserMailDetail } from "@/app/lib/mail/userMail";
 import { BarList, DayColumns, Panel, StatTile, TierBadge } from "@/app/components/ADMIN/analytics/Charts";
 import { CheckoutBadge, checkoutWhat } from "@/app/components/ADMIN/analytics/Checkout";
 import MailPanel from "./MailPanel";
@@ -299,6 +299,7 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
           initial={first}
           mail={mailRows?.data ?? null}
           mailFailed={Boolean(mailRows?.error)}
+          sends={withMailRows && mail.data ? Object.fromEntries(mail.data.sends.map((s) => [s.id, { subject: s.subject, from: s.campaignName ?? s.playbookName ?? (s.kind ? humanKey(s.kind) : null) }])) : undefined}
           kind={kind}
           feature={feature}
         />
