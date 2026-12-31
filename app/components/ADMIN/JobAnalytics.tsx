@@ -55,6 +55,9 @@ const JobAnalytics: FC<{ stats: JobStats }> = ({ stats }) => (
     </div>
     <div className="mt-3 border-t border-primary/10 pt-4">
       <h3 className="mb-1 text-sm font-bold">Apply clicks by country</h3>
+      <p className="mb-3 text-xs text-black/60">
+        Country of residence selected by the visitor. Counts Apply clicks, including repeat clicks.
+      </p>
       <ApplyCountries rows={stats.applyCountries} />
     </div>
   </section>

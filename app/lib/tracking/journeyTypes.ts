@@ -57,8 +57,10 @@ export interface JourneySummary {
   signups: number;
   paid: number;
   tracked: number;
-  /** Each account's whole way together: where from, first page, the extension, how it turned out. Absent from an older backend, like the two below. */
-  paths?: { channel: string; area: string; extension: ExtensionState; outcome: "paid" | "here" | "left"; count: number }[];
+  /** Came from → First page → Account → Paid. Node ids are `<column key>:<label>`. */
+  columns: { key: string; label: string; nodes: { id: string; label: string; count: number }[] }[];
+  links: { from: string; to: string; count: number }[];
+  /** These three are read by the Churn and extension tab; absent from an older backend. */
   extension?: ExtensionSummary;
   applyCheck?: ApplyCheckSummary;
   churn?: { left: number; leftKnown: number; leftDayOne: number; lastUsed: { feature: string; people: number }[] };

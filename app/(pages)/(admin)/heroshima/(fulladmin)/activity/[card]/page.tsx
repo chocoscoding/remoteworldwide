@@ -57,8 +57,8 @@ const Page = async ({ params, searchParams }: { params: Promise<{ card: string }
 
   return (
     <div className="w-full min-h-screen p-4">
-      <Link href={`/heroshima/activity?days=${days}`} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-gray-600 hover:text-black">
-        <ArrowLeft className="h-4 w-4" aria-hidden /> Activity
+      <Link href={card === "extension" ? `/heroshima/activity/churn?range=${days}` : `/heroshima/activity?days=${days}`} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-gray-600 hover:text-black">
+        <ArrowLeft className="h-4 w-4" aria-hidden /> {card === "extension" ? "Churn and extension" : "Activity"}
       </Link>
 
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">

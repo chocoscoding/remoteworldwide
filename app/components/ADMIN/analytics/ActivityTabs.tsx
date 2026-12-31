@@ -1,11 +1,14 @@
 import Link from "next/link";
 import type { FC } from "react";
 import { cn } from "@/lib/utils";
+import Explainer from "./Explainer";
 
-// Activity's two views: what everyone is doing, and how people reach us and whether they pay.
+// Activity's views: what everyone is doing, how people reach us and whether they pay, and who stops,
+// with the browser extension.
 const TABS = [
   { key: "everyone", label: "Everyone", href: "/heroshima/activity" },
   { key: "journey", label: "Journey", href: "/heroshima/activity/journey" },
+  { key: "churn", label: "Churn and extension", href: "/heroshima/activity/churn" },
 ] as const;
 
 const ActivityTabs: FC<{ current: (typeof TABS)[number]["key"] }> = ({ current }) => (
@@ -22,6 +25,7 @@ const ActivityTabs: FC<{ current: (typeof TABS)[number]["key"] }> = ({ current }
         {tab.label}
       </Link>
     ))}
+    <Explainer />
   </nav>
 );
 
