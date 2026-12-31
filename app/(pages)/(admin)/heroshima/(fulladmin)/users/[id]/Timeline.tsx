@@ -1,14 +1,12 @@
 "use client";
 
-import { useState, useTransition, type FC } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition, type FC } from "react";
 import { LoaderCircle } from "lucide-react";
 import { getUserEvents, getUserMailEvents } from "@/libs/analytics-admin";
 import { EXTENSION_FILTER, type EventPage, type TrackEventView } from "@/app/lib/tracking/types";
+import { visitsOf } from "@/app/lib/tracking/visits";
 import { MAIL_FILTER, mailCards, type MailCard, type MailTimelinePage, type MailTimelineRow } from "@/app/lib/mail/userMail";
 import { MailTile, VisitTile } from "./TimelineCards";
-
-/** Visits are told apart by a gap this long between two rows, or a new tab's visit id. */
-const GAP_MS = 30 * 60 * 1000;
 
 type Item = { key: string; at: string } & ({ source: "track"; events: TrackEventView[] } | { source: "mail"; card: MailCard });
 
@@ -18,7 +16,7 @@ const time = (at: string) => Date.parse(at) || 0;
 const oldest = (rows: { at: string }[]) => (rows.length ? time(rows[rows.length - 1].at) : -Infinity);
 
 /**
- * A person's timeline, newest day first, with "Show older" paging back through it. Each sitting on the
+ * A person's timeline, newest day first; older days load as you scroll to the end. Each sitting on the
  * site is one card and each mail is one card, placed by the last thing that happened to it. The
  * "Outreach" filter (`kind` = "mail") shows the mails alone. Two streams page separately, so a card is
  * only shown once nothing still to load from the other stream could be newer than it.
@@ -67,14 +65,17 @@ const Timeline: FC<{
       }
     });
 
-  // Sittings: a run of events with no long gap between them (web rows of one tab share a visit id; API rows have none).
-  const visits: TrackEventView[][] = [];
-  for (const event of items) {
-    if (time(event.at) < cutoff) continue;
-    const visit = visits[visits.length - 1];
-    if (visit && time(visit[visit.length - 1].at) - time(event.at) <= GAP_MS) visit.push(event);
-    else visits.push([event]);
-  }
+  // Older days come on their own near the end of the list; the button is there for when a load fails.
+  const end = useRef<HTMLButtonElement>(null);
+  const loadOlder = useEffectEvent(older);
+  useEffect(() => {
+    if (!end.current || loading || error) return;
+    const watch = new IntersectionObserver(([entry]) => entry.isIntersecting && loadOlder(), { rootMargin: "800px" });
+    watch.observe(end.current);
+    return () => watch.disconnect();
+  }, [loading, error, next, mailNext]);
+
+  const visits = visitsOf(items.filter((event) => time(event.at) >= cutoff));
 
   const merged: Item[] = [
     ...visits.map((events): Item => ({ key: events[0].id, at: events[0].at, source: "track", events })),
@@ -126,7 +127,7 @@ const Timeline: FC<{
       ))}
       {error ? <p className="text-sm text-[#b23c26]">{error}</p> : null}
       {trackMore || mailMore ? (
-        <button type="button" onClick={older} disabled={loading} className="mt-2 inline-flex items-center gap-2 rounded-md bg-white px-3 py-1.5 text-sm font-bold br-plain-press disabled:opacity-60">
+        <button ref={end} type="button" onClick={older} disabled={loading} className="mt-2 inline-flex items-center gap-2 rounded-md bg-white px-3 py-1.5 text-sm font-bold br-plain-press disabled:opacity-60">
           {loading ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : null}
           Show older
         </button>

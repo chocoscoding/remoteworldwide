@@ -8,6 +8,7 @@
 import { requireAdminAction } from "@/app/lib/auth/action-guards";
 import { BackendError, backend, idSegment, isObjectId, type BackendInit } from "@/app/lib/backend";
 import { isExportField, type ExportField, type UserExport, type UserSelection } from "@/app/lib/tracking/export";
+import { wholeVisits } from "@/app/lib/tracking/visits";
 import { isMailLevel, type MailLevel, type MailTimelinePage, type UserMailDetail } from "@/app/lib/mail/userMail";
 import {
   ACTIVITY_CARDS,
@@ -113,15 +114,21 @@ export const getUserDetail = async (id: string) => {
   return analytics<AdminUserDetail>(`/users/${idSegment(id)}`);
 };
 
-/** One page of a user's timeline, newest first; `before` is the previous page's `next`. */
+/** One page of a user's timeline, newest first, in whole visits; `before` is the previous page's `next`. */
 export const getUserEvents = async (id: string, { before, kind, feature, source }: { before?: string | null; kind?: string; feature?: string; source?: string } = {}) => {
   await requireAdminAction();
-  const params = new URLSearchParams({ limit: "100" });
-  if (typeof before === "string" && !Number.isNaN(Date.parse(before))) params.set("before", before);
+  // 200 is the most the backend gives at once.
+  const params = new URLSearchParams({ limit: "200" });
   if (typeof kind === "string" && (TRACK_KINDS as readonly string[]).includes(kind)) params.set("kind", kind);
   if (typeof feature === "string" && feature.trim()) params.set("feature", feature.trim().slice(0, 60));
   if (source === "extension") params.set("source", source);
-  return analytics<EventPage>(`/users/${idSegment(id)}/events?${params.toString()}`);
+  return wholeVisits(
+    (from) => {
+      if (from) params.set("before", from);
+      return analytics<EventPage>(`/users/${idSegment(id)}/events?${params.toString()}`);
+    },
+    typeof before === "string" && !Number.isNaN(Date.parse(before)) ? before : null,
+  );
 };
 
 /** One person's mail for the Mail panel on their page: level, numbers, sends, playbooks, offers, feedback, switches. */
