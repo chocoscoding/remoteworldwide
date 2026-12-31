@@ -1,6 +1,6 @@
 import { Fragment, type FC } from "react";
 import { notFound } from "next/navigation";
-import { getMailSettings, getPlaybook, getPlaybookReport, listAudiences, listMailActions, listOffers, listTemplates } from "@/libs/mail-admin";
+import { getMailSettings, getPlaybook, getPlaybookReport, listAudiences, listMailActions, listOffers, listPlaybooks, listTemplates } from "@/libs/mail-admin";
 import { DEFAULT_SETTINGS, type MailPlaybook, type PlaybookReport } from "@/app/lib/mail/types";
 import MailShell from "@/app/components/mail/MailShell";
 import { ErrorBox } from "@/app/components/mail/ui";
@@ -97,13 +97,14 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
   if (!isNew && !/^[a-f\d]{24}$/i.test(id)) notFound();
   const p = activityParams(await searchParams);
 
-  const [playbookRes, reportRes, templates, offers, actions, audiences, settings] = await Promise.all([
+  const [playbookRes, reportRes, templates, offers, actions, audiences, playbooks, settings] = await Promise.all([
     isNew ? null : getPlaybook(id),
     isNew ? null : getPlaybookReport(id),
     listTemplates(),
     listOffers(),
     listMailActions(),
     listAudiences(),
+    listPlaybooks(),
     getMailSettings(),
   ]);
 
@@ -116,11 +117,12 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
   }
   const playbook: MailPlaybook | null = playbookRes?.data ?? null;
   const report: PlaybookReport | null = reportRes?.data ?? null;
-  const failures = [templates.error && "templates", offers.error && "offers", actions.error && "triggers", audiences.error && "audiences"].filter(Boolean);
+  const failures = [templates.error && "templates", offers.error && "offers", actions.error && "triggers", audiences.error && "audiences", playbooks.error && "playbooks"].filter(Boolean);
 
+  const names = (playbooks.data ?? []).map(({ id, name, status }) => ({ id, name, status }));
   const base = `/heroshima/outreach/playbooks/${id}`;
   const view = playbook ? p.view : "flow";
-  const ctx = playbook ? makeCtx(base, p, playbook, templates.data ?? [], report?.steps ?? []) : null;
+  const ctx = playbook ? makeCtx(base, p, playbook, templates.data ?? [], report?.steps ?? [], names) : null;
   const people = playbook ? peopleSoFar(playbook, report) : 0;
   const counts = playbook?.counts;
   const runs = (counts?.active ?? 0) + (counts?.done ?? 0) + (counts?.exited ?? 0) + (counts?.holdout ?? 0) + ((counts as { failed?: number } | undefined)?.failed ?? 0);
@@ -138,6 +140,7 @@ const Page = async ({ params, searchParams }: { params: Promise<{ id: string }>;
         offers={offers.data ?? []}
         actions={actions.data ?? []}
         audiences={audiences.data ?? []}
+        playbooks={names}
         maxDiscountPercent={settings.data?.maxDiscountPercent ?? DEFAULT_SETTINGS.maxDiscountPercent}
         stats={report?.steps ?? []}
         numbers={playbook && people > 0 && view === "flow" ? <NumbersLine playbook={playbook} report={report} /> : undefined}

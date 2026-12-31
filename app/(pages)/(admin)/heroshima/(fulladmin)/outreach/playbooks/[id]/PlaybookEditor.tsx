@@ -15,6 +15,7 @@ import {
   type MailPlaybook,
   type MailTemplate,
   type PlaybookInput,
+  type PlaybookName,
   type PlaybookStatus,
   type PlaybookStepStats,
   type Step,
@@ -76,6 +77,8 @@ const freshStep = (type: StepType, id: string): Step => {
       return { id, type, tag: "" };
     case "credits":
       return { id, type, amount: 5 };
+    case "playbook":
+      return { id, type, playbookId: "", then: "next", else: "next" };
     default:
       return { id, type: "stop" };
   }
@@ -93,6 +96,8 @@ const forget = (step: Step, gone: string): Step => {
       return step.offerStepId === gone ? { ...step, offerStepId: "" } : step;
     case "if":
       return { ...step, condition: step.condition.stepId === gone ? { ...step.condition, stepId: "" } : step.condition, then: jump(step.then), else: jump(step.else) };
+    case "playbook":
+      return { ...step, then: jump(step.then), else: jump(step.else) };
     default:
       return step;
   }
@@ -109,6 +114,8 @@ type Props = {
   offers: MailOffer[];
   actions: MailAction[];
   audiences: MailAudience[];
+  /** Every playbook's name, for a step that starts one. */
+  playbooks: PlaybookName[];
   maxDiscountPercent: number;
   stats: PlaybookStepStats[];
   /** The quiet line of numbers (and the folded report charts) the page renders once people have entered. */
@@ -125,7 +132,7 @@ type Props = {
  * each step as a compact card). Pressing a card opens only its fields in the inspector on the
  * right. One Save, in the sticky bar, keeps everything.
  */
-const PlaybookEditor: FC<Props> = ({ playbook, templates, offers, actions, audiences, maxDiscountPercent, stats, numbers, tabs, flowHidden = false }) => {
+const PlaybookEditor: FC<Props> = ({ playbook, templates, offers, actions, audiences, playbooks, maxDiscountPercent, stats, numbers, tabs, flowHidden = false }) => {
   const router = useRouter();
   const [form, setForm] = useState<PlaybookInput>(() => inputOf(playbook));
   const [saved, setSaved] = useState(() => JSON.stringify(inputOf(playbook)));
@@ -153,7 +160,7 @@ const PlaybookEditor: FC<Props> = ({ playbook, templates, offers, actions, audie
   const set = <K extends keyof PlaybookInput>(key: K, value: PlaybookInput[K]) => setForm((f) => ({ ...f, [key]: value }));
   const update = (patch: Partial<PlaybookInput>) => setForm((f) => ({ ...f, ...patch }));
   const setSteps = (steps: Step[]) => set("steps", steps);
-  const ctx: StepContext = { steps: form.steps, templates, offers, actions: liveActions, maxDiscountPercent };
+  const ctx: StepContext = { steps: form.steps, templates, offers, actions: liveActions, playbooks: playbooks.filter((p) => p.id !== playbook?.id), maxDiscountPercent };
   const statsFor = (id: string) => stats.find((s) => s.stepId === id);
 
   /** Select a card; on a narrow screen the inspector sits under the flow, so bring it into view. */
@@ -208,6 +215,10 @@ const PlaybookEditor: FC<Props> = ({ playbook, templates, offers, actions, audie
       }
       if (s.type === "tag" && !s.tag.trim()) return { text: `${at}: write the tag.`, at: here };
       if (s.type === "credits" && !(Number.isInteger(s.amount) && s.amount >= 1 && s.amount <= MAX_CREDIT_GIFT)) return { text: `${at}: give between 1 and ${MAX_CREDIT_GIFT} credits.`, at: here };
+      if (s.type === "playbook") {
+        if (!s.playbookId) return { text: `${at}: pick the playbook to start.`, at: here };
+        if (!jumpOk(s.then) || !jumpOk(s.else)) return { text: `${at}: a jump points at a removed step.`, at: here };
+      }
     }
     return null;
   };

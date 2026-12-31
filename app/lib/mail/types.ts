@@ -416,7 +416,9 @@ export const EVENT_LABELS: Record<BuiltInEvent, string> = {
 export type Trigger =
   | { type: "action"; actionId: string; count: number; withinDays: number }
   | { type: "event"; event: BuiltInEvent }
-  | { type: "audience"; audienceId: string };
+  | { type: "audience"; audienceId: string }
+  /** Nothing starts it by itself: only a `playbook` step of another playbook. */
+  | { type: "playbook" };
 
 export type RequiredAction = { actionId: string; count: number; withinDays?: number };
 export type Entry = {
@@ -551,10 +553,12 @@ export type Step = { id: string } & (
   | { type: "tag"; tag: string }
   /** Gives them extra AI credits. Put it right after the mail that says so. */
   | { type: "credits"; amount: number }
+  /** Starts another playbook, by that one's own rules: `then` when it took them in, `else` when it did not. */
+  | { type: "playbook"; playbookId: string; then: string; else: string }
   | { type: "stop" }
 );
 export type StepType = Step["type"];
-export const STEP_TYPES: readonly StepType[] = ["send", "wait", "wait_for", "wait_offer", "if", "tag", "credits", "stop"];
+export const STEP_TYPES: readonly StepType[] = ["send", "wait", "wait_for", "wait_offer", "if", "tag", "credits", "playbook", "stop"];
 /** The most one `credits` step can give (the backend refuses more). */
 export const MAX_CREDIT_GIFT = 25;
 export const STEP_LABELS: Record<StepType, string> = {
@@ -565,10 +569,13 @@ export const STEP_LABELS: Record<StepType, string> = {
   if: "If",
   tag: "Tag",
   credits: "Give credits",
+  playbook: "Start a playbook",
   stop: "Stop",
 };
 
 export type PlaybookStatus = "draft" | "live" | "paused";
+/** What a `playbook` step needs to know about the playbooks it can start. */
+export type PlaybookName = { id: string; name: string; status: PlaybookStatus };
 export type PlaybookCounts = { active: number; done: number; exited: number; holdout: number };
 
 export type MailPlaybook = {

@@ -108,6 +108,7 @@ const SendRow: FC<{ send: UserMailSend }> = ({ send: s }) => {
 function startedBy(run: UserMailRun): string | null {
   if (!run.enteredBy) return null;
   const { kind, key, detail } = run.enteredBy;
+  if (kind === "playbook") return `${humanKey(key)} (playbook)`;
   const what = kind === "audience" ? "Joined its audience" : `${humanKey(key)} (${kind})`;
   let extra = "";
   if (typeof detail === "string" || typeof detail === "number") extra = String(detail);

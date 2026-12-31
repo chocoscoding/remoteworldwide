@@ -17,6 +17,7 @@ const KINDS: ReadonlyArray<{ value: Trigger["type"]; label: string }> = [
   { value: "event", label: "Something happens" },
   { value: "action", label: "They do something" },
   { value: "audience", label: "They join an audience" },
+  { value: "playbook", label: "Another playbook starts it" },
 ];
 
 /** The trigger in the inspector: what kind (one select, so it never wraps), then the one picker it needs. "+ New trigger" opens the triggers drawer on its form. */
@@ -37,7 +38,7 @@ const TriggerFields: FC<{
         onChange={(e) => {
           const type = e.target.value as Trigger["type"];
           if (type === t.type) return;
-          onChange(type === "action" ? { type, actionId: "", count: 2, withinDays: 3 } : type === "event" ? { type, event: "signup" } : { type, audienceId: "" });
+          onChange(type === "action" ? { type, actionId: "", count: 2, withinDays: 3 } : type === "event" ? { type, event: "signup" } : type === "playbook" ? { type } : { type, audienceId: "" });
         }}>
         {KINDS.map((k) => (
           <option key={k.value} value={k.value}>
@@ -78,6 +79,8 @@ const TriggerFields: FC<{
           ))}
         </select>
       </Row>
+    ) : t.type === "playbook" ? (
+      <p className="text-xs text-gray-500">People come from a &quot;Start a playbook&quot; step in another playbook. The rules here still decide who gets in.</p>
     ) : (
       <Row label="Audience" hint="Checked once a day.">
         <select aria-label="Audience" className={`${INPUT_SM} w-full`} value={t.audienceId} onChange={(e) => onChange({ ...t, audienceId: e.target.value })}>

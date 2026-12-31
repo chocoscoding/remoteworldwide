@@ -9,6 +9,7 @@ import {
   type MailPlaybook,
   type MailTemplate,
   type PeopleFilter,
+  type PlaybookName,
   type PlaybookReport,
   type PlaybookRunDetail,
   type PlaybookStepStats,
@@ -118,8 +119,8 @@ type Ctx = {
   mailName: (id: string) => string;
 };
 
-export const makeCtx = (base: string, p: ActivityParams, playbook: MailPlaybook, templates: MailTemplate[], stats: PlaybookStepStats[]): Ctx => {
-  const names = stopNamer(playbook.steps ?? [], templates);
+export const makeCtx = (base: string, p: ActivityParams, playbook: MailPlaybook, templates: MailTemplate[], stats: PlaybookStepStats[], playbooks: PlaybookName[]): Ctx => {
+  const names = stopNamer(playbook.steps ?? [], templates, playbooks);
   return { base, p, playbook, stats, stepName: names.name, longName: names.long, mailName: names.mailName };
 };
 
@@ -357,7 +358,7 @@ const Section: FC<{ title: string; children: ReactNode; aside?: ReactNode }> = (
 
 const enteredByText = (d: PlaybookRunDetail["run"]["enteredBy"]) => {
   if (!d) return "";
-  const what = d.key ? d.key.replace(/[_.]/g, " ") : d.kind;
+  const what = d.key ? d.key.replace(/[_.-]/g, " ") : d.kind;
   return `${what.charAt(0).toUpperCase()}${what.slice(1)}${d.kind && d.kind !== d.key ? ` (${d.kind})` : ""}`;
 };
 

@@ -1,4 +1,4 @@
-import { STEP_LABELS, type MailTemplate, type PlaybookPerson, type SentMail, type Step } from "@/app/lib/mail/types";
+import { STEP_LABELS, type MailTemplate, type PlaybookName, type PlaybookPerson, type SentMail, type Step } from "@/app/lib/mail/types";
 import { dateTime, shortWhen } from "@/app/components/mail/format";
 
 // Plain words for what happened in a playbook run: a person's state (where they are, or why they
@@ -13,10 +13,11 @@ export const waitText = (h: number) => (h % 24 === 0 && h >= 24 ? `${h / 24} ${h
  * Names a step the way the journey draws it: "Mail 2", "1 hour wait". `long` adds the mail's own
  * name, without the playbook's in front of it ("Mail 2 · Ask what stopped the purchase").
  */
-export const stopNamer = (steps: Step[], templates: Pick<MailTemplate, "id" | "name">[]) => {
+export const stopNamer = (steps: Step[], templates: Pick<MailTemplate, "id" | "name">[], playbooks: PlaybookName[] = []) => {
   const templateName = new Map(templates.map((t) => [t.id, t.name]));
   const mailName = (stepId: string): string => {
     const s = steps.find((x) => x.id === stepId);
+    if (s?.type === "playbook") return playbooks.find((p) => p.id === s.playbookId)?.name ?? "another playbook";
     const name = s?.type === "send" ? (templateName.get(s.templateId) ?? "") : "";
     return name.includes(": ") ? name.slice(name.indexOf(": ") + 2) : name;
   };
@@ -38,7 +39,7 @@ export const nextMail = (steps: Step[], stepId: string | null): string | null =>
   // Past a split, the next mail depends on the answer, so none is promised.
   for (const s of steps.slice(from)) {
     if (s.type === "send") return s.id;
-    if (s.type === "if" || s.type === "wait_for" || s.type === "stop") return null;
+    if (s.type === "if" || s.type === "wait_for" || s.type === "playbook" || s.type === "stop") return null;
   }
   return null;
 };
@@ -169,6 +170,8 @@ export const historyText = (h: { type: string; result: string; stepId: string },
       if (r.startsWith("given:")) return { text: `Got ${r.slice(6)} extra credits`, tone: "lime" };
       if (r === "holdout") return { text: `${at}: not given (holdout)`, tone: "outline" };
       return { text: `${at}: not given, ${r === "refused:paying" ? "they pay for a plan" : r === "no_account" ? "no account" : "they have had their share"}`, tone: "amber" };
+    case "playbook":
+      return { text: `${at}: ${r === "started" ? "started" : r === "holdout" ? "not started (holdout)" : "not started, its rules kept them out"}`, tone: r === "started" ? "lime" : "gray" };
     case "stop":
       return { text: `${at}: stopped here`, tone: "gray" };
     case "goal":

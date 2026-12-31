@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from "react";
 import Link from "next/link";
-import { ChevronRight, Clock, Flag, Gift, LogIn, LogOut, Mail, Split, Square, Tag, Trophy } from "lucide-react";
+import { ChevronRight, Clock, Flag, Gift, LogIn, LogOut, Mail, Split, Square, Tag, Trophy, Workflow } from "lucide-react";
 import type { PeopleCounts, PlaybookPerson, PlaybookStepStats, Step } from "@/app/lib/mail/types";
 import { n } from "@/app/components/mail/format";
 import { waitText, type Tone } from "@/app/components/mail/playbook/activity";
@@ -66,6 +66,8 @@ const stepStop = (s: Step, mailNo: number, mailName: string, stats: PlaybookStep
       return { key: s.id, icon: <Tag className={ICON} aria-hidden />, title: "Tag", note: s.tag, here };
     case "credits":
       return { key: s.id, icon: <Gift className={ICON} aria-hidden />, title: `${s.amount} credits`, note: "given to them", here };
+    case "playbook":
+      return { key: s.id, icon: <Workflow className={ICON} aria-hidden />, title: "Start a playbook", note: mailName, here };
     default:
       return { key: s.id, icon: <Square className={ICON} aria-hidden />, title: "Stop", note: "journey ends", here };
   }
@@ -88,7 +90,7 @@ export const JourneyStrip: FC<{
   const stops: Stop[] = [
     { key: "all", icon: <LogIn className={ICON} aria-hidden />, title: "Entered", note: `${n(counts.all)} ${counts.all === 1 ? "person" : "people"}`, href: hrefOf(null), on: picked === "" },
     ...shown.map((s) => {
-      const stop = stepStop(s, sends.indexOf(s.id) + 1, s.type === "send" ? mailName(s.id) : "", byId.get(s.id));
+      const stop = stepStop(s, sends.indexOf(s.id) + 1, s.type === "send" || s.type === "playbook" ? mailName(s.id) : "", byId.get(s.id));
       const on = picked === s.id;
       return { ...stop, on, href: on ? hrefOf(null) : stop.here ? hrefOf({ step: s.id }) : undefined };
     }),

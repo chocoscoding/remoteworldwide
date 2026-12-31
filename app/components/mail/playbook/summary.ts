@@ -17,6 +17,7 @@ import {
   type MailOffer,
   type MailTemplate,
   type PlaybookInput,
+  type PlaybookName,
   type PlaybookStepStats,
   type Step,
   type Trigger,
@@ -58,6 +59,7 @@ export const durationWords = (h: number) => {
 /** The trigger as a short sentence: "Signs up", "Viewed pricing, 2 times in 3 days", "Joins Lapsed users". */
 export const triggerSentence = (t: Trigger | undefined, actions: MailAction[], audiences: MailAudience[]): string => {
   if (!t) return "No trigger";
+  if (t.type === "playbook") return "Another playbook starts it";
   if (t.type === "event") return TRIGGER_VERBS[t.event] ?? t.event;
   if (t.type === "audience") return t.audienceId ? `Joins ${audiences.find((a) => a.id === t.audienceId)?.name ?? "an audience"}` : "Joins an audience (pick one)";
   if (!t.actionId) return "Does something (pick a trigger)";
@@ -134,7 +136,7 @@ const valueText = (fact: string, value: unknown): string => {
   return value === null || value === undefined || value === "" ? "(pick a value)" : String(value);
 };
 
-export type StepLineContext = { steps: Step[]; templates: MailTemplate[]; offers: MailOffer[]; actions: MailAction[] };
+export type StepLineContext = { steps: Step[]; templates: MailTemplate[]; offers: MailOffer[]; actions: MailAction[]; playbooks?: PlaybookName[] };
 
 /** One step as one line for its flow card. `missing` marks what still has to be picked. */
 export const stepLine = (step: Step, ctx: StepLineContext): { text: string; missing?: boolean } => {
@@ -178,6 +180,8 @@ export const stepLine = (step: Step, ctx: StepLineContext): { text: string; miss
       return step.tag.trim() ? { text: `Tag "${step.tag.trim()}"` } : { text: "Write the tag", missing: true };
     case "credits":
       return step.amount >= 1 ? { text: `Give ${step.amount} extra credits` } : { text: "Say how many credits", missing: true };
+    case "playbook":
+      return step.playbookId ? { text: `"${ctx.playbooks?.find((p) => p.id === step.playbookId)?.name ?? "A removed playbook"}"` } : { text: "Pick the playbook to start", missing: true };
     default:
       return { text: "They leave the playbook here" };
   }
@@ -186,7 +190,11 @@ export const stepLine = (step: Step, ctx: StepLineContext): { text: string; miss
 /** A step's jumps as words: "then go to step 4 · else next step". Null when every jump is "next". */
 export const jumpLine = (step: Step, steps: Step[]): { text: string; broken: boolean } | null => {
   const pairs: Array<[string, string]> =
-    step.type === "if" ? [["then", step.then], ["else", step.else]] : step.type === "wait_for" ? [["if it happens,", step.onMatch], ["if not,", step.onTimeout]] : [];
+    step.type === "if"
+      ? [["then", step.then], ["else", step.else]]
+      : step.type === "playbook"
+        ? [["when it takes them,", step.then], ["if not,", step.else]]
+        : step.type === "wait_for" ? [["if it happens,", step.onMatch], ["if not,", step.onTimeout]] : [];
   if (!pairs.length || pairs.every(([, v]) => v === "next")) return null;
   let broken = false;
   const text = pairs

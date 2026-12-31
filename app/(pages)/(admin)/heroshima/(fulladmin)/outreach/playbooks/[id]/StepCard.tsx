@@ -28,6 +28,7 @@ import {
   type MailOffer,
   type MailTemplate,
   type Paged,
+  type PlaybookName,
   type PlaybookRun,
   type PlaybookStepStats,
   type Step,
@@ -48,6 +49,8 @@ export type StepContext = {
   templates: MailTemplate[];
   offers: MailOffer[];
   actions: MailAction[];
+  /** The other playbooks, for a step that starts one. */
+  playbooks: PlaybookName[];
   maxDiscountPercent: number;
 };
 
@@ -69,6 +72,7 @@ export const stepsPointingAt = (id: string, steps: Step[]) =>
       if (s.id === id) return false;
       if (s.type === "wait_for") return s.onMatch === id || s.onTimeout === id || ((s.what.kind === "click" || s.what.kind === "feedback") && s.what.stepId === id);
       if (s.type === "if") return s.then === id || s.else === id || s.condition.stepId === id;
+      if (s.type === "playbook") return s.then === id || s.else === id;
       if (s.type === "wait_offer") return s.offerStepId === id;
       return false;
     })
@@ -391,6 +395,32 @@ export const StepFields: FC<{ step: Step; ctx: StepContext; onChange: (step: Ste
         <Row label="Give them" hint="Put this right after the mail that tells them. People on a paid plan are left out.">
           <Num label="Credits" value={step.amount} min={1} onChange={(amount) => onChange({ ...step, amount })} /> extra credits
         </Row>
+      );
+    case "playbook":
+      return (
+        <>
+          <Row label="Start" hint="Its own rules still decide who gets in.">
+            <Sel label="Playbook" className="w-full" value={step.playbookId} onChange={(playbookId) => onChange({ ...step, playbookId })}>
+              <option value="">Pick a playbook</option>
+              {ctx.playbooks.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                  {p.status === "live" ? "" : ` (${p.status})`}
+                </option>
+              ))}
+            </Sel>
+          </Row>
+          <Row label="When it takes them">
+            <Sel label="When it takes them, go to" value={step.then} onChange={(then) => onChange({ ...step, then })}>
+              {jumpOptions}
+            </Sel>
+          </Row>
+          <Row label="When its rules keep them out">
+            <Sel label="When its rules keep them out, go to" value={step.else} onChange={(otherwise) => onChange({ ...step, else: otherwise })}>
+              {jumpOptions}
+            </Sel>
+          </Row>
+        </>
       );
     case "tag":
       return (

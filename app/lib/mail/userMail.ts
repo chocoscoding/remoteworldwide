@@ -139,7 +139,7 @@ export interface UserMailRun {
   /** The step they are on: its label or id, or its index from 0. */
   step: string | number | null;
   nextAt: string | null;
-  enteredBy: { kind: "action" | "event" | "audience"; key: string; detail?: unknown } | null;
+  enteredBy: { kind: "action" | "event" | "audience" | "playbook"; key: string; detail?: unknown } | null;
   enteredAt?: string | null;
 }
 
