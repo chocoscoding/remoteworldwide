@@ -1,7 +1,7 @@
 import { countryName } from "@/app/lib/jobs/locationChoice";
 import { BarList } from "./Charts";
 
-export default function ApplyCountries({ rows = [], top = 8 }: { rows?: { country: string; count: number }[]; top?: number }) {
+export default function ApplyCountries({ rows = [] }: { rows?: { country: string; count: number }[] }) {
   const total = rows.reduce((sum, row) => sum + row.count, 0);
   return (
     <BarList
@@ -11,7 +11,6 @@ export default function ApplyCountries({ rows = [], top = 8 }: { rows?: { countr
         value: count,
         sub: total ? Math.round((100 * count) / total) + "%" : undefined,
       }))}
-      top={top}
     />
   );
 }

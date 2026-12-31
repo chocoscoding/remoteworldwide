@@ -4,9 +4,10 @@ import { BackendError } from "@/app/lib/backend";
 import { getActivityOverview } from "@/libs/analytics-admin";
 import { getPageCounts } from "@/libs/sales-admin";
 import { cardRowHref, type ActivityOverview } from "@/app/lib/tracking/types";
-import { BarList, DayColumns, Folded, Panel, StatTile } from "@/app/components/ADMIN/analytics/Charts";
+import { BarList, DayColumns, Panel, StatTile } from "@/app/components/ADMIN/analytics/Charts";
 import EventRow from "@/app/components/ADMIN/analytics/EventRow";
 import ActivityTabs from "@/app/components/ADMIN/analytics/ActivityTabs";
+import ScrollList from "@/app/components/ADMIN/analytics/ScrollList";
 import Views from "@/app/components/ADMIN/analytics/Views";
 
 // Everything happening on the platform: who is active, what they use, which pages and presses, and
@@ -18,8 +19,6 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Activity", robots: { index: false, follow: false } };
 
 const RANGES = [7, 30, 90] as const;
-/** Rows a list shows before "Show N more", so the screen stays short however much there is. */
-const TOP = 8;
 
 const Page = async ({ searchParams }: { searchParams: Promise<{ days?: string }> }) => {
   const asked = Number.parseInt((await searchParams).days ?? "30", 10);
@@ -94,25 +93,25 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ days?: string }>
                     key: "features",
                     label: "What people use",
                     explain: "Everything recorded, by the part of the product it happened in. The bar is how many times, then how many people.",
-                    node: <BarList top={TOP} rows={data.features.map((f) => ({ label: f.feature, value: f.count, sub: `${f.users} ppl`, href: cardRowHref("features", f.feature, days) }))} />,
+                    node: <BarList tall rows={data.features.map((f) => ({ label: f.feature, value: f.count, sub: `${f.users} ppl`, href: cardRowHref("features", f.feature, days) }))} />,
                   },
                   {
                     key: "pages",
                     label: "Pages",
                     explain: "Pages opened, most opened first.",
-                    node: <BarList top={TOP} rows={data.pages.map((p) => ({ label: p.path, value: p.count, sub: `${p.users} ppl`, href: cardRowHref("pages", p.path, days) }))} />,
+                    node: <BarList tall rows={data.pages.map((p) => ({ label: p.path, value: p.count, sub: `${p.users} ppl`, href: cardRowHref("pages", p.path, days) }))} />,
                   },
                   {
                     key: "clicks",
                     label: "Presses",
                     explain: "Buttons and links people pressed.",
-                    node: <BarList top={TOP} rows={data.clicks.map((c) => ({ label: c.name, value: c.count, sub: `${c.users} ppl`, href: cardRowHref("clicks", c.name, days) }))} />,
+                    node: <BarList tall rows={data.clicks.map((c) => ({ label: c.name, value: c.count, sub: `${c.users} ppl`, href: cardRowHref("clicks", c.name, days) }))} />,
                   },
                   {
                     key: "api",
                     label: "Changes made",
                     explain: "Things people saved, changed or deleted, by the address our server was called on.",
-                    node: <BarList top={TOP} rows={data.api.map((a) => ({ label: a.name, value: a.count, sub: `${a.users} ppl`, href: cardRowHref("api", a.name, days) }))} />,
+                    node: <BarList tall rows={data.api.map((a) => ({ label: a.name, value: a.count, sub: `${a.users} ppl`, href: cardRowHref("api", a.name, days) }))} />,
                   },
                 ]}
               />
@@ -122,7 +121,7 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ days?: string }>
                 <BarList rows={(["free", "basic", "pro", "ultra"] as const).map((tier) => ({ label: tier[0].toUpperCase() + tier.slice(1), value: data.plans[tier] }))} />
               </Panel>
               <Panel title="Devices">
-                <BarList top={3} rows={data.devices.map((d) => ({ label: `${d.os}${d.mobile ? " (phone)" : ""}`, value: d.count }))} />
+                <BarList rows={data.devices.map((d) => ({ label: `${d.os}${d.mobile ? " (phone)" : ""}`, value: d.count }))} />
               </Panel>
             </div>
           </div>
@@ -132,14 +131,14 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ days?: string }>
               title="Apply clicks by country"
               explain="The country each visitor said they live in. Every Apply press counts, repeats too."
               aside={<span className="text-xs text-gray-500">Last {days} days</span>}>
-              <ApplyCountries rows={data.applyCountries} top={5} />
+              <ApplyCountries rows={data.applyCountries} />
             </Panel>
             <Panel
               title="Page views"
               explain="Everyone, signed in or not, always the last 30 days. Counted without cookies or ids."
               aside={pageCounts.data ? <span className="text-xs text-gray-500">{pageCounts.data.total.toLocaleString("en-GB")} in 30 days</span> : null}>
               {pageCounts.data ? (
-                <BarList top={5} rows={pageCounts.data.top.map((p) => ({ label: p.path, value: p.count }))} />
+                <BarList rows={pageCounts.data.top.map((p) => ({ label: p.path, value: p.count }))} />
               ) : (
                 <p className="text-sm text-gray-500">Page counts couldn&apos;t be loaded: {pageCounts.error}</p>
               )}
@@ -148,7 +147,11 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ days?: string }>
 
           <Panel title="Latest, everyone" aside={<Link href="/heroshima/users" className="text-xs font-semibold hover:underline">All users →</Link>}>
             {data.recent.length ? (
-              <Folded className="block" top={TOP} items={data.recent.map((e) => <EventRow key={e.id} event={e} user={e.user} />)} />
+              <ScrollList className="max-h-[715px]">
+                {data.recent.map((e) => (
+                  <EventRow key={e.id} event={e} user={e.user} />
+                ))}
+              </ScrollList>
             ) : (
               <p className="text-sm text-gray-500">Nothing recorded yet.</p>
             )}

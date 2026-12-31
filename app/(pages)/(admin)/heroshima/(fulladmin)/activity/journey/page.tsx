@@ -4,9 +4,10 @@ import { BackendError } from "@/app/lib/backend";
 import { getJourney } from "@/libs/analytics-admin";
 import { JOURNEY_RANGES, type JourneyRange, type JourneySummary } from "@/app/lib/tracking/journeyTypes";
 import { countryName } from "@/app/lib/jobs/locationChoice";
-import { BarList, Folded, Panel, StatTile, percent } from "@/app/components/ADMIN/analytics/Charts";
+import { BarList, Panel, StatTile, percent } from "@/app/components/ADMIN/analytics/Charts";
 import JourneyMap from "@/app/components/ADMIN/analytics/JourneyMap";
 import ActivityTabs from "@/app/components/ADMIN/analytics/ActivityTabs";
+import ScrollList from "@/app/components/ADMIN/analytics/ScrollList";
 import Views from "@/app/components/ADMIN/analytics/Views";
 import { cn } from "@/lib/utils";
 
@@ -19,8 +20,6 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Journey", robots: { index: false, follow: false } };
 
 const RANGE_LABEL: Record<JourneyRange, string> = { "7": "7 days", "30": "30 days", "90": "90 days", "365": "1 year", all: "All time" };
-/** Rows a list shows before "Show N more", so the screen stays short however much there is. */
-const TOP = 8;
 const n = (value: number) => value.toLocaleString("en-GB");
 const share = (part: number, whole: number) => (whole ? percent(part / whole) : "–");
 
@@ -92,7 +91,7 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ range?: string }
                     key: "channels",
                     label: "Came from",
                     explain: "What we recorded: the link or site that brought them.",
-                    node: <BarList empty="No accounts in this range." rows={data.channels.map((c) => ({ label: c.channel, value: c.signups, sub: paidOf(c.paid) }))} top={TOP} />,
+                    node: <BarList empty="No accounts in this range." rows={data.channels.map((c) => ({ label: c.channel, value: c.signups, sub: paidOf(c.paid) }))} tall />,
                   },
                   { key: "said", label: "What they said", explain: "Their own answer to \"Where did you hear about us?\"", node: <Said answers={data.heardFrom} others={data.others} /> },
                   {
@@ -103,7 +102,7 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ range?: string }
                       <BarList
                         empty="No accounts in this range."
                         rows={data.countries.map((c) => ({ label: c.country ? countryName(c.country) || c.country : "Not answered yet", value: c.signups, sub: paidOf(c.paid) }))}
-                        top={TOP}
+                        tall
                       />
                     ),
                   },
@@ -115,7 +114,7 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ range?: string }
                       <BarList
                         empty="No tagged links led to a sign-up in this range."
                         rows={data.campaigns.map((c) => ({ label: [c.campaign, [c.source, c.medium].filter(Boolean).join(" / ")].filter(Boolean).join(" · "), value: c.signups, sub: paidOf(c.paid) }))}
-                        top={TOP}
+                        tall
                       />
                     ),
                   },
@@ -135,9 +134,8 @@ const paidOf = (paid: number) => (paid ? `${n(paid)} paid` : undefined);
 const Said: FC<{ answers: JourneySummary["heardFrom"]; others: JourneySummary["others"] }> = ({ answers, others }) =>
   answers.length ? (
     <>
-      <Folded
-        className="flex flex-col divide-y divide-gray-200"
-        items={answers.map((h) => (
+      <ScrollList className="flex flex-col divide-y divide-gray-200" tall>
+        {answers.map((h) => (
           <li className="flex items-baseline justify-between gap-3 py-1.5 text-sm" key={h.answer}>
             <span className="min-w-0">
               <span className="font-semibold">{h.answer}</span>
@@ -157,13 +155,11 @@ const Said: FC<{ answers: JourneySummary["heardFrom"]; others: JourneySummary["o
             </span>
           </li>
         ))}
-        top={TOP}
-      />
+      </ScrollList>
       {others.length ? (
-        <details className="mt-2">
-          <summary className="cursor-pointer py-1 text-xs font-bold">Typed under Other ({n(others.length)})</summary>
-          <p className="mt-1 max-h-40 overflow-y-auto text-xs leading-relaxed text-gray-600">{others.map((o) => (o.count > 1 ? `${o.text} (${n(o.count)})` : o.text)).join(", ")}</p>
-        </details>
+        <p className="mt-3 max-h-24 overflow-y-auto text-xs leading-relaxed text-gray-600">
+          <b>Typed under Other:</b> {others.map((o) => (o.count > 1 ? `${o.text} (${n(o.count)})` : o.text)).join(", ")}
+        </p>
       ) : null}
     </>
   ) : (
@@ -181,8 +177,8 @@ const Prompts: FC<{ rows: JourneySummary["prompts"] }> = ({ rows }) => {
   const sorted = [...rows].sort((a, b) => b.opened - a.opened || b.seen - a.seen);
   const max = Math.max(...sorted.map((p) => p.opened), 1);
   return (
-    <Folded
-      items={sorted.map((p) => {
+    <ScrollList tall>
+      {sorted.map((p) => {
         const converted = p.signedUp + p.signedIn;
         return (
           <li key={p.prompt}>
@@ -205,8 +201,7 @@ const Prompts: FC<{ rows: JourneySummary["prompts"] }> = ({ rows }) => {
           </li>
         );
       })}
-      top={TOP}
-    />
+    </ScrollList>
   );
 };
 

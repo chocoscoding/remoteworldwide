@@ -1,6 +1,7 @@
 import type { FC, ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import ScrollList from "./ScrollList";
 
 // Small server-rendered pieces for the admin's users and activity screens: no chart library, just
 // boxes sized by their share, so the pages stay plain HTML.
@@ -28,19 +29,6 @@ export const Panel: FC<{ title: string; children: ReactNode; className?: string;
   </section>
 );
 
-/** The first `top` of a list, the rest behind "Show N more" in a box that scrolls, so it never grows past a screen. */
-export const Folded: FC<{ items: ReactNode[]; top?: number; className?: string }> = ({ items, top = items.length, className = "flex flex-col gap-1.5" }) => (
-  <>
-    <ol className={className}>{items.slice(0, top)}</ol>
-    {items.length > top ? (
-      <details className="mt-2">
-        <summary className="cursor-pointer py-1 text-xs font-bold">Show {n(items.length - top)} more</summary>
-        <ol className={cn(className, "mt-1 max-h-72 overflow-y-auto pr-1")}>{items.slice(top)}</ol>
-      </details>
-    ) : null}
-  </>
-);
-
 /** One bar cut into its parts, each named under it. For a few parts of one whole. */
 export const SplitBar: FC<{ parts: { label: string; value: number; tone: string; explain?: string }[]; empty: string }> = ({ parts, empty }) => {
   const total = parts.reduce((sum, p) => sum + p.value, 0);
@@ -63,19 +51,18 @@ export const SplitBar: FC<{ parts: { label: string; value: number; tone: string;
   );
 };
 
-/** A ranked list with a bar per row, its width the row's share of the biggest. A row with `href` is a link from end to end; `top` folds the rest away. */
+/** A ranked list with a bar per row, its width the row's share of the biggest. A row with `href` is a link from end to end. Long ones scroll in their own box; `tall` gives that box more room (ScrollList.tsx). */
 export const BarList: FC<{
   rows: { label: string; value: number; sub?: string; href?: string }[];
   empty?: string;
-  top?: number;
-}> = ({ rows, empty = "Nothing yet.", top }) => {
+  tall?: boolean;
+}> = ({ rows, empty = "Nothing yet.", tall }) => {
   if (!rows.length) return <p className="text-sm text-gray-500">{empty}</p>;
   const max = Math.max(...rows.map((r) => r.value), 1);
   const rowClass = "relative flex items-center justify-between gap-3 overflow-hidden rounded px-2 py-1 text-sm";
   return (
-    <Folded
-      top={top}
-      items={rows.map((row, i) => {
+    <ScrollList tall={tall}>
+      {rows.map((row, i) => {
         const inner = (
           <>
             <span aria-hidden className="absolute inset-y-0 left-0 rounded bg-[#e1f073]/60" style={{ width: `${(row.value / max) * 100}%` }} />
@@ -100,7 +87,7 @@ export const BarList: FC<{
           </li>
         );
       })}
-    />
+    </ScrollList>
   );
 };
 

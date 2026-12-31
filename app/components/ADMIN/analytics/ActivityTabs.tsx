@@ -3,12 +3,14 @@ import type { FC } from "react";
 import { cn } from "@/lib/utils";
 import Explainer from "./Explainer";
 
-// Activity's views: what everyone is doing, how people reach us and whether they pay, and who stops,
-// with the browser extension.
+// Activity's views: what everyone is doing, how people reach us and whether they pay, who stops, and the
+// browser extension.
 const TABS = [
   { key: "everyone", label: "Everyone", href: "/heroshima/activity" },
   { key: "journey", label: "Journey", href: "/heroshima/activity/journey" },
-  { key: "churn", label: "Churn and extension", href: "/heroshima/activity/churn" },
+  { key: "churn", label: "Churn", href: "/heroshima/activity/churn" },
+  // Not /activity/extension: that is the page one row of its lists opens (activity/[card]).
+  { key: "extension", label: "Extension", href: "/heroshima/activity/browser-extension" },
 ] as const;
 
 const ActivityTabs: FC<{ current: (typeof TABS)[number]["key"] }> = ({ current }) => (
