@@ -57,6 +57,7 @@ export const stepName = (step: Step, index: number, ctx: Pick<StepContext, "temp
   if (step.type === "send") what = `Send "${ctx.templates.find((t) => t.id === step.templateId)?.name ?? "no template"}"`;
   if (step.type === "wait") what = `Wait ${hours(step.hours)}`;
   if (step.type === "tag") what = `Tag ${step.tag || "(none)"}`;
+  if (step.type === "credits") what = `Give ${step.amount} credits`;
   return `Step ${index + 1}: ${what}`;
 };
 
@@ -384,6 +385,12 @@ export const StepFields: FC<{ step: Step; ctx: StepContext; onChange: (step: Ste
             />
           </div>
         </div>
+      );
+    case "credits":
+      return (
+        <Row label="Give them" hint="Put this right after the mail that tells them. People on a paid plan are left out.">
+          <Num label="Credits" value={step.amount} min={1} onChange={(amount) => onChange({ ...step, amount })} /> extra credits
+        </Row>
       );
     case "tag":
       return (

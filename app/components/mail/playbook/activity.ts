@@ -26,7 +26,7 @@ export const stopNamer = (steps: Step[], templates: Pick<MailTemplate, "id" | "n
     if (!s) return version ? `a step of version ${version}` : "a removed step";
     if (s.type === "send") return `Mail ${steps.filter((x) => x.type === "send").indexOf(s) + 1}`;
     if (s.type === "wait") return `${waitText(s.hours)} wait`;
-    return s.type === "tag" ? `Tag “${s.tag}”` : STEP_LABELS[s.type];
+    return s.type === "tag" ? `Tag “${s.tag}”` : s.type === "credits" ? `Give ${s.amount} credits` : STEP_LABELS[s.type];
   };
   return { name, mailName, long: (stepId: string) => [name(stepId), mailName(stepId)].filter(Boolean).join(" · ") };
 };
@@ -165,6 +165,10 @@ export const historyText = (h: { type: string; result: string; stepId: string },
       return { text: `${at}: ${r === "then" ? "yes" : "no"}`, tone: "gray" };
     case "tag":
       return { text: r === "holdout" ? `${at}: skipped (holdout)` : r === "no_account" ? `${at}: skipped, no account` : `${at}: tagged “${r}”`, tone: "gray" };
+    case "credits":
+      if (r.startsWith("given:")) return { text: `Got ${r.slice(6)} extra credits`, tone: "lime" };
+      if (r === "holdout") return { text: `${at}: not given (holdout)`, tone: "outline" };
+      return { text: `${at}: not given, ${r === "refused:paying" ? "they pay for a plan" : r === "no_account" ? "no account" : "they have had their share"}`, tone: "amber" };
     case "stop":
       return { text: `${at}: stopped here`, tone: "gray" };
     case "goal":

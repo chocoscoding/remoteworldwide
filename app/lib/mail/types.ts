@@ -462,7 +462,9 @@ export type ConditionFact =
   | "monthsSearching"
   | "targetCountry"
   | "hasExtension"
-  | "lastFeature";
+  | "lastFeature"
+  | "creditsLastedHours"
+  | "creditsGifted";
 export const CONDITION_FACTS: readonly ConditionFact[] = [
   "plan",
   "subscribed",
@@ -483,6 +485,8 @@ export const CONDITION_FACTS: readonly ConditionFact[] = [
   "targetCountry",
   "hasExtension",
   "lastFeature",
+  "creditsLastedHours",
+  "creditsGifted",
 ];
 export const FACT_LABELS: Record<ConditionFact, string> = {
   plan: "Plan",
@@ -504,6 +508,8 @@ export const FACT_LABELS: Record<ConditionFact, string> = {
   targetCountry: "Target country",
   hasExtension: "Uses the extension",
   lastFeature: "Last feature used",
+  creditsLastedHours: "Hours their credits lasted",
+  creditsGifted: "Credits given so far",
 };
 /** What the `lastFeature` fact can be, by the names the dashboard uses. */
 export const FEATURE_LABELS: Record<string, string> = {
@@ -543,10 +549,14 @@ export type Step = { id: string } & (
   | { type: "if"; condition: Condition; then: string; else: string }
   | { type: "send"; templateId: string; offer?: OfferChoice }
   | { type: "tag"; tag: string }
+  /** Gives them extra AI credits. Put it right after the mail that says so. */
+  | { type: "credits"; amount: number }
   | { type: "stop" }
 );
 export type StepType = Step["type"];
-export const STEP_TYPES: readonly StepType[] = ["send", "wait", "wait_for", "wait_offer", "if", "tag", "stop"];
+export const STEP_TYPES: readonly StepType[] = ["send", "wait", "wait_for", "wait_offer", "if", "tag", "credits", "stop"];
+/** The most one `credits` step can give (the backend refuses more). */
+export const MAX_CREDIT_GIFT = 25;
 export const STEP_LABELS: Record<StepType, string> = {
   send: "Send",
   wait: "Wait",
@@ -554,6 +564,7 @@ export const STEP_LABELS: Record<StepType, string> = {
   wait_offer: "Wait for offer expiry",
   if: "If",
   tag: "Tag",
+  credits: "Give credits",
   stop: "Stop",
 };
 

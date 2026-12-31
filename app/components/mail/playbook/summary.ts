@@ -176,6 +176,8 @@ export const stepLine = (step: Step, ctx: StepLineContext): { text: string; miss
     }
     case "tag":
       return step.tag.trim() ? { text: `Tag "${step.tag.trim()}"` } : { text: "Write the tag", missing: true };
+    case "credits":
+      return step.amount >= 1 ? { text: `Give ${step.amount} extra credits` } : { text: "Say how many credits", missing: true };
     default:
       return { text: "They leave the playbook here" };
   }

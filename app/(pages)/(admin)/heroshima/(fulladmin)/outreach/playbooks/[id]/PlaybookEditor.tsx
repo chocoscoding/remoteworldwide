@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LoaderCircle, MoreHorizontal, Plus, X, Zap } from "lucide-react";
 import { createPlaybook, setPlaybookStatus, updatePlaybook } from "@/libs/mail-admin";
 import {
+  MAX_CREDIT_GIFT,
   STEP_FACTS,
   STEP_LABELS,
   STEP_TYPES,
@@ -73,6 +74,8 @@ const freshStep = (type: StepType, id: string): Step => {
       return { id, type, condition: { fact: "clicked", op: "eq", value: true, stepId: "" }, then: "next", else: "next" };
     case "tag":
       return { id, type, tag: "" };
+    case "credits":
+      return { id, type, amount: 5 };
     default:
       return { id, type: "stop" };
   }
@@ -204,6 +207,7 @@ const PlaybookEditor: FC<Props> = ({ playbook, templates, offers, actions, audie
         if (!jumpOk(s.then) || !jumpOk(s.else)) return { text: `${at}: a jump points at a removed step.`, at: here };
       }
       if (s.type === "tag" && !s.tag.trim()) return { text: `${at}: write the tag.`, at: here };
+      if (s.type === "credits" && !(Number.isInteger(s.amount) && s.amount >= 1 && s.amount <= MAX_CREDIT_GIFT)) return { text: `${at}: give between 1 and ${MAX_CREDIT_GIFT} credits.`, at: here };
     }
     return null;
   };

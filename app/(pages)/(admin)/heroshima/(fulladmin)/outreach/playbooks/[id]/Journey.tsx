@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from "react";
 import Link from "next/link";
-import { ChevronRight, Clock, Flag, LogIn, LogOut, Mail, Split, Square, Tag, Trophy } from "lucide-react";
+import { ChevronRight, Clock, Flag, Gift, LogIn, LogOut, Mail, Split, Square, Tag, Trophy } from "lucide-react";
 import type { PeopleCounts, PlaybookPerson, PlaybookStepStats, Step } from "@/app/lib/mail/types";
 import { n } from "@/app/components/mail/format";
 import { waitText, type Tone } from "@/app/components/mail/playbook/activity";
@@ -64,6 +64,8 @@ const stepStop = (s: Step, mailNo: number, mailName: string, stats: PlaybookStep
       return { key: s.id, icon: <Split className={ICON} aria-hidden />, title: "Check", note: "people split here", here };
     case "tag":
       return { key: s.id, icon: <Tag className={ICON} aria-hidden />, title: "Tag", note: s.tag, here };
+    case "credits":
+      return { key: s.id, icon: <Gift className={ICON} aria-hidden />, title: `${s.amount} credits`, note: "given to them", here };
     default:
       return { key: s.id, icon: <Square className={ICON} aria-hidden />, title: "Stop", note: "journey ends", here };
   }
